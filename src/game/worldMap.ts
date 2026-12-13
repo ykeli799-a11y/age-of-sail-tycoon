@@ -81,9 +81,11 @@ function interpolateRoute(from: Point, to: Point, progress: number): Point {
   let dx = to.x - from.x;
   if (dx > MAP_WIDTH / 2) dx -= MAP_WIDTH;
   if (dx < -MAP_WIDTH / 2) dx += MAP_WIDTH;
+  const control = { x: from.x + dx * 0.5 - 34, y: Math.min(from.y, to.y) - 28 };
+  const inverse = 1 - progress;
   return {
-    x: ((from.x + dx * progress) % MAP_WIDTH + MAP_WIDTH) % MAP_WIDTH,
-    y: from.y + (to.y - from.y) * progress,
+    x: inverse * inverse * from.x + 2 * inverse * progress * control.x + progress * progress * (from.x + dx),
+    y: inverse * inverse * from.y + 2 * inverse * progress * control.y + progress * progress * to.y,
   };
 }
 
@@ -113,7 +115,6 @@ export function mountWorldMap(
   let animationFrame = 0;
   let lastFrame = 0;
   let width = 0;
-  let height = 0;
 
   const origin = project(portById(ORIGIN_ID).longitude, portById(ORIGIN_ID).latitude);
   const destination = project(portById(DESTINATION_ID).longitude, portById(DESTINATION_ID).latitude);
@@ -122,7 +123,6 @@ export function mountWorldMap(
     const rect = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     width = rect.width;
-    height = rect.height;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     context.setTransform(ratio * width / MAP_WIDTH, 0, 0, ratio * height / MAP_HEIGHT, 0, 0);
@@ -164,7 +164,7 @@ export function mountWorldMap(
     context.lineWidth = 3;
     context.beginPath();
     context.moveTo(origin.x, origin.y);
-    context.lineTo(destination.x, destination.y);
+    context.quadraticCurveTo((origin.x + destination.x) / 2 - 34, Math.min(origin.y, destination.y) - 28, destination.x, destination.y);
     context.stroke();
     context.restore();
 
@@ -187,7 +187,7 @@ export function mountWorldMap(
     }
 
     const shipPoint = interpolateRoute(origin, destination, voyageProgress);
-    const shipAngle = Math.atan2(destination.y - origin.y, destination.x - origin.x);
+    const shipAngle = Math.atan2(destination.y - origin.y - 56 * (1 - voyageProgress), destination.x - origin.x - 68 * (1 - voyageProgress));
     drawShip(context, shipPoint, shipAngle);
 
     context.fillStyle = 'rgba(7, 24, 33, 0.72)';
