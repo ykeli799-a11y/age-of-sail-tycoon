@@ -78,6 +78,28 @@ jobs:
             }
             await page.waitForTimeout(4000);
             await page.screenshot({ path: item.name, fullPage: false });
+            if (item.name === 'game-mobile.png') {
+              const statusButton = page.getByRole('button', { name: '船隊／資源' });
+              const companyButton = page.getByRole('button', { name: '公司／報告' });
+              if (await statusButton.count() !== 1 || await companyButton.count() !== 1) {
+                throw new Error('Mobile information panel buttons are missing or duplicated');
+              }
+              await statusButton.click();
+              await page.waitForTimeout(300);
+              const leftBounds = await page.locator('.mobile-left-panel').boundingBox();
+              if (!leftBounds || leftBounds.x < -1 || leftBounds.width < 100) {
+                throw new Error(`Status drawer did not open correctly: ${JSON.stringify(leftBounds)}`);
+              }
+              await page.screenshot({ path: 'game-mobile-status-panel.png', fullPage: false });
+              await companyButton.click();
+              await page.waitForTimeout(300);
+              const rightBounds = await page.locator('.mobile-right-panel').boundingBox();
+              if (!rightBounds || rightBounds.x + rightBounds.width > item.width + 1 || rightBounds.width < 100) {
+                throw new Error(`Company drawer did not open correctly: ${JSON.stringify(rightBounds)}`);
+              }
+              await page.screenshot({ path: 'game-mobile-company-panel.png', fullPage: false });
+              console.log('Verified both mobile drawers open within the viewport');
+            }
             console.log(`Captured ${item.name}; title=${await page.title()}; canvases=${await page.locator('canvas').count()}`);
             await page.close();
           }
@@ -90,4 +112,6 @@ jobs:
           path: |
             game-desktop.png
             game-mobile.png
+            game-mobile-status-panel.png
+            game-mobile-company-panel.png
           retention-days: 7
