@@ -6,8 +6,8 @@ export interface Port {
   id: PortId;
   name: string;
   regionId: string;
-  x: number;
-  y: number;
+  longitude: number;
+  latitude: number;
   population: number;
   tourism: number;
   industry: number;
