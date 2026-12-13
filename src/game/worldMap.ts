@@ -1,5 +1,6 @@
 import { worldPorts, type WorldPort } from '../data/ports';
-import { loadOriginalWorldTilemap } from '../data/source/worldData';
+import { getOriginalWindAndCurrent, loadOriginalWindCurrent, loadOriginalWorldTilemap } from '../data/source/worldData';
+import { getSailingSpeedFactor, type SeaCondition } from './voyagePhysics';
 import { findSeaRoute, getPositionAlongSeaRoute, getSeaRouteHeading, getSeaRouteLength } from './seaRoute';
 
 const MAP_WIDTH = 2160;
@@ -117,6 +118,9 @@ export function mountWorldMap(
   let shipSprites: HTMLImageElement | undefined;
   let seaRoute: Point[] = [];
   let seaRouteLength = 0;
+  let windData: Uint8Array | undefined;
+  let currentWind: { wind: SeaCondition; current: SeaCondition } | undefined;
+  const demoShip = { id: '7', crew: 30, cargoUnits: 0, durability: 30 };
   let voyageProgress = 0;
   let running = false;
   let animationFrame = 0;
@@ -191,12 +195,23 @@ export function mountWorldMap(
     const heading = seaRoute.length > 1
       ? getSeaRouteHeading(seaRoute, voyageProgress * seaRouteLength)
       : 2;
+    if (windData) {
+      const conditions = getOriginalWindAndCurrent(windData, shipPosition.x, shipPosition.y, true);
+      currentWind = { wind: conditions.wind, current: conditions.current };
+    }
     const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
     const frame = 8 + frameOffsets[heading];
     if (shipSprites && shipSprites.width >= (frame + 1) * 64) {
       context.drawImage(shipSprites, frame * 64, 0, 64, 64, shipPosition.x - 20, shipPosition.y - 20, 40, 40);
     } else {
       drawShipFallback(context, shipPosition, Math.atan2(to.y - from.y, to.x - from.x));
+    }
+    if (currentWind) {
+      context.fillStyle = 'rgba(35, 27, 17, 0.88)';
+      context.fillRect(shipPosition.x + 24, shipPosition.y - 28, 190, 30);
+      context.fillStyle = '#fff2c2';
+      context.font = 'bold 15px sans-serif';
+      context.fillText(`風力 ${currentWind.wind.speed} · 洋流 ${currentWind.current.speed}`, shipPosition.x + 32, shipPosition.y - 8);
     }
 
     context.fillStyle = '#3b2417';
@@ -207,7 +222,15 @@ export function mountWorldMap(
 
   const tick = (time: number): void => {
     if (!running) return;
-    if (lastFrame) voyageProgress = Math.min(1, voyageProgress + (time - lastFrame) / 18000);
+    if (lastFrame && seaRoute.length > 1 && windData) {
+      const elapsed = Math.min(100, time - lastFrame);
+      const position = getPositionAlongSeaRoute(seaRoute, voyageProgress);
+      const heading = getSeaRouteHeading(seaRoute, voyageProgress * seaRouteLength);
+      const conditions = getOriginalWindAndCurrent(windData, position.x, position.y, true);
+      currentWind = { wind: conditions.wind, current: conditions.current };
+      const speedFactor = getSailingSpeedFactor(demoShip, conditions.wind, conditions.current, heading);
+      voyageProgress = Math.min(1, voyageProgress + (elapsed * speedFactor) / (seaRouteLength * 280));
+    }
     lastFrame = time;
     if (voyageProgress >= 1) running = false;
     draw();
@@ -243,10 +266,12 @@ export function mountWorldMap(
 
   Promise.all([
     loadOriginalWorldTilemap(),
+    loadOriginalWindCurrent(),
     loadImage(new URL('../assets/source/worldTileset.png', import.meta.url)),
     loadImage(new URL('../assets/source/worldShips.png', import.meta.url)),
-  ]).then(([tilemap, tileset, ships]) => {
+  ]).then(([tilemap, wind, tileset, ships]) => {
     baseMap = drawOriginalMap(tilemap, tileset);
+    windData = wind;
     shipSprites = ships;
     const from = portPoint(origin);
     const to = portPoint(destination);
