@@ -33,7 +33,6 @@ function Interface({ resolve }: Props) {
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [timePassed, setTimePassed] = useState(0);
   const [gold, setGold] = useState(0);
-  const [showWorldMap, setShowWorldMap] = useState(false);
   const [voyageShipNumbers, setVoyageShipNumbers] = useState<number[]>(() =>
     state.tradeVoyages.map((voyage) => voyage.shipNumber),
   );
@@ -79,17 +78,8 @@ function Interface({ resolve }: Props) {
           onAnimationEnd={onAnimationEnd}
           onContextMenu={(e) => e.preventDefault()}
         >
-          {inPort && (
-            <button
-              type="button"
-              className="absolute left-4 top-4 z-30 border-2 border-[#6b4b2b] bg-[#ead7a5] px-4 py-2 text-sm font-bold text-[#34271d] shadow"
-              onClick={() => setShowWorldMap(true)}
-            >
-              世界地圖
-            </button>
-          )}
           {buildingId !== null && <Building buildingId={buildingId} />}
-          <div className={buildingId ? 'hidden' : ''}>
+          <div className="hidden">
             <Camera />
           </div>
           <div
@@ -121,9 +111,7 @@ function Interface({ resolve }: Props) {
               );
             })}
           </div>
-          {showWorldMap && (
-            <WorldOverview onClose={() => setShowWorldMap(false)} />
-          )}
+          <WorldOverview />
         </div>
         <Right>
           {inPort && <PortInfo portId={portId} />}
