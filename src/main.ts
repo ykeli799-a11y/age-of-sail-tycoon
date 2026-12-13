@@ -41,9 +41,8 @@ app.innerHTML = `
       <article class="fleet-panel">
         <div class="panel-kicker">ACTIVE FLEET</div>
         <h3>直營船隊</h3>
-        <div class="ship-row"><span class="ship-token">船</span><div><strong>海燕號</strong><small>商用帆船 · 測試航線</small></div><b>航行中</b></div>
-        <div class="ship-route">里斯本 <span>⟶</span> 倫敦</div>
-        <p class="hint">示範航速已受船型、船員、載重、耐久度、風向與洋流影響；完整船隊系統仍待接入。</p>
+        <div id="fleet-list" class="fleet-list"><p class="hint">正在計算三艘直營船的海上航線…</p></div>
+        <p class="hint">三艘直營船各自沿原始海圖尋路，航速受船型、船員、載重、耐久度、風向與洋流影響。</p>
       </article>
     </section>
     <div class="news-ticker"><span>世界快訊</span><p>航運公司正在建立世界港口網絡。各地商會即將加入競爭。</p></div>
