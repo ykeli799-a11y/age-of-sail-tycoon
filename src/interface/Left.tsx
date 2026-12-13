@@ -42,7 +42,7 @@ export default function Left({
 
   return (
     <div
-      className={classNames(hudClass, 'flex flex-col justify-between')}
+      className={classNames(hudClass, 'mobile-left-panel flex flex-col justify-between overflow-y-auto')}
       data-test="left"
     >
       <div className="p-5">
