@@ -30,8 +30,7 @@ jobs:
         run: pnpm typecheck
       - name: Run unit tests
         run: pnpm exec vitest run
-      - name: Build game for repository preview path
-        env:
+      - name: Calculate regional sea-route distance matrix from original map collision\n        run: pnpm exec jiti scripts/generate-regional-route-matrix.ts\n      - name: Upload regional sea-route distance matrix\n        uses: actions/upload-artifact@v4\n        with:\n          name: regional-sea-route-matrix\n          path: artifacts/regional-sea-route-matrix.json\n          retention-days: 30\n      - name: Build game for repository preview path\n        env:
           PUBLIC_PATH: /age-of-sail-tycoon/
         run: pnpm build
       - name: Install Chromium
