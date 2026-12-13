@@ -175,3 +175,32 @@
     min-height: 0 !important;
   }
 }
+
+
+/* Mobile: remove the desktop centering flex wrapper so the game root cannot shrink. */
+@media (max-width: 900px) {
+  .game-shell {
+    display: block !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game.game-frame {
+    display: block !important;
+    position: relative !important;
+    flex: 0 0 100vw !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+
+  #game > div,
+  #game > div > div {
+    box-sizing: border-box !important;
+  }
+}
