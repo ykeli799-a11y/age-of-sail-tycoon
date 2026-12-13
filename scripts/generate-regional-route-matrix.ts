@@ -20,6 +20,23 @@ const ports = getRegionalPorts();
 const records = calculateRegionalRouteMatrix({ tilemapRows: rows, seaCollisionAt }, ports);
 const reachable = records.filter((record) => record.routeFound);
 const unreachable = records.filter((record) => !record.routeFound);
+
+// Fail CI instead of silently publishing an incomplete regional economy map.
+const expectedCityCount = 42;
+const expectedDirectedRecords = expectedCityCount * (expectedCityCount - 1);
+if (ports.length !== expectedCityCount) {
+  throw new Error(`Regional port coverage changed: expected ${expectedCityCount} cities, got ${ports.length}`);
+}
+if (records.length !== expectedDirectedRecords) {
+  throw new Error(`Regional route matrix is incomplete: expected ${expectedDirectedRecords} directed records, got ${records.length}`);
+}
+if (unreachable.length > 0) {
+  const failedPairs = unreachable
+    .slice(0, 20)
+    .map((record) => `${record.fromName} -> ${record.toName}`)
+    .join(', ');
+  throw new Error(`Regional sea-route matrix contains ${unreachable.length} unreachable routes: ${failedPairs}`);
+}
 const sampleNames = new Set([
   'Lisbon|London',
   'London|Amsterdam',
