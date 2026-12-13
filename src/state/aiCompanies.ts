@@ -7,6 +7,7 @@ import { getApproximatePassengerPortDistance, getPassengerRouteDistance } from '
 import { getActiveWorldEvents } from './worldEvents';
 import state, { type AICompany, type AICompanyQuarterlyReport } from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
+import { planAIPassengerRoutes } from './aiRoutePlanner';
 
 const AI_PASSENGERS_PER_ROUTE = 30; // Per destination, with no company-wide route cap.
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
@@ -29,6 +30,10 @@ interface AIPassengerResult {
   passengerRevenue: number;
   passengerCost: number;
   passengerVoyages: number;
+  activeRoutes: string[];
+  passengerCapacity: number;
+  routesAdded: number;
+  routesSuspended: number;
 }
 
 /**
@@ -39,7 +44,7 @@ interface AIPassengerResult {
 const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => {
   const origin = getPortData(company.homePortId);
   if (origin.isSupplyPort) {
-    return { passengerCount: 0, passengerRevenue: 0, passengerCost: 0, passengerVoyages: 0 };
+    return { passengerCount: 0, passengerRevenue: 0, passengerCost: 0, passengerVoyages: 0, activeRoutes: [], passengerCapacity: 0, routesAdded: 0, routesSuspended: company.activePassengerRoutes.length };
   }
 
   const nearbyDestinations = regularPorts
@@ -80,12 +85,33 @@ const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => 
     (right.revenue - right.cost) - (left.revenue - left.cost),
   );
 
+  const routePlan = planAIPassengerRoutes(
+    company.cash,
+    opportunities.map((opportunity) => ({
+      destinationPortId: opportunity.destinationPortId,
+      passengerCount: opportunity.passengerCount,
+      expectedProfit: opportunity.revenue - opportunity.cost,
+    })),
+    company.activePassengerRoutes,
+  );
+  const selectedRoutes = new Set(routePlan.activeRoutes);
+  const selectedOpportunities = opportunities.filter((opportunity) =>
+    selectedRoutes.has(opportunity.destinationPortId),
+  );
+  company.activePassengerRoutes = routePlan.activeRoutes;
+  company.passengerRouteProfit = Object.fromEntries(
+    selectedOpportunities.map((opportunity) => [
+      opportunity.destinationPortId,
+      opportunity.revenue - opportunity.cost,
+    ]),
+  );
+
   let passengerCount = 0;
   let passengerRevenue = 0;
   let passengerCost = 0;
   let passengerVoyages = 0;
 
-  opportunities.forEach((opportunity) => {
+  selectedOpportunities.forEach((opportunity) => {
     const count = opportunity.passengerCount;
     if (count <= 0) return;
     const revenue = count * opportunity.fare;
@@ -98,7 +124,7 @@ const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => 
     passengerVoyages += 1;
   });
 
-  return { passengerCount, passengerRevenue, passengerCost, passengerVoyages };
+  return { passengerCount, passengerRevenue, passengerCost, passengerVoyages, activeRoutes: routePlan.activeRoutes, passengerCapacity: routePlan.passengerCapacity, routesAdded: routePlan.routesAdded, routesSuspended: routePlan.routesSuspended };
 };
 
 /**
@@ -201,6 +227,10 @@ export const runAICompanyQuarter = (quarter: number): void => {
       passengerRevenue: passengerResult.passengerRevenue,
       passengerCost: passengerResult.passengerCost,
       passengerVoyages: passengerResult.passengerVoyages,
+      activePassengerRoutes: passengerResult.activeRoutes.length,
+      passengerCapacity: passengerResult.passengerCapacity,
+      routesAdded: passengerResult.routesAdded,
+      routesSuspended: passengerResult.routesSuspended,
     });
   });
 
