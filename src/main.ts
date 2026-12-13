@@ -1,6 +1,6 @@
 import './style.css';
 import { worldPorts, type WorldPort } from './data/ports';
-import { mountWorldMap, type WorldMapController } from './game/worldMap';
+import { mountWorldMap, type FleetStatusRow, type WorldMapController } from './game/worldMap';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('Application root element was not found.');
