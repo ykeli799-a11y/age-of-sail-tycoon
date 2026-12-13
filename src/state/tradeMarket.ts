@@ -312,13 +312,26 @@ export const advanceTradeMarketDay = (): void => {
       const entry = entries[goodId];
       if (!entry || !entry.specialty) return;
       const imported = getPortImportedGoods(portId).has(goodId);
-      const baseRestock = imported
-        ? Math.max(2, 3 + Math.floor(city.industry / 300))
-        : Math.max(4, 6 + Math.floor(city.industry / 120));
-      const restock = Math.floor(baseRestock * getWorldEventStockMultiplier(portId));
       const day = Math.floor(state.timePassed / 1440);
-      const demand = hash(`${portId}:${goodId}:${day}`) % 5;
-      entry.stock = Math.min(entry.capacity, Math.max(0, entry.stock + restock - demand));
+
+      // Industry is the city's production capacity; commerce is the size and
+      // activity of its market. Both are taken from the original city data.
+      // Local specialties are produced faster than goods brought in by trade.
+      const production = imported
+        ? 1 + Math.floor(city.industry / 220) + Math.floor(city.economy / 400)
+        : 3 + Math.floor(city.industry / 85);
+      const eventAdjustedProduction = Math.floor(
+        production * getWorldEventStockMultiplier(portId),
+      );
+
+      // Larger commercial centres consume more goods. The small deterministic
+      // variation keeps two adjacent days from looking like a fixed formula.
+      const dailyDemand = 1 + Math.floor(city.economy / 250)
+        + (hash(`${portId}:${goodId}:${day}`) % 4);
+      entry.stock = Math.min(
+        entry.capacity,
+        Math.max(0, entry.stock + eventAdjustedProduction - dailyDemand),
+      );
     });
   });
 };
