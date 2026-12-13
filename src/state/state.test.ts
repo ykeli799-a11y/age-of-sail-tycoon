@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+const values = new Map<string, string>();
+
+const localStorageMock = {
+  getItem: (key: string) => values.get(key) ?? null,
+  setItem: (key: string, value: string) => {
+    values.set(key, value);
+  },
+};
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubGlobal('window', { localStorage: localStorageMock });
+  values.clear();
+});
+
+describe('game save state', () => {
+  test('restores an in-flight trade voyage after a page reload', async () => {
+    const { default: state, saveState } = await import('./state');
+
+    state.portId = null;
+    state.tradeMapView = true;
+    state.fleets['1'].position = { x: 840, y: 358 };
+    state.fleets['1'].ships.push({
+      id: '6',
+      name: 'Hermes II',
+      crew: 10,
+      cargo: [{ type: 'silk', quantity: 12 }],
+      durability: 80,
+    });
+    state.tradeVoyages.push({
+      shipNumber: 0,
+      originPortId: '1',
+      destinationPortId: '2',
+      status: 'outbound',
+      elapsedDays: 3.25,
+      travelDays: 12,
+      purchaseCost: 3120,
+      revenue: 0,
+    });
+
+    expect(saveState()).toBe(true);
+
+    const saved = JSON.parse(values.get('savedState') || '{}') as {
+      portId: string | null;
+      tradeMapView: boolean;
+      tradeVoyages: Array<{ elapsedDays: number; status: string }>;
+      fleets: { '1': { ships: Array<{ name: string; cargo: Array<{ type: string; quantity: number }> }> } };
+    };
+
+    expect(saved.portId).toBeNull();
+    expect(saved.tradeMapView).toBe(true);
+    expect(saved.tradeVoyages[0]).toMatchObject({
+      elapsedDays: 3.25,
+      status: 'outbound',
+    });
+    expect(saved.fleets['1'].ships[0]).toMatchObject({
+      name: 'Hermes II',
+      cargo: [{ type: 'silk', quantity: 12 }],
+    });
+
+    vi.resetModules();
+    const { default: restoredState } = await import('./state');
+
+    expect(restoredState.portId).toBe('1');
+    expect(restoredState.tradeMapView).toBe(true);
+    expect(restoredState.tradeVoyages[0]).toMatchObject({
+      shipNumber: 0,
+      originPortId: '1',
+      destinationPortId: '2',
+      status: 'outbound',
+      elapsedDays: 3.25,
+      travelDays: 12,
+    });
+    expect(restoredState.fleets['1'].ships[0].cargo).toEqual([
+      { type: 'silk', quantity: 12 },
+    ]);
+  });
+
+  test('recovers when a saved fleet is incomplete', async () => {
+    values.set(
+      'savedState',
+      JSON.stringify({
+        portId: null,
+        fleets: { '1': { ships: null } },
+        tradeVoyages: [{ shipNumber: 0, travelDays: 0 }],
+        quests: null,
+        items: null,
+        mates: null,
+      }),
+    );
+
+    const { default: state } = await import('./state');
+
+    expect(state.fleets['1'].position).toBeUndefined();
+    expect(state.fleets['1'].ships).toEqual([]);
+    expect(state.tradeVoyages).toEqual([]);
+    expect(state.quests).toEqual([]);
+    expect(state.items).toEqual([]);
+    expect(state.mates).toEqual([]);
+  });
+
+  test('starts safely when the stored save data is invalid JSON', async () => {
+    values.set('savedState', '{invalid json');
+
+    const { default: state } = await import('./state');
+
+    expect(state.portId).toBe('1');
+    expect(state.tradeVoyages).toEqual([]);
+  });
+});

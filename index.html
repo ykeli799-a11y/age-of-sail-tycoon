@@ -1,14 +1,323 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#102a3a" />
-    <meta name="description" content="Age of Sail Tycoon - 航運公司經營模擬遊戲" />
-    <title>Age of Sail Tycoon</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="大航海時代 II 網頁版重製遊戲，支援繁體中文與手機觸控操作。"
+    />
+    <link rel="icon" href="/src/homepage/favicon.ico" />
+    <title>大航海時代 II｜繁體中文版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" src="/src/app.ts"></script>
   </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+  <body class="bg-black overflow-hidden font-sans">
+
+    <div class="py-16 flex items-center justify-center bg-black">
+      <div
+        class="flex items-center justify-center w-[1640px] h-[800px]"
+        id="game"
+      >
+        <div class="flex flex-col items-center">
+          <svg
+            class="animate-spin h-24 w-24 text-white"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+            ></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <div class="mt-8 text-white">遊戲載入中……</div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-gray-900">
+      <div
+        class="max-w-[1280px] mx-auto py-16 text-white text-base space-y-16 bg-gray-900"
+      >
+        <div class="grid grid-cols-12 gap-16">
+          <div class="col-span-4">
+            <h2 class="text-2xl font-bold mb-4 text-green-600">操作方式</h2>
+            <ul class="list-disc ml-4 leading-loose">
+              <li>WASD 按鍵 <span class="text-gray-500">移動</span></li>
+              <li>
+                E／Enter／滑鼠右鍵
+                <span class="text-gray-500">確認／選擇</span>
+              </li>
+              <li>
+                Esc／滑鼠左鍵
+                <span class="text-gray-500">取消／離開</span>
+              </li>
+            </ul>
+          </div>
+          <div class="col-span-6 pr-16">
+            <h1 class="text-2xl font-bold mb-4 text-green-600">關於本遊戲</h1>
+            <p class="">
+              本作是以 1994 年推出的開放世界角色扮演與模擬遊戲
+              <a
+                class="text-sky-400 hover:text-sky-300 font-medium border-b hover:border-b-2 border-b-sky-400 hover:border-b-sky-300"
+                href="https://en.wikipedia.org/wiki/Uncharted_Waters#Uncharted_Waters:_New_Horizons"
+                >大航海時代 II</a
+              >。故事背景設定於大航海時代，玩家將航行世界各地，進行貿易並與海盜交戰。
+            </p>
+            <p class="mt-8">
+              這是作者於 2017 年開始的個人專案。當時作者任職於遊戲發行商 Paradox Interactive，並以網頁技術打造可在瀏覽器中執行的遊戲。
+            </p>
+            <p class="mt-8">
+              作者不定期會在
+              <a
+                class="text-sky-400 hover:text-sky-300 font-medium border-b hover:border-b-2 border-b-sky-400 hover:border-b-sky-300"
+                href="https://johan.li"
+                >個人網站</a
+              >.
+            </p>
+          </div>
+          <div class="col-span-2">
+            <a
+              href="https://github.com/JohanLi/uncharted-waters-2"
+              class="inline-block text-gray-500 hover:text-gray-400 text-right"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                class="w-16 h-16 ml-auto"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+                ></path>
+              </svg>
+              <p class="mt-4">歡迎前往 GitHub 查看這個專案。</p>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-black">
+      <div class="max-w-[1280px] mx-auto py-16 text-white text-base space-y-16">
+        <div>
+          <img
+            src="/src/homepage/images/sailing.png"
+            width="896"
+            height="200"
+            alt="大航海時代 II 航行畫面"
+          />
+          <p class="text-2xl font-bold mt-8 leading-normal text-gray-500">
+            1552.
+            <br />
+            大航海時代。
+            <br />
+            六位勇敢的航海家，即將展開各自的冒險人生……
+          </p>
+        </div>
+        <div class="flex items-center justify-end">
+          <div class="max-w-lg mr-16">
+            <div class="text-4xl font-bold text-blue-500">若昂・法蘭哥</div>
+            <div class="text-xl mt-8 leading-normal text-blue-200">
+              身為里昂・法蘭哥公爵之子，若昂為了葡萄牙的榮耀揚帆出航。他希望在環遊世界的旅途中，揭開失落大陸亞特蘭提斯的秘密。
+            </div>
+          </div>
+          <div
+            class="w-64 h-64 animate-blink"
+            style="
+              background-image: url('/src/homepage/images/joao-franco.png');
+              background-position: 0 0;
+            "
+          ></div>
+        </div>
+        <div class="flex items-center">
+          <div
+            class="w-[456px] h-[280px] animate-blink"
+            style="
+              background-image: url('/src/homepage/images/otto-baynes.png');
+              background-position: 0 0;
+            "
+          ></div>
+          <div class="max-w-lg ml-16">
+            <div class="text-4xl font-bold text-violet-500">奧托・貝恩斯</div>
+            <div class="text-xl mt-8 leading-normal text-violet-200">
+              奧托是英格蘭王國的騎士，奉亨利八世之命執行秘密任務。他以私掠船船長的身分出航，目標是擊敗西班牙艦隊。
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end">
+          <div class="max-w-lg mr-8">
+            <div class="text-4xl font-bold text-red-500">卡特琳娜・艾蘭佐</div>
+            <div class="text-xl mt-8 leading-normal text-red-200">
+              這位紅髮女海盜來自西班牙。她要向葡萄牙復仇，追查兄長與戀人神祕失蹤的真相。
+            </div>
+          </div>
+          <div
+            class="w-[456px] h-[280px] animate-blink"
+            style="
+              background-image: url('/src/homepage/images/catalina-erantzo.png');
+              background-position: 0 0;
+            "
+          ></div>
+        </div>
+        <div class="flex items-center">
+          <div
+            class="w-[326px] h-[280px] animate-blink"
+            style="
+              background-image: url('/src/homepage/images/ernst-von-bohr.png');
+              background-position: 0 0;
+            "
+          ></div>
+          <div class="max-w-lg ml-16">
+            <div class="text-4xl font-bold text-slate-500">恩斯特・馮・波爾</div>
+            <div class="text-xl mt-8 leading-normal text-slate-200">
+              恩斯特是荷蘭著名的地理學家。在製圖師好友墨卡托的請託下，他啟程航海，準備繪製一幅詳盡的世界地圖。
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end">
+          <div class="max-w-lg mr-8">
+            <div class="text-4xl font-bold text-orange-500">彼得羅・孔蒂</div>
+            <div class="text-xl mt-8 leading-normal text-orange-200">
+              孔蒂家族早已破產，留給彼得羅一筆龐大債務。但這並不能阻止他探索世界，尋找寶藏與珍奇物品。
+            </div>
+          </div>
+          <div
+            class="w-[304px] h-[280px] animate-blink"
+            style="
+              background-image: url('/src/homepage/images/pietro-conti.png');
+              background-position: 0 0;
+            "
+          ></div>
+        </div>
+        <div class="flex items-center">
+          <div
+            class="w-[366px] h-[280px] animate-blink"
+            style="
+              background-image: url('/src/homepage/images/ali-vezas.png');
+              background-position: 0 0;
+            "
+          ></div>
+          <div class="max-w-lg ml-16">
+            <div class="text-4xl font-bold text-amber-500">阿里・維扎斯</div>
+            <div class="text-xl mt-8 leading-normal text-amber-200">
+              阿里自幼便在伊斯坦堡為生計奔波。如今他擁有一艘商船，準備前往異國貿易，闖出一番事業。
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between">
+          <div class="mt-32">
+            <div
+              class="w-[320px] h-[280px]"
+              style="
+                background-image: url('/src/homepage/images/enemies.png');
+                background-position: 0 0;
+              "
+            ></div>
+            <div
+              class="text-2xl font-bold leading-normal text-gray-500 mt-8 max-w-xl"
+            >
+              然而，也有人決心阻止他們。
+            </div>
+          </div>
+          <div>
+            <div
+              class="text-2xl font-bold leading-normal text-gray-500 mb-8 max-w-xl"
+            >
+              有人伸出援手，提供協助；
+            </div>
+            <div
+              class="w-[272px] h-[272px] ml-auto animate-blink-friends"
+              style="
+                background-image: url('/src/homepage/images/friends.png');
+                background-position: 0 0;
+              "
+            ></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-center text-gray-500">
+          <div class="text-4xl font-bold leading-normal max-w-lg mr-16">
+            他們的命運將由你引領，踏上榮耀之路。
+          </div>
+          <button type="button" id="scrollToTop">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-16 w-16 cursor-pointer"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L9 9.414V13a1 1 0 102 0V9.414l1.293 1.293a1 1 0 001.414-1.414z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <script>
+      const random = (min, max) => {
+        min = Math.ceil(min);
+        max = Math.floor(max);
+        return Math.floor(Math.random() * (max - min + 1) + min);
+      };
+
+      const blink = (element, characters = 1) => {
+        const width = element.offsetWidth;
+
+        let character = 0;
+
+        if (characters > 1) {
+          character = random(0, characters - 1);
+        }
+
+        const offset = character * width * 2;
+
+        setTimeout(() => {
+          element.style.backgroundPosition = `-${width + offset}px 0`;
+
+          setTimeout(() => {
+            element.style.backgroundPosition = `-${width * 2 + offset}px 0`;
+
+            setTimeout(() => {
+              element.style.backgroundPosition = `0 0`;
+              blink(element, characters);
+            }, 100);
+          }, 100);
+        }, random(1000, 6000 / characters));
+      };
+
+      document.querySelectorAll('.animate-blink').forEach((element) => {
+        blink(element);
+      });
+
+      blink(document.querySelector('.animate-blink-friends'), 3);
+
+      document.getElementById('scrollToTop').addEventListener('click', () => {
+        window.scrollTo({
+          top: 0,
+          left: 0,
+          behavior: 'smooth',
+        });
+      });
+    </script>
+        <script src="%BASE_URL%mobile-pad.js?v=4"></script>
   </body>
 </html>
+
+
+  

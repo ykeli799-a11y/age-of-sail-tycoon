@@ -18,20 +18,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout code and LFS assets
         uses: actions/checkout@v4
-      - name: Setup Node
+        with:
+          lfs: true
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+          cache: pnpm
       - name: Install dependencies
-        run: npm install
-      - name: Build game
-        run: npm run build
+        run: pnpm install --no-frozen-lockfile
+      - name: Build game for this repository's Pages path
+        env:
+          PUBLIC_PATH: /age-of-sail-tycoon/
+        run: pnpm build
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: ./build
 
   deploy:
     environment:
