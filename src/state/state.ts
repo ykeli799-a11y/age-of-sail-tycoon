@@ -46,6 +46,11 @@ export interface TradeVoyage {
   position?: Position;
   distanceTravelled?: number;
   routeLength?: number;
+  passengerCount?: number;
+  passengerFare?: number;
+  passengerRevenue?: number;
+  passengersDelivered?: boolean;
+  passengerDeliveredAt?: number;
 }
 
 export interface TradeReport {
@@ -56,6 +61,9 @@ export interface TradeReport {
   revenue: number;
   profit: number;
   completedAt: number;
+  passengerCount?: number;
+  passengerRevenue?: number;
+  passengerDeliveredAt?: number;
 }
 
 export interface TradeConvoy {
@@ -141,6 +149,8 @@ export interface QuarterlyTradeReport {
   profit: number;
   scheduledShipCount: number;
   shipsAtSea: number;
+  passengerCount: number;
+  passengerRevenue: number;
 }
 
 export interface State {
@@ -281,7 +291,11 @@ const loadSavedState = (): SavedState => {
         ? candidate.tradeReports
         : [],
       quarterlyTradeReports: Array.isArray(candidate.quarterlyTradeReports)
-        ? candidate.quarterlyTradeReports
+        ? candidate.quarterlyTradeReports.map((report) => ({
+            ...report,
+            passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
+            passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
+          }))
         : [],
       tradeMarketStocks:
         candidate.tradeMarketStocks &&

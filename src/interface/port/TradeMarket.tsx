@@ -6,6 +6,7 @@ import {
   buyTradeGood,
   dispatchTradeShip,
   dispatchTradeReturn,
+  getPassengerServiceQuote,
   dispatchTradeConvoy,
   dispatchTradeConvoyReturn,
   getLastTradeDispatchError,
@@ -69,6 +70,7 @@ export default function TradeMarket() {
   const [destinationRegion, setDestinationRegion] = useState<TradeRegion>('地中海');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
   const [dispatchError, setDispatchError] = useState('');
+  const [passengerCount, setPassengerCount] = useState(0);
   const fleet = getPlayerFleet();
   const selectedShip = fleet[shipNumber];
   const activeVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
@@ -89,6 +91,10 @@ export default function TradeMarket() {
   const destinationPort = getPortData(
     atDestination ? TRADE_HOME_PORT_ID : effectiveDestinationPortId,
   );
+  const passengerQuote = selectedShip && !atDestination
+    ? getPassengerServiceQuote(shipNumber, destinationPortId)
+    : null;
+  const passengerManifest = activeVoyage?.passengerCount ?? 0;
 
   const refresh = () => setRefresh((value) => value + 1);
 
@@ -130,9 +136,10 @@ export default function TradeMarket() {
         : dispatchTradeConvoy(activeConvoy.id)
       : atDestination
         ? dispatchTradeReturn(shipNumber)
-        : dispatchTradeShip(shipNumber, destinationPortId);
+        : dispatchTradeShip(shipNumber, destinationPortId, passengerCount);
     if (dispatched) {
       setTab('dispatch');
+      setPassengerCount(0);
       refresh();
     } else {
       setDispatchError(atDestination
@@ -146,7 +153,7 @@ export default function TradeMarket() {
       buildingId="1"
       vendorMessageBox={{
         body: atDestination
-          ? '船隻已抵達目的港並出售第一批貨物。請在此購買返航貨物，再命令船隻返回根據地。'
+          ? '船隻已抵達目的港，旅客已下船並結算票價。可裝載回程貨物，也可以空船返航。'
           : '先在根據地購買貨物裝船。抵達目的港後會自動出售，接著可在當地購買第二批貨物返航。',
       }}
     >
@@ -321,7 +328,7 @@ export default function TradeMarket() {
                       </div>
                       <div className="mt-1 text-sm">定期船會自動採購、航行、出售、採購返程貨物並返航；世界地圖仍會顯示實際船位。定期船不提供手動買賣／派遣操作，需先改回直營船。直營船最多三艘。</div>
                     </div>
-                    <div>{atDestination ? '第一批貨物已在目的港自動售出。請先在「採購商品」頁籤購買返航貨物，再按下方按鈕讓船隻依照實際船速與海況返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售第一批貨物，並開啟當地市場供你採購返航貨物。'}</div>
+                    <div>{atDestination ? '旅客已在目的港下船並結算票價。你可以先購買回程貨物，也可以讓船隻空船返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售貨物並結算旅客票價。'}</div>
                     <label className="block">
                       {atDestination ? '返航目的港：' : '目的港：'}
                       {atDestination ? (
@@ -405,14 +412,46 @@ export default function TradeMarket() {
                       )}
                     </div>
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
+                    {!atDestination && !activeConvoy && (
+                      <section className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
+                        <strong>旅客運輸</strong>
+                        <div className="mt-1 text-sm">
+                          本航線依實際海上航程計價；節慶、疫病、戰爭等事件會改變兩端港口的旅客需求。
+                          每位旅客占用 4 單位船艙空間，與貨物共用載運容量。
+                        </div>
+                        {passengerQuote ? (
+                          <div className="mt-2 flex flex-wrap items-center gap-3">
+                            <span>市場需求：{passengerQuote.demand} 人</span>
+                            <span>可用客位：{passengerQuote.availableSeats} 人</span>
+                            <span>票價：{passengerQuote.farePerPassenger.toLocaleString()} 金幣／人</span>
+                            <label className="flex items-center gap-2">
+                              招攬旅客：
+                              <input
+                                className="w-24 border border-black p-2"
+                                type="number"
+                                min={0}
+                                max={passengerQuote.availableSeats}
+                                step={1}
+                                value={passengerCount}
+                                onChange={(event) => setPassengerCount(Math.max(0, Math.min(passengerQuote.availableSeats, Math.floor(Number(event.target.value) || 0))))}
+                              />
+                            </label>
+                            <strong>預估客運收入：{(passengerCount * passengerQuote.farePerPassenger).toLocaleString()} 金幣</strong>
+                            {!passengerQuote.canSail && <span className="text-red-700">此船型無法航行這段距離。</span>}
+                          </div>
+                        ) : (
+                          <div className="mt-2 text-red-700">目前無法取得此航線的客運報價。</div>
+                        )}
+                      </section>
+                    )}
                     <button
                       className={buttonClass}
                       disabled={selectedShip.operationMode === 'scheduled' || (activeConvoy
                         ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady))
-                        : (atDestination ? !selectedShip.cargo.some((item) => item.type in tradeGoods) : !atBase || !!activeVoyage || !destinationPortId || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort))}
+                        : (atDestination ? (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerCount <= 0) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
                       onClick={dispatch}
                     >
-                      {atDestination ? '裝貨完成，派船返航' : '派遣前往目的港'}
+                      {atDestination ? (selectedShip.cargo.some((item) => item.type in tradeGoods) ? '裝貨完成，派船返航' : '空船返航') : '派遣前往目的港'}
                     </button>
                     {!atBase && !atDestination && <div className="text-red-700">船隻尚未抵達目的港，暫時不能派遣返航。</div>}
                     {(activeVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'outbound') && <div>{activeConvoy ? '整支編隊正以最慢船速度共用航線前往目的港。' : '船隻正在前往目的港。'}</div>}
@@ -427,7 +466,7 @@ export default function TradeMarket() {
                       return (
                         <div className="border-b border-[#9a825b] py-2" key={voyage.shipNumber}>
                           {ship?.name || '船隻'}：{voyage.status === 'outbound' ? '航向' : '返航'} {t(destination.name)}，
-                          {voyage.elapsedDays}/{voyage.travelDays} 天；目前收入 {voyage.revenue.toLocaleString()}
+                          {voyage.elapsedDays}/{voyage.travelDays} 天；旅客 {voyage.passengerCount ?? 0} 人；客運收入 {(voyage.passengerRevenue ?? 0).toLocaleString()}；目前收入 {voyage.revenue.toLocaleString()}
                         </div>
                       );
                     })}
@@ -444,6 +483,9 @@ export default function TradeMarket() {
                         <strong className={report.profit >= 0 ? 'text-green-800' : 'text-red-700'}>
                           {report.profit >= 0 ? '利潤' : '虧損'} {Math.abs(report.profit).toLocaleString()}
                         </strong>
+                        {(report.passengerCount ?? 0) > 0 && (
+                          <div className="text-sm">客運載客 {report.passengerCount} 人，票價收入 {(report.passengerRevenue ?? 0).toLocaleString()} 金幣</div>
+                        )}
                       </div>
                     ))}
                     {state.tradeConvoyVoyages.map((voyage) => {

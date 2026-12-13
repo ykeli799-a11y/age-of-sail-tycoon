@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPassengerFareQuote } from './passengerFares';
+import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
 
 describe('getPassengerFareQuote', () => {
   const quote = (seaRouteDistance: number, companyHomePortId = '1') =>
@@ -40,5 +40,24 @@ describe('getPassengerFareQuote', () => {
     })).toThrow();
     expect(() => quote(Number.NaN)).toThrow();
     expect(() => quote(-1)).toThrow();
+  });
+});
+
+describe('getPassengerDemand', () => {
+  it('uses both port economies to estimate a shared market demand', () => {
+    const demand = getPassengerDemand(780, 770);
+    expect(demand.baseDemand).toBe(34);
+    expect(demand.demand).toBe(34);
+    expect(demand.demandMultiplier).toBe(1);
+  });
+
+  it('raises and lowers demand with local world-event effects', () => {
+    expect(getPassengerDemand(500, 500, 1.5).demand).toBe(33);
+    expect(getPassengerDemand(500, 500, 0.5).demand).toBe(11);
+  });
+
+  it('rejects invalid port economy values', () => {
+    expect(() => getPassengerDemand(-1, 200)).toThrow();
+    expect(() => getPassengerDemand(200, Number.NaN)).toThrow();
   });
 });

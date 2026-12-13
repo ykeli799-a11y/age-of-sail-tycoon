@@ -22,6 +22,8 @@ import { canShipSailRoute } from '../game/world/shipCapabilities';
 import { canConvoySailRoute, getConvoyProfile, getConvoyMovementSpeed } from '../game/world/convoys';
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
+import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
+import { getActiveWorldEvents } from './worldEvents';
 
 export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the trading simulation.
 
@@ -40,6 +42,53 @@ const getTradeSeaRoute = (originPortId: string, destinationPortId: string) => {
   }
   return tradeSeaRoutes.get(routeKey);
 };
+const passengerEventFactor = (type: string): number => {
+  if (type === 'festival') return 1.45;
+  if (type === 'fashion') return 1.12;
+  if (type === 'disease') return 0.55;
+  if (type === 'war') return 0.62;
+  if (type === 'storm') return 0.78;
+  if (type === 'seaMonster') return 0.84;
+  return 1;
+};
+
+const getPassengerEventMultiplier = (portId: string): number =>
+  getActiveWorldEvents(portId).reduce(
+    (factor, event) => factor * passengerEventFactor(event.type),
+    1,
+  );
+
+export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: string) => {
+  const ship = state.fleets['1'].ships[shipNumber];
+  if (!ship || !destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return null;
+  const origin = getPortData(TRADE_HOME_PORT_ID);
+  const destination = getPortData(destinationPortId);
+  if (origin.isSupplyPort || destination.isSupplyPort) return null;
+  const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, destinationPortId);
+  if (!route || route.length < 2) return null;
+  const routeLength = getSeaRouteLength(route);
+  const demandEventMultiplier = Math.sqrt(
+    getPassengerEventMultiplier(TRADE_HOME_PORT_ID) *
+    getPassengerEventMultiplier(destinationPortId),
+  );
+  const demand = getPassengerDemand(origin.economy, destination.economy, demandEventMultiplier);
+  const fare = getPassengerFareQuote({
+    companyHomePortId: TRADE_HOME_PORT_ID,
+    destinationPortId,
+    seaRouteDistance: routeLength,
+    demandMultiplier: demand.demandMultiplier,
+  });
+  const availableBerths = Math.floor(Math.max(0, getAvailableSpace(shipNumber)) / 4);
+  return {
+    ...fare,
+    ...demand,
+    routeLength,
+    availableBerths,
+    availableSeats: Math.min(demand.demand, availableBerths),
+    canSail: canShipSailRoute(ship.id, routeLength),
+  };
+};
+
 export const updateGeneral = () => {
   updateInterface.general({
     portId: state.portId,
@@ -638,19 +687,32 @@ export const createQuarterlyTradeReport = () => {
   const scheduledShips = getPlayerFleet().filter(
     (ship) => ship.operationMode === 'scheduled',
   );
+  const passengerCompleted = [
+    ...state.tradeReports.filter(
+      (report) => (report.passengerDeliveredAt ?? report.completedAt) > previousGeneratedAt,
+    ),
+    ...state.tradeVoyages.filter(
+      (voyage) => voyage.passengersDelivered &&
+        (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt,
+    ),
+  ];
   const quarter = Math.floor(state.timePassed / (90 * 1440));
   const report: import('./state').QuarterlyTradeReport = {
     quarter,
     generatedAt: state.timePassed,
     completedVoyages: completed.length,
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
-    revenue: completed.reduce((sum, item) => sum + item.revenue, 0),
-    profit: completed.reduce((sum, item) => sum + item.profit, 0),
+    revenue: completed.reduce((sum, item) => sum + item.revenue, 0) +
+      passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
+    profit: completed.reduce((sum, item) => sum + item.profit, 0) +
+      passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
     scheduledShipCount: scheduledShips.length,
     shipsAtSea: state.tradeVoyages.filter((voyage) => {
       const ship = getPlayerFleetShip(voyage.shipNumber);
       return ship?.operationMode === 'scheduled';
     }).length,
+    passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
+    passengerRevenue: passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
   };
   state.quarterlyTradeReports.unshift(report);
   updateGeneral();
@@ -697,7 +759,7 @@ const runScheduledShipping = () => {
 let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
-export const dispatchTradeShip = (shipNumber: number, destinationPortId: string) => {
+export const dispatchTradeShip = (shipNumber: number, destinationPortId: string, passengerCount = 0) => {
   lastTradeDispatchError = '';
   const ship = state.fleets['1'].ships[shipNumber];
   const basePortId = TRADE_HOME_PORT_ID;
@@ -705,7 +767,8 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   if (!basePortId || state.portId !== basePortId) { lastTradeDispatchError = `出發港狀態不符（目前港口 ${state.portId ?? '無'}，根據地 ${basePortId ?? '無'}）。`; return false; }
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
   const goods = ship.cargo.filter((item) => item.type in tradeGoods);
-  if (!goods.length) { lastTradeDispatchError = '船上沒有可交易的商品。'; return false; }
+  if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
+  if (!goods.length && passengerCount <= 0) { lastTradeDispatchError = '請先裝載貿易商品或招攬旅客。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
 
   const from = getPortData(basePortId);
@@ -716,6 +779,13 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   const routeLength = getSeaRouteLength(route);
   if (!Number.isFinite(routeLength) || routeLength <= 0) { lastTradeDispatchError = '航線長度無效，船隊未派出。'; return false; }
   if (!canShipSailRoute(ship.id, routeLength)) { lastTradeDispatchError = '這種船型不適合這段航程，請改用耐航性更高的船隻。'; return false; }
+  const passengerQuote = passengerCount > 0
+    ? getPassengerServiceQuote(shipNumber, destinationPortId)
+    : null;
+  if (passengerCount > 0 && (!passengerQuote || !passengerQuote.canSail || passengerCount > passengerQuote.availableSeats)) {
+    lastTradeDispatchError = '旅客數量超過需求或船舶可用客位，或船型不適合此航線。';
+    return false;
+  }
   const purchaseCost = goods.reduce((total, item) => {
     const id = item.type as TradeGoodId;
     return total + getMarketQuote(from.id, id).price * item.quantity;
@@ -734,6 +804,10 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     routeLength,
     purchaseCost,
     revenue: 0,
+    passengerCount,
+    passengerFare: passengerQuote?.farePerPassenger ?? 0,
+    passengerRevenue: 0,
+    passengersDelivered: false,
     speedFactor: 1,
     windSpeed: 0,
     windDirection: 0,
@@ -759,7 +833,10 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   );
   if (!voyage) return false;
   const ship = state.fleets['1'].ships[shipNumber];
-  if (!ship?.cargo.some((item) => item.type in tradeGoods)) return false;
+  if (!ship || (
+    !ship.cargo.some((item) => item.type in tradeGoods) &&
+    !(voyage.passengerCount && voyage.passengerCount > 0)
+  )) return false;
 
   const homePortId = TRADE_HOME_PORT_ID;
   const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
@@ -986,6 +1063,13 @@ export const advanceTradeVoyages = () => {
         sellToMarket(destination.id, goodId, item.quantity);
         return false;
       });
+      const passengerRevenue = voyage.passengersDelivered
+        ? 0
+        : (voyage.passengerCount ?? 0) * (voyage.passengerFare ?? 0);
+      voyage.passengerRevenue = (voyage.passengerRevenue ?? 0) + passengerRevenue;
+      voyage.passengersDelivered = true;
+      voyage.passengerDeliveredAt = state.timePassed;
+      voyage.revenue += passengerRevenue;
       const outboundRevenue = voyage.revenue;
       state.gold += outboundRevenue;
       voyage.status = 'atDestination';
@@ -1026,6 +1110,9 @@ export const advanceTradeVoyages = () => {
         revenue: voyage.revenue,
         profit: voyage.revenue - voyage.purchaseCost,
         completedAt: state.timePassed,
+        passengerCount: voyage.passengerCount ?? 0,
+        passengerRevenue: voyage.passengerRevenue ?? 0,
+        passengerDeliveredAt: voyage.passengerDeliveredAt,
       });
       // The ship has physically returned and sold its second cargo at home.
       state.portId = voyage.originPortId;
