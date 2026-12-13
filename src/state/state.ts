@@ -384,9 +384,9 @@ const loadSavedState = (): SavedState => {
 
 const defaultAICompanies = (): AICompany[] => [
   { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
-  { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activePassengerRoutes: [], passengerRouteProfit: {} },
-  { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activePassengerRoutes: [], passengerRouteProfit: {} },
-  { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activePassengerRoutes: [], passengerRouteProfit: {} },
+  { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
+  { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
+  { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
 ];
 
 const savedState = loadSavedState();
