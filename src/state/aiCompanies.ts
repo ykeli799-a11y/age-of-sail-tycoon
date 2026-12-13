@@ -191,7 +191,6 @@ export const runAICompanyQuarter = (quarter: number): void => {
           origin.industry,
         );
     company.cash -= fleetPlan.purchaseCost;
-    purchaseCost += fleetPlan.purchaseCost;
     const assignmentByDestination = new Map(
       fleetPlan.assignments.map((assignment) => [
         assignment.destinationPortId,
@@ -323,6 +322,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
         0,
       ),
       fleetCargoCapacity: fleetPlan.fleetCargoCapacity,
+      fleetPurchaseCost: fleetPlan.purchaseCost,
       cargoUnits,
       routesAdded: fleetPlan.routesAdded,
       routesSuspended: fleetPlan.routesSuspended,
