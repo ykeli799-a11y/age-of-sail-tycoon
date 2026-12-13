@@ -28,6 +28,8 @@ jobs:
         run: pnpm install --no-frozen-lockfile
       - name: Typecheck
         run: pnpm typecheck
+      - name: Run unit tests
+        run: pnpm exec vitest run
       - name: Build game for repository preview path
         env:
           PUBLIC_PATH: /age-of-sail-tycoon/
