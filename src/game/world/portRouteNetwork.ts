@@ -4,7 +4,7 @@ import { markets } from '../../data/portExtraData';
 import { regularPorts } from '../../data/portData';
 import { findSeaRoute, getSeaRouteLength } from './seaRoute';
 
-export const ACTIVE_ROUTE_MARKET_IDS = ['1', '2', '3', '4', '5'] as const;
+export const ACTIVE_ROUTE_MARKET_IDS = ['2', '3'] as const;
 export type ActiveRouteMarketId = (typeof ACTIVE_ROUTE_MARKET_IDS)[number];
 
 export interface RegionalPortNode {
