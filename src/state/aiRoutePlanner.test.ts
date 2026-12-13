@@ -23,11 +23,11 @@ describe('planAIFleetRoutes', () => {
       900,
     );
 
-    expect(plan.purchasedShipIds).toEqual(['11', '11']);
-    expect(plan.fleetCapacityShips).toBe(2);
-    expect(plan.fleetCargoCapacity).toBe(1600);
-    expect(plan.assignments.map((item) => item.shipId)).toEqual(['11', '11']);
-    expect(plan.purchaseCost).toBe(120000);
+    expect(plan.purchasedShipIds).toEqual(['11', '11', '7']);
+    expect(plan.fleetCapacityShips).toBe(3);
+    expect(plan.fleetCargoCapacity).toBe(1720);
+    expect(plan.assignments.map((item) => item.shipId)).toEqual(['11', '11', '7']);
+    expect(plan.purchaseCost).toBe(122400);
   });
 
   it('uses owned vessels before purchasing new ones', () => {
