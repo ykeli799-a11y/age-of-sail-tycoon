@@ -1,0 +1,26 @@
+:root {
+  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: #e8e1cf;
+  background: #0b1d29;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #1c4050 0%, #0b1d29 62%); }
+.shell { width: min(100%, 1080px); margin: 0 auto; padding: 28px clamp(18px, 5vw, 56px) 36px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #49606a; padding-bottom: 18px; }
+.eyebrow, .section-label { margin: 0 0 7px; color: #c3a66b; font-size: 11px; letter-spacing: .2em; }
+h1 { margin: 0; font-size: 24px; letter-spacing: .08em; }
+.season { border: 1px solid #61757b; border-radius: 999px; padding: 7px 12px; color: #c8d0c9; font-size: 12px; white-space: nowrap; }
+.intro { padding: clamp(48px, 10vh, 88px) 0 48px; max-width: 680px; }
+.intro h2 { margin: 10px 0 14px; font-size: clamp(30px, 7vw, 54px); letter-spacing: .04em; }
+.intro > p:not(.section-label) { color: #b8c6c4; line-height: 1.9; font-size: 15px; }
+.status-row { display: inline-flex; align-items: center; gap: 9px; margin-top: 18px; padding: 10px 13px; border: 1px solid #45616a; border-radius: 8px; color: #d5c79e; font-size: 13px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #d3ae61; box-shadow: 0 0 12px #d3ae61; }
+.principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.principles article { min-height: 160px; padding: 20px; border: 1px solid #344d58; border-radius: 10px; background: #132c38cc; }
+.principles article > span { color: #c3a66b; font-size: 12px; }
+.principles h3 { margin: 17px 0 8px; font-size: 17px; }
+.principles p, footer { color: #a7b8b6; font-size: 13px; line-height: 1.8; }
+footer { margin-top: 30px; border-top: 1px solid #344d58; padding-top: 16px; }
+@media (max-width: 640px) { .shell { padding-top: 18px; } .topbar { align-items: flex-start; } .season { font-size: 10px; } .principles { grid-template-columns: 1fr; } .principles article { min-height: auto; } }
