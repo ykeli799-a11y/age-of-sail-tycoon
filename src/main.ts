@@ -9,7 +9,7 @@ app.innerHTML = `
   <main class="game-shell">
     <header class="topbar">
       <div><p class="eyebrow">AGE OF SAIL TYCOON</p><h1>航運公司</h1></div>
-      <div class="top-stats"><span>第一季 · 1492</span><span>資金 50,000</span></div>
+      <div class="top-stats"><span>第一季 · 1522</span><span>資金 50,000</span></div>
     </header>
     <section class="world-heading">
       <div><p class="section-label">WORLD OPERATIONS</p><h2>世界航路圖</h2></div>
