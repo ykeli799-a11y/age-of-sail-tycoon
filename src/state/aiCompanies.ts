@@ -170,6 +170,7 @@ interface AIVoyageQuarterResult {
   purchaseCost: number;
   passengerCost: number;
   passengerCount: number;
+  passengersDispatched: number;
   passengerRevenue: number;
   passengerVoyages: number;
   cargoUnits: number;
@@ -285,6 +286,7 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
     purchaseCost: 0,
     passengerCost: 0,
     passengerCount: 0,
+    passengersDispatched: 0,
     passengerRevenue: 0,
     passengerVoyages: 0,
     cargoUnits: 0,
@@ -394,7 +396,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
     const arrivals = advanceAIFleetVoyages(company);
     let purchaseCost = arrivals.purchaseCost;
     let passengerCost = arrivals.passengerCost;
-    let passengersDispatched = 0;
+    let passengersDispatched = arrivals.passengersDispatched;
     let fleetPurchaseCost = 0;
     const origin = getPortData(company.homePortId);
     const previousRoutes = new Set(company.activeRoutes);
