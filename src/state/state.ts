@@ -85,6 +85,28 @@ export interface TradeConvoyVoyage {
   routeLength?: number;
 }
 
+export interface AICompany {
+  id: string;
+  name: string;
+  homePortId: string;
+  cash: number;
+  completedVoyages: number;
+  totalRevenue: number;
+  totalProfit: number;
+  lastQuarterProfit: number;
+}
+
+export interface AICompanyQuarterlyReport {
+  companyId: string;
+  companyName: string;
+  quarter: number;
+  completedVoyages: number;
+  purchaseCost: number;
+  revenue: number;
+  profit: number;
+  closingCash: number;
+}
+
 export interface QuarterlyTradeReport {
   quarter: number;
   generatedAt: number;
@@ -124,6 +146,8 @@ export interface State {
   quarterlyTradeReports: QuarterlyTradeReport[];
   tradeMarketStocks: Record<string, Record<string, { stock: number; capacity: number; specialty: boolean }>>;
   tradeInvestments: Record<string, number>;
+  aiCompanies: AICompany[];
+  aiCompanyQuarterlyReports: AICompanyQuarterlyReport[];
 }
 
 type SavedState = Partial<
@@ -149,6 +173,8 @@ type SavedState = Partial<
     | 'quarterlyTradeReports'
     | 'tradeMarketStocks'
     | 'tradeInvestments'
+    | 'aiCompanies'
+    | 'aiCompanyQuarterlyReports'
     | 'seaArea'
     | 'wind'
     | 'current'
@@ -240,11 +266,30 @@ const loadSavedState = (): SavedState => {
         !Array.isArray(candidate.tradeInvestments)
           ? candidate.tradeInvestments
           : {},
+      aiCompanies: Array.isArray(candidate.aiCompanies)
+        ? candidate.aiCompanies.filter((company) =>
+            company && typeof company.id === 'string' &&
+            typeof company.name === 'string' &&
+            typeof company.homePortId === 'string' &&
+            Number.isFinite(company.cash))
+        : defaultAICompanies(),
+      aiCompanyQuarterlyReports: Array.isArray(candidate.aiCompanyQuarterlyReports)
+        ? candidate.aiCompanyQuarterlyReports.filter((report) =>
+            report && typeof report.companyId === 'string' &&
+            Number.isFinite(report.quarter) && Number.isFinite(report.profit))
+        : [],
     };
   } catch {
     return {};
   }
 };
+
+const defaultAICompanies = (): AICompany[] => [
+  { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
+  { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
+  { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
+  { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
+];
 
 const savedState = loadSavedState();
 
@@ -266,6 +311,8 @@ const state = {
   quarterlyTradeReports: [],
   tradeMarketStocks: {},
   tradeInvestments: {},
+  aiCompanies: defaultAICompanies(),
+  aiCompanyQuarterlyReports: [],
   mates: [
     {
       sailorId: '1',
@@ -307,6 +354,8 @@ export const saveState = (): boolean => {
     quarterlyTradeReports: state.quarterlyTradeReports,
     tradeMarketStocks: state.tradeMarketStocks,
     tradeInvestments: state.tradeInvestments,
+    aiCompanies: state.aiCompanies,
+    aiCompanyQuarterlyReports: state.aiCompanyQuarterlyReports,
     seaArea: state.seaArea,
     wind: state.wind,
     current: state.current,
