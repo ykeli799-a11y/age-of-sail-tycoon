@@ -1,4 +1,4 @@
-import { asInferredKeysWithValue } from '../utils';
+import { asInferredKeysWithValue } from '../../utils';
 
 // 5 and 6 are not used at all. 13 and above are not implemented
 export const itemCategories = {
