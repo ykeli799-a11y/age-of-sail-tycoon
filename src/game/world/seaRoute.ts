@@ -71,7 +71,8 @@ const heuristic = (x: number, y: number, end: Position) => {
 
 /**
  * Finds a navigable route across the original world tilemap.
- * Land collision is checked for every tile; diagonal corner-cutting is forbidden.
+ * Land collision is checked for every tile; diagonal movement is blocked only when
+ * both adjacent orthogonal tiles are land, preserving narrow navigable channels.
  */
 export const findSeaRoute = (
   start: Position,
@@ -152,7 +153,7 @@ export const findSeaRoute = (
 
       if (dx !== 0 && dy !== 0) {
         if (
-          collisionAt({ x: (x + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS, y }) ||
+          collisionAt({ x: (x + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS, y }) &&
           collisionAt({ x, y: nextY })
         ) continue;
       }
