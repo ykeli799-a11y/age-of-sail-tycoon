@@ -76,6 +76,9 @@ export default function CompanyOverview() {
                   </span>
                 </div>
                 <div className="text-[10px] text-[#806d50]">
+                  營運客運航線 {company.activePassengerRoutes.length} 條｜配置運力 {company.activePassengerRoutes.length * 30} 席
+                </div>
+                <div className="text-[10px] text-[#806d50]">
                   累計載客 {company.passengersCarried} 人｜客運收入 {formatMoney(company.passengerRevenue)}
                 </div>
                 <div className="text-[10px] text-[#806d50]">
