@@ -79,6 +79,7 @@ export const findSeaRoute = (
   end: Position,
   rows: number,
   collisionAt: (position: Position) => boolean,
+  maxVisitedNodesOverride?: number,
 ): Position[] | undefined => {
   const from = nearestWater(start, rows, collisionAt);
   const to = nearestWater(end, rows, collisionAt);
@@ -94,10 +95,9 @@ export const findSeaRoute = (
   // a navigable connection existed. Scale the budget with route distance,
   // while keeping a hard ceiling for mobile browsers.
   const directDistance = heuristic(from.x, from.y, to);
-  const MAX_VISITED_NODES = Math.min(
-    450000,
-    Math.max(30000, Math.ceil(directDistance * 180)),
-  );
+  const MAX_VISITED_NODES = Number.isFinite(maxVisitedNodesOverride)
+    ? Math.max(30000, Math.min(450000, Math.floor(maxVisitedNodesOverride!)))
+    : Math.min(450000, Math.max(30000, Math.ceil(directDistance * 180)));
   const costs = new Map<number, number>();
   const parents = new Map<number, number>();
   const closed = new Set<number>();
