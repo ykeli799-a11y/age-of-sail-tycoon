@@ -1,7 +1,7 @@
 import { regularPorts } from '../data/portData';
-import { tradeGoods, TradeGoodId } from '../data/tradeGoods';
+import { tradeGoods, type TradeGoodId } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
-import state, { AICompanyQuarterlyReport } from './state';
+import state, { type AICompanyQuarterlyReport } from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
 
 /**
@@ -25,7 +25,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
         .flatMap((goodId) => {
           const buy = getMarketQuote(company.homePortId, goodId);
           if (!buy.available || buy.stock <= 0 || buy.price <= 0) return [];
-          return regularPorts.map((port, index) => {
+          return regularPorts.map((_, index) => {
             const destinationId = String(index + 1);
             if (destinationId === company.homePortId) return null;
             const destination = getPortData(destinationId);
