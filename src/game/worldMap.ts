@@ -5,7 +5,6 @@ const MAP_WIDTH = 2160;
 const MAP_HEIGHT = 1080;
 const TILE_SIZE = 32;
 const PARCHMENT = { red: 226, green: 207, blue: 166 };
-type Point = { x: number; y: number };
 
 export interface WorldMapController {
   pause(): void;
