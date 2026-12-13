@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import state from '../../state/state';
 import { getPortData } from '../../game/port/portUtils';
+import { shipData } from '../../data/shipData';
 import { t } from '../../i18n/zhHant';
 
 const formatMoney = (value: number) => Math.round(value).toLocaleString();
@@ -63,6 +64,18 @@ export default function CompanyOverview() {
             const report = state.aiCompanyQuarterlyReports.find(
               (item) => item.companyId === company.id,
             );
+            const fleetSummary = Object.entries(
+              company.fleetShipIds.reduce<Record<string, number>>((counts, shipId) => {
+                counts[shipId] = (counts[shipId] ?? 0) + 1;
+                return counts;
+              }, {}),
+            )
+              .map(([shipId, count]) => `${shipData[shipId]?.name ?? `船型 ${shipId}`} ×${count}`)
+              .join('、');
+            const fleetCargoCapacity = company.fleetShipIds.reduce(
+              (total, shipId) => total + (shipData[shipId]?.capacity ?? 0),
+              0,
+            );
             return (
               <div key={company.id} className="border-b border-[#d0bd98] pb-2 last:border-0">
                 <div className="flex justify-between gap-2 text-xs font-bold">
@@ -76,7 +89,10 @@ export default function CompanyOverview() {
                   </span>
                 </div>
                 <div className="text-[10px] text-[#806d50]">
-                  營運航線 {company.activeRoutes.length} 條｜客運 {company.activePassengerRoutes.length}／貨運 {company.activeFreightRoutes.length}｜船隊 {company.activeRoutes.length} 艘
+                  營運航線 {company.activeRoutes.length} 條｜客運 {company.activePassengerRoutes.length}／貨運 {company.activeFreightRoutes.length}｜船隊 {company.fleetShipIds.length} 艘
+                </div>
+                <div className="text-[10px] text-[#806d50]">
+                  船隊貨艙 {fleetCargoCapacity} 單位｜{fleetSummary || '尚未購置船隻'}
                 </div>
                 <div className="text-[10px] text-[#806d50]">
                   累計載客 {company.passengersCarried} 人｜客運收入 {formatMoney(company.passengerRevenue)}
@@ -89,6 +105,7 @@ export default function CompanyOverview() {
                     第 {report.quarter} 季｜總收入 {formatMoney(report.revenue)}｜成本 {formatMoney(report.purchaseCost)}
                     ｜客運 {report.passengerCount} 人／收入 {formatMoney(report.passengerRevenue)}／成本 {formatMoney(report.passengerCost)}
                     <div>總航線 {report.activeRoutes} 條（客運 {report.activePassengerRoutes}／貨運 {report.activeFreightRoutes}）｜船隊 {report.fleetCapacityShips} 艘｜新增 {report.routesAdded}／停辦 {report.routesSuspended}</div>
+                    <div>船隊貨艙 {report.fleetCargoCapacity} 單位｜本季購船 {formatMoney(report.fleetPurchaseCost)}</div>
                     <div>乘客 {report.passengerCount} 人｜貨物 {report.cargoUnits} 單位｜客位 {report.passengerCapacity} 席</div>
                   </div>
                 )}
