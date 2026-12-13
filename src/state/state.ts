@@ -106,6 +106,11 @@ export interface AICompanyVoyage {
   passengerCost: number;
   cargo: Array<{ goodId: TradeGoodId; quantity: number }>;
   cargoPurchaseCost: number;
+  returnPassengerCount: number;
+  returnPassengerFare: number;
+  returnPassengerCost: number;
+  returnCargo: Array<{ goodId: TradeGoodId; quantity: number }>;
+  returnCargoPurchaseCost: number;
 }
 
 export interface AICompany {
@@ -379,6 +384,14 @@ const loadSavedState = (): SavedState => {
                       Number.isFinite(item.quantity) && item.quantity > 0,
                     ).map((item) => ({ ...item, goodId: item.goodId as TradeGoodId })) : [],
                     cargoPurchaseCost: Number.isFinite(voyage.cargoPurchaseCost) ? voyage.cargoPurchaseCost : 0,
+                    returnPassengerCount: Number.isFinite(voyage.returnPassengerCount) ? voyage.returnPassengerCount : 0,
+                    returnPassengerFare: Number.isFinite(voyage.returnPassengerFare) ? voyage.returnPassengerFare : 0,
+                    returnPassengerCost: Number.isFinite(voyage.returnPassengerCost) ? voyage.returnPassengerCost : 0,
+                    returnCargo: Array.isArray(voyage.returnCargo) ? voyage.returnCargo.filter((item) =>
+                      item && typeof item.goodId === 'string' &&
+                      Number.isFinite(item.quantity) && item.quantity > 0,
+                    ).map((item) => ({ ...item, goodId: item.goodId as TradeGoodId })) : [],
+                    returnCargoPurchaseCost: Number.isFinite(voyage.returnCargoPurchaseCost) ? voyage.returnCargoPurchaseCost : 0,
                   }))
                 : [],
               passengerRevenue: Number.isFinite(company.passengerRevenue) ? company.passengerRevenue : 0,
