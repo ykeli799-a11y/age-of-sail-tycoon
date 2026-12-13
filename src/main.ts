@@ -31,11 +31,11 @@ app.innerHTML = `
     </section>
     <section class="world-legend">
       <span><i class="port-dot"></i>港口</span>
-      <span><i class="ship-dot"></i>自動航運系統建置中</span>
+      <span><i class="ship-dot"></i>玩家直營船隊（3艘）</span>
       <span id="world-clock-label">半即時世界</span>
     </section>
     <div class="news-ticker"><span>世界快訊</span><p id="world-news">世界航運模擬正在啟動。</p></div>
-    <footer>沿用原始世界地圖、130 個港口座標與城市資料。船隊將改為公司自動營運，不再使用固定三船編組或船隻資訊框。</footer>
+    <footer>世界地圖上的三艘直營船以動畫顯示航行；目前為畫面展示階段，航線經濟與航行物理仍待接續。</footer>
   </main>
 `;
 
