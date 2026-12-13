@@ -70,7 +70,7 @@ export default function CompanyOverview() {
                 return counts;
               }, {}),
             )
-              .map(([shipId, count]) => `${shipData[shipId]?.name ?? `船型 ${shipId}`} ×${count}`)
+              .map(([shipId, count]) => `${t(shipData[shipId]?.name ?? `船型 ${shipId}`)} ×${count}`)
               .join('、');
             const fleetCargoCapacity = company.fleetShipIds.reduce(
               (total, shipId) => total + (shipData[shipId]?.capacity ?? 0),
