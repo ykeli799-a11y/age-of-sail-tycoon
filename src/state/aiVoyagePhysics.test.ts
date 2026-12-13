@@ -75,4 +75,28 @@ describe('AI voyage physics', () => {
       completed: true,
     });
   });
+
+  it('keeps a return voyage in progress across a quarter boundary', () => {
+    expect(advanceAIVoyage(
+      { status: 'returning', remainingDays: 125, returnDays: 125 },
+      90,
+    )).toEqual({
+      status: 'returning',
+      remainingDays: 35,
+      arrived: false,
+      completed: false,
+    });
+  });
+
+  it('completes a return voyage in the following quarter without a second arrival event', () => {
+    expect(advanceAIVoyage(
+      { status: 'returning', remainingDays: 35, returnDays: 125 },
+      90,
+    )).toEqual({
+      status: 'completed',
+      remainingDays: 0,
+      arrived: false,
+      completed: true,
+    });
+  });
 });
