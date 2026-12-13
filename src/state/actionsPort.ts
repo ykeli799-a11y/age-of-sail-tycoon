@@ -696,8 +696,10 @@ export const createQuarterlyTradeReport = () => {
     generatedAt: state.timePassed,
     completedVoyages: completed.length,
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
-    revenue: completed.reduce((sum, item) => sum + item.revenue, 0),
-    profit: completed.reduce((sum, item) => sum + item.profit, 0),
+    revenue: completed.reduce((sum, item) => sum + item.revenue, 0) +
+      passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
+    profit: completed.reduce((sum, item) => sum + item.profit, 0) +
+      passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
     scheduledShipCount: scheduledShips.length,
     shipsAtSea: state.tradeVoyages.filter((voyage) => {
       const ship = getPlayerFleetShip(voyage.shipNumber);
