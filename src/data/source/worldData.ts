@@ -27,6 +27,13 @@ export const toWorldMapPixel = (mapX: number, mapY: number, width: number, heigh
   y: mapY / 1080 * height,
 });
 
+export const loadOriginalWorldTilemap = async (): Promise<Uint8Array> => {
+  const url = new URL('./worldTilemap.wasm', import.meta.url);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Unable to load original world tilemap: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+};
+
 export const loadOriginalWindCurrent = async (): Promise<Uint8Array> => {
   const url = new URL('./windsCurrent.wasm', import.meta.url);
   const response = await fetch(url);
