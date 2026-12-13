@@ -59,3 +59,18 @@ footer { margin-top: 14px; color: #829995; font-size: 10px; line-height: 1.6; }
   .map-controls { align-items: flex-start; }
   #voyage-status { width: 100%; }
 }
+
+.fleet-list { display: grid; gap: 8px; margin-top: 12px; }
+.fleet-vessel { padding: 10px; border: 1px solid #405b62; border-radius: 7px; background: #183440; }
+.fleet-vessel-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fleet-vessel-top strong { color: #f0dfbd; font-size: 12px; }
+.fleet-status { padding: 3px 7px; border-radius: 999px; font-size: 9px; white-space: nowrap; }
+.status-idle { background: #4a4c43; color: #e2d8bd; }
+.status-moving { background: #254c3b; color: #a9e0b5; }
+.status-arrived { background: #5b4a2d; color: #f1d18b; }
+.status-failed { background: #5a302d; color: #ffc1b7; }
+.fleet-model { margin-top: 4px; color: #d5bd8e; font-size: 11px; }
+.fleet-route { margin-top: 5px; color: #e4e0d3; font-size: 11px; }
+.fleet-meta { margin-top: 5px; color: #9fb3ad; font-size: 10px; }
+.fleet-progress { height: 4px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: #0c2029; }
+.fleet-progress i { display: block; height: 100%; border-radius: inherit; background: #d1ad69; transition: width .2s linear; }
