@@ -11,12 +11,13 @@ https://github.com/ykeli799-a11y/uncharted-waters-2
 - Original 2160 × 1080 world tilemap binary.
 - Original `worldTileset.png` and `worldShips.png` image assets, fetched through Git LFS and stored under `src/assets/source/`.
 - Original tilemap-based sea-route A* algorithm, adapted into `src/game/seaRoute.ts`.
+- Original seasonal wind/current binary is now sampled along the ship's position and affects the demonstration ship's sailing speed through the source-based ship-physics calculation in `src/game/voyagePhysics.ts`.
 
 The map overview is rendered from the original tilemap and matching tileset color samples in a parchment palette. Port markers use the original tile coordinates. The demonstration ship follows a route calculated against the original sea/land collision data; this is not yet the final fleet simulation.
 
 ## Not yet integrated
 
-- Seasonal wind and current data is imported, but it is not yet affecting ship speed or voyage time.
+- Seasonal calendar progression and the switch between summer/winter wind tables are not yet implemented; the current 1522 May demonstration uses the summer table.
 - Passenger and cargo demand, company AI, quarterly accounting, events, and hotel subsidiaries remain future simulation systems.
 - The overview currently reduces each original 32 × 32 tile to a representative pixel for mobile performance; it is not a full-resolution rendering of every original tile.
 
