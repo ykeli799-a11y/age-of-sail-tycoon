@@ -121,3 +121,57 @@
 
   .mobile-right-panel .p-5 { padding: 6px !important; }
 }
+
+
+/* Establish a definite full-height flex chain in mobile browsers. */
+@media (max-width: 900px) {
+  #game > div {
+    display: block !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game > div > div {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  #game .mobile-left-panel {
+    flex: 0 0 104px !important;
+    width: 104px !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game .game-frame,
+  #game > div > div > div:nth-child(2) {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game .mobile-right-panel {
+    flex: 0 0 176px !important;
+    width: 176px !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game .game-frame > div {
+    height: 100% !important;
+    min-height: 100% !important;
+  }
+
+  #game .game-frame > div > div {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+}
