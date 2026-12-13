@@ -145,7 +145,6 @@ export const runAICompanyQuarter = (quarter: number): void => {
     let passengerRevenue = 0;
     let passengerCost = 0;
     let cargoUnits = 0;
-    let freightVoyages = 0;
     let passengerVoyages = 0;
     const origin = getPortData(company.homePortId);
 
@@ -220,7 +219,6 @@ export const runAICompanyQuarter = (quarter: number): void => {
 
       if (routeCargoUnits > 0) {
         activeFreightRoutes.push(opportunity.destinationPortId);
-        freightVoyages += 1;
       }
       if (opportunity.passengerCount > 0 || routeCargoUnits > 0) {
         completedVoyages += 1;
