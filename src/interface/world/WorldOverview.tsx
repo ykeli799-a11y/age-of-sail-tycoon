@@ -11,15 +11,11 @@ import { investInPortTrade } from '../../state/actionsPort';
 import { getPortSpecialties, getTradeInvestmentInfo, getMarketQuote, TRADE_INVESTMENT_STEP } from '../../state/tradeMarket';
 import { tradeGoods } from '../../data/tradeGoods';
 
-interface Props {
-  onClose: () => void;
-}
-
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
 const PARCHMENT = { red: 226, green: 207, blue: 166 };
 
-export default function WorldOverview({ onClose }: Props) {
+export default function WorldOverview() {
   const mapCanvasRef = useRef<HTMLCanvasElement>(null);
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
@@ -254,23 +250,16 @@ export default function WorldOverview({ onClose }: Props) {
     investment.progress < 100 && state.gold >= investAmount && investAmount > 0;
 
   return (
-    <div className="absolute inset-3 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
+    <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
-          <div className="text-xs">沿用原版地圖資料、港口座標與船隻圖像</div>
+          <div className="text-xs">航運公司總覽｜點選港口查看城市資料與市場</div>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.max(1, value - 1))}>−</button>
           <span className="text-xs font-bold">{zoom}x</span>
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.min(4, value + 1))}>＋</button>
-          <button
-          type="button"
-          className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-4 py-2 font-bold"
-          onClick={onClose}
-        >
-          關閉
-          </button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]">

@@ -273,16 +273,12 @@ const state = {
     },
   ] as Mate[],
   ...savedState,
-  // This trading simulation keeps the protagonist at Lisbon while dispatched
-  // ships travel independently; ignore stale saves that used Seville as home.
-  portId: '1',
+  // The world map is the permanent main screen; the company is based in Lisbon.
+  // Ignore saved port scenes from the original character adventure.
+  portId: null,
   tradeBasePortId: '1',
   // Resume the destination market if a ship arrived and is waiting for return cargo.
-  buildingId: savedState.tradeVoyages?.some(
-    (voyage) => voyage.status === 'atDestination',
-  )
-    ? '1'
-    : null,
+  buildingId: null,
 } as State;
 
 export const saveState = (): boolean => {

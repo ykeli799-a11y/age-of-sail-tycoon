@@ -36,7 +36,7 @@
       left: 165px !important;
       right: 16px !important;
       z-index: 2147483647 !important;
-      display: flex !important;
+      display: none !important;
       justify-content: space-between !important;
       align-items: flex-end !important;
       pointer-events: none !important;
