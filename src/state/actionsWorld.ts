@@ -6,6 +6,7 @@ import Input from '../input';
 import updateInterface from './updateInterface';
 import { advanceTradeVoyages, createQuarterlyTradeReport, updateGeneral } from './actionsPort';
 import { runAICompanyQuarter } from './aiCompanies';
+import { advanceWorldEvents } from './worldEvents';
 import {
   getCurrent,
   getIsSummer,
@@ -105,6 +106,7 @@ export const worldTimeTick = () => {
   }
 
   if (getTimeOfDay() === 0) {
+    advanceWorldEvents();
     advanceTradeMarketDay();
     updateGeneral();
 
