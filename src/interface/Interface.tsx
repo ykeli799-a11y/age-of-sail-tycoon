@@ -61,7 +61,7 @@ function Interface({ resolve }: Props) {
         </Left>
         <div
           className={classNames(
-            'w-[1280px] max-[900px]:w-[1120px] h-[800px] relative select-none',
+            'w-[1280px] max-[900px]:w-auto max-[900px]:min-w-0 max-[900px]:flex-1 h-[800px] max-[900px]:h-screen relative select-none',
             fade ? 'fade-out' : '',
           )}
           onAnimationEnd={onAnimationEnd}
