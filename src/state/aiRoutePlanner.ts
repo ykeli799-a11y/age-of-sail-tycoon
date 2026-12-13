@@ -1,28 +1,52 @@
+import { shipData } from '../data/shipData';
+import { canShipSailRoute } from '../game/world/shipCapabilities';
+
 export interface AIFleetRouteCandidate {
   destinationPortId: string;
   expectedProfit: number;
+  routeLength: number;
+}
+
+export interface AIFleetShipyardOption {
+  shipId: string;
+  industryRequirement: number;
+}
+
+export interface AIFleetRouteAssignment {
+  destinationPortId: string;
+  shipId: string;
 }
 
 export interface AIFleetRoutePlan {
   activeRoutes: string[];
+  fleetShipIds: string[];
+  assignments: AIFleetRouteAssignment[];
+  purchasedShipIds: string[];
+  purchaseCost: number;
   fleetCapacityShips: number;
+  fleetCargoCapacity: number;
   routesAdded: number;
   routesSuspended: number;
 }
 
 /**
- * One ship is assigned to one destination voyage. Fleet size is financed by
- * cash after a working reserve; passenger seats and cargo space share that
- * ship's hold and therefore never create separate capacity pools.
+ * Each active destination receives one real ship from the company's owned fleet.
+ * New vessels come only from the home port's shipyard and use the original ship
+ * price, hold capacity, and route-range data.
  */
 export const planAIFleetRoutes = (
   cash: number,
   candidates: AIFleetRouteCandidate[],
   previousRoutes: string[],
+  ownedShipIds: string[],
+  shipyardOptions: AIFleetShipyardOption[],
+  industryLevel: number,
 ): AIFleetRoutePlan => {
   const safeCash = Math.max(0, Number.isFinite(cash) ? cash : 0);
   const workingReserve = Math.max(20000, Math.round(safeCash * 0.2));
-  const fleetCapacityShips = Math.floor(Math.max(0, safeCash - workingReserve) / 35000);
+  let remainingCash = safeCash;
+  let purchaseCost = 0;
+
   const bestByDestination = new Map<string, AIFleetRouteCandidate>();
   candidates.forEach((candidate) => {
     const current = bestByDestination.get(candidate.destinationPortId);
@@ -30,9 +54,13 @@ export const planAIFleetRoutes = (
       bestByDestination.set(candidate.destinationPortId, candidate);
     }
   });
-  const selected = [...bestByDestination.values()]
+
+  const orderedCandidates = [...bestByDestination.values()]
     .filter((candidate) =>
-      Number.isFinite(candidate.expectedProfit) && candidate.expectedProfit > 0,
+      Number.isFinite(candidate.expectedProfit) &&
+      candidate.expectedProfit > 0 &&
+      Number.isFinite(candidate.routeLength) &&
+      candidate.routeLength > 0,
     )
     .sort((left, right) => {
       const leftWasActive = previousRoutes.includes(left.destinationPortId);
@@ -40,15 +68,73 @@ export const planAIFleetRoutes = (
       const leftScore = left.expectedProfit * (leftWasActive ? 1.03 : 1);
       const rightScore = right.expectedProfit * (rightWasActive ? 1.03 : 1);
       return rightScore - leftScore;
-    })
-    .slice(0, fleetCapacityShips)
-    .map((candidate) => candidate.destinationPortId);
+    });
+
+  const fleetShipIds = [...new Set(ownedShipIds)].filter((shipId) => Boolean(shipData[shipId]));
+  const unusedOwnedShips = [...fleetShipIds].sort(
+    (left, right) => shipData[right].capacity - shipData[left].capacity,
+  );
+  const purchasedShipIds: string[] = [];
+  const assignments: AIFleetRouteAssignment[] = [];
+
+  for (const candidate of orderedCandidates) {
+    const ownedIndex = unusedOwnedShips.findIndex((shipId) =>
+      canShipSailRoute(shipId, candidate.routeLength),
+    );
+
+    if (ownedIndex >= 0) {
+      const [shipId] = unusedOwnedShips.splice(ownedIndex, 1);
+      assignments.push({ destinationPortId: candidate.destinationPortId, shipId });
+      continue;
+    }
+
+    const affordableShip = shipyardOptions
+      .filter((option) => option.industryRequirement <= industryLevel)
+      .filter((option) => {
+        const design = shipData[option.shipId];
+        return Boolean(
+          design &&
+          canShipSailRoute(option.shipId, candidate.routeLength) &&
+          remainingCash - design.basePrice >= workingReserve,
+        );
+      })
+      .sort((left, right) => {
+        const leftDesign = shipData[left.shipId];
+        const rightDesign = shipData[right.shipId];
+        return rightDesign.capacity - leftDesign.capacity ||
+          leftDesign.basePrice - rightDesign.basePrice;
+      })[0];
+
+    if (!affordableShip) continue;
+
+    const price = shipData[affordableShip.shipId].basePrice;
+    remainingCash -= price;
+    purchaseCost += price;
+    purchasedShipIds.push(affordableShip.shipId);
+    fleetShipIds.push(affordableShip.shipId);
+    assignments.push({
+      destinationPortId: candidate.destinationPortId,
+      shipId: affordableShip.shipId,
+    });
+  }
+
+  const activeRoutes = assignments.map(({ destinationPortId }) => destinationPortId);
   const previous = new Set(previousRoutes);
-  const next = new Set(selected);
+  const next = new Set(activeRoutes);
+  const fleetCargoCapacity = fleetShipIds.reduce(
+    (total, shipId) => total + shipData[shipId].capacity,
+    0,
+  );
+
   return {
-    activeRoutes: selected,
-    fleetCapacityShips,
-    routesAdded: selected.filter((id) => !previous.has(id)).length,
+    activeRoutes,
+    fleetShipIds,
+    assignments,
+    purchasedShipIds,
+    purchaseCost,
+    fleetCapacityShips: fleetShipIds.length,
+    fleetCargoCapacity,
+    routesAdded: activeRoutes.filter((id) => !previous.has(id)).length,
     routesSuspended: previousRoutes.filter((id) => !next.has(id)).length,
   };
 };
