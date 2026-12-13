@@ -4,12 +4,16 @@
   "description": "Browser-based remake of Uncharted Waters: New Horizons (大航海時代II)",
   "scripts": {
     "start": "vite",
+    "prestart": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "build": "vite build",
+    "prebuild": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "preview": "vite preview",
     "typecheck": "tsc",
+    "pretypecheck": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "lint": "eslint .",
     "prettier": "prettier --write src/ tests/",
     "test": "vitest",
+    "pretest": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "test:e2e": "playwright test --project=chromium --project=firefox",
     "test:e2e-ui": "playwright test --ui",
     "prepare": "husky"
@@ -20,6 +24,7 @@
   "engines": {
     "node": ">=24.15.0"
   },
+  "packageManager": "pnpm@12.8.1+sha512.f64ba907507f5ceafe06c8d38e6052d0179444580ec1279ddd5bfc11cb48aa8a2644b66598e07e761da84872a9fc57d5f902b87fa49d024198d558612aabbe45",
   "dependencies": {
     "@headlessui/react": "^1.7.3",
     "@heroicons/react": "^2.0.12",
@@ -32,7 +37,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.3",
-    "@types/lodash.throttle": "^4.1.9",
+    "@types/lodash.throttle": "^4.1.1",
     "@types/node": "^26.6.3",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
@@ -40,7 +45,7 @@
     "eslint": "^10.11.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-import-x": "^4.17.0",
     "eslint-plugin-jsx-a11y-x": "^0.2.0",
     "globals": "^17.12.0",
     "husky": "^9.1.7",
@@ -59,6 +64,5 @@
       "prettier --write",
       "eslint --fix"
     ]
-  },
-  "packageManager": "pnpm@12.8.1+sha512.f64ba907507f5ceafe06c8d38e6052d0179444580ec1279ddd5bfc11cb48aa8a2644b66598e07e761da84872a9fc57d5f902b87fa49d024198d558612aabbe45"
+  }
 }
