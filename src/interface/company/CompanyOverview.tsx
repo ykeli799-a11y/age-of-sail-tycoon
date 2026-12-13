@@ -76,7 +76,7 @@ export default function CompanyOverview() {
                   </span>
                 </div>
                 <div className="text-[10px] text-[#806d50]">
-                  營運客運航線 {company.activePassengerRoutes.length} 條｜配置運力 {company.activePassengerRoutes.length * 30} 席
+                  營運航線 {company.activeRoutes.length} 條｜客運 {company.activePassengerRoutes.length}／貨運 {company.activeFreightRoutes.length}｜船隊 {company.activeRoutes.length} 艘
                 </div>
                 <div className="text-[10px] text-[#806d50]">
                   累計載客 {company.passengersCarried} 人｜客運收入 {formatMoney(company.passengerRevenue)}
@@ -88,7 +88,8 @@ export default function CompanyOverview() {
                   <div className="text-[10px] text-[#806d50]">
                     第 {report.quarter} 季｜總收入 {formatMoney(report.revenue)}｜成本 {formatMoney(report.purchaseCost)}
                     ｜客運 {report.passengerCount} 人／收入 {formatMoney(report.passengerRevenue)}／成本 {formatMoney(report.passengerCost)}
-                    <div>客運航線 {report.activePassengerRoutes} 條｜新增 {report.routesAdded}／停辦 {report.routesSuspended}｜運力 {report.passengerCapacity} 席</div>
+                    <div>總航線 {report.activeRoutes} 條（客運 {report.activePassengerRoutes}／貨運 {report.activeFreightRoutes}）｜船隊 {report.fleetCapacityShips} 艘｜新增 {report.routesAdded}／停辦 {report.routesSuspended}</div>
+                    <div>乘客 {report.passengerCount} 人｜貨物 {report.cargoUnits} 單位｜客位 {report.passengerCapacity} 席</div>
                   </div>
                 )}
               </div>

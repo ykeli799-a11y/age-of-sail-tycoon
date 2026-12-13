@@ -1,36 +1,38 @@
-export interface AIPassengerRouteCandidate {
+export interface AIFleetRouteCandidate {
   destinationPortId: string;
-  passengerCount: number;
   expectedProfit: number;
 }
 
-export interface AIPassengerRoutePlan {
+export interface AIFleetRoutePlan {
   activeRoutes: string[];
-  passengerCapacity: number;
+  fleetCapacityShips: number;
   routesAdded: number;
   routesSuspended: number;
 }
 
 /**
- * Capital-backed virtual fleet planning. A company keeps a working-cash
- * reserve, then converts the remaining operating capital into passenger
- * capacity. Route count is therefore elastic, not a fixed route limit.
+ * One ship is assigned to one destination voyage. Fleet size is financed by
+ * cash after a working reserve; passenger seats and cargo space share that
+ * ship's hold and therefore never create separate capacity pools.
  */
-export const planAIPassengerRoutes = (
+export const planAIFleetRoutes = (
   cash: number,
-  candidates: AIPassengerRouteCandidate[],
+  candidates: AIFleetRouteCandidate[],
   previousRoutes: string[],
-): AIPassengerRoutePlan => {
+): AIFleetRoutePlan => {
   const safeCash = Math.max(0, Number.isFinite(cash) ? cash : 0);
   const workingReserve = Math.max(20000, Math.round(safeCash * 0.2));
-  const fundedShips = Math.floor(Math.max(0, safeCash - workingReserve) / 35000);
-  const passengerCapacity = fundedShips * 30;
-  const capacitySlots = Math.floor(passengerCapacity / 30);
-  const selected = [...candidates]
+  const fleetCapacityShips = Math.floor(Math.max(0, safeCash - workingReserve) / 35000);
+  const bestByDestination = new Map<string, AIFleetRouteCandidate>();
+  candidates.forEach((candidate) => {
+    const current = bestByDestination.get(candidate.destinationPortId);
+    if (!current || candidate.expectedProfit > current.expectedProfit) {
+      bestByDestination.set(candidate.destinationPortId, candidate);
+    }
+  });
+  const selected = [...bestByDestination.values()]
     .filter((candidate) =>
-      candidate.passengerCount > 0 &&
-      Number.isFinite(candidate.expectedProfit) &&
-      candidate.expectedProfit > 0,
+      Number.isFinite(candidate.expectedProfit) && candidate.expectedProfit > 0,
     )
     .sort((left, right) => {
       const leftWasActive = previousRoutes.includes(left.destinationPortId);
@@ -39,13 +41,13 @@ export const planAIPassengerRoutes = (
       const rightScore = right.expectedProfit * (rightWasActive ? 1.03 : 1);
       return rightScore - leftScore;
     })
-    .slice(0, capacitySlots)
+    .slice(0, fleetCapacityShips)
     .map((candidate) => candidate.destinationPortId);
   const previous = new Set(previousRoutes);
   const next = new Set(selected);
   return {
     activeRoutes: selected,
-    passengerCapacity,
+    fleetCapacityShips,
     routesAdded: selected.filter((id) => !previous.has(id)).length,
     routesSuspended: previousRoutes.filter((id) => !next.has(id)).length,
   };
