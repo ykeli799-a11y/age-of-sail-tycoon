@@ -39,6 +39,7 @@ jobs:
           exit 1
       - name: Capture desktop and mobile screens
         run: |
+          mkdir -p artifacts
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           const browser = await chromium.launch({ headless: true });
