@@ -21,9 +21,11 @@ const PARCHMENT = { red: 226, green: 207, blue: 166 };
 
 export default function WorldOverview() {
   const mapCanvasRef = useRef<HTMLCanvasElement>(null);
+  const mapViewportRef = useRef<HTMLDivElement>(null);
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
+  // On phones, open directly on the Northern Europe–Mediterranean trade area.
+  const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 3.2 : 1);
   const [, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -101,6 +103,18 @@ export default function WorldOverview() {
     }
 
     mapContext.putImageData(overview, 0, 0);
+
+    if (window.innerWidth <= 900) {
+      // Center the enlarged original map on the cities included in this game.
+      // Coordinates are measured in the source map's 2160x1080 tile space.
+      window.requestAnimationFrame(() => {
+        const viewport = mapViewportRef.current;
+        if (!viewport) return;
+        const mapScale = (1280 / WORLD_MAP_COLUMNS) * 3.2;
+        viewport.scrollLeft = 1080 * mapScale - viewport.clientWidth / 2;
+        viewport.scrollTop = 350 * mapScale - viewport.clientHeight / 2;
+      });
+    }
 
     const shipSprites = Assets.images('worldShips');
 
@@ -274,7 +288,7 @@ export default function WorldOverview() {
         </div>
       </div>
       <WorldNewsTicker />
-      <div className="min-h-0 flex-1 overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]">
+      <div ref={mapViewportRef} className="min-h-0 flex-1 overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]">
         <div className="relative" style={{ width: `${zoom * 100}%` }}>
         <canvas
           ref={mapCanvasRef}
