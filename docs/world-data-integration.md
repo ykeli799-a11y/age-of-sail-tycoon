@@ -1,30 +1,27 @@
-# Original world data integration
+# World simulation direction
 
-The new game uses the original world dataset from:
-https://github.com/ykeli799-a11y/uncharted-waters-2
+## Confirmed game direction
 
-## Imported and connected
+- The world map is the primary game screen and information surface.
+- Remove the fixed three-ship player fleet and all ship status-card / voyage-box UI.
+- No manually dispatched individual ships. Player-owned and NPC-owned ships operate automatically under their companies' operating policies.
+- Ships, routes, ports, events and company activity should be represented directly on the world map. Selecting an object opens contextual details; it must not create a permanent fleet dashboard.
+- The simulation is semi-real-time. The world clock and simulation continue by default. Entering a player operation pauses the simulation; resuming the world continues it.
+- Quarterly reports remain the way to inspect detailed company performance, including every NPC merchant company.
 
-- All 130 original regular ports, preserving source order and original 2160 × 1080 tile coordinates.
-- Original economy, industry, allegiance, region, market, shipyard and tileset fields.
-- Original Traditional Chinese localization table.
-- Original 2160 × 1080 world tilemap binary.
-- Original `worldTileset.png` and `worldShips.png` image assets, fetched through Git LFS and stored under `src/assets/source/`.
-- Original tilemap-based sea-route A* algorithm, adapted into `src/game/seaRoute.ts`.
-- Original seasonal wind/current binary is sampled along each vessel's position and affects its sailing speed through `src/game/voyagePhysics.ts`.
-- Three independently moving player vessels are initialized from original ship designs and port coordinates in `src/game/fleet.ts`:
-  - Caravela Redonda: Lisbon → London.
-  - Nao: Seville → Marseille.
-  - Junk: Istanbul → Alexandria.
-- The map draws each calculated sea route and ship separately; the fleet panel reports each ship's route, original capacity, crew, status and voyage progress.
+## Current implementation after this change
 
-## Current prototype boundaries
+- Removed the fixed three-vessel demo and the fleet information panel from the main screen.
+- Removed manual start / pause / replay voyage controls.
+- The world clock now advances continuously at 10 in-game minutes per real second.
+- Selecting a port pauses the world; the player resumes with the contextual resume control.
+- Original 130 port records and original world map assets remain the source of geography and port data.
 
-- The three player ships use original ship definitions, crew counts, durability, capacities and map ports. Cargo is currently empty; passenger and cargo demand/loading rules are not implemented yet.
-- The route endpoints are fixed demonstration routes. Player route planning, port loading/unloading, automatic return journeys and scheduled routes are not implemented yet.
-- NPC merchant-company fleets and company AI are not implemented yet.
-- Seasonal calendar progression and switching between summer/winter wind tables are not implemented yet; the current demonstration uses the summer table.
-- Quarterly accounting, random events, hotel subsidiaries and world news are future simulation systems.
-- The overview currently reduces each original 32 × 32 tile to a representative pixel for mobile performance; it is not a full-resolution rendering of every original tile.
+## Not implemented yet
 
-The original port coordinates are tile coordinates, not latitude/longitude. Population and tourism are not fabricated from economy or industry values.
+- Automatic company fleet generation and routing for player and NPC companies.
+- Automatic passenger and cargo demand, loading, unloading, revenue and operating costs.
+- Company operating policies, random world events, map news and quarterly financial reports.
+- Dynamic ship markers and route overlays for all companies.
+
+The current map is therefore the new simulation foundation, not a completed automatic shipping simulation. Do not reintroduce a fixed three-ship demonstration fleet or ship status boxes as a workaround.
