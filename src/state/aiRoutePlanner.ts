@@ -15,6 +15,7 @@ export interface AIFleetShipyardOption {
 export interface AIFleetRouteAssignment {
   destinationPortId: string;
   shipId: string;
+  shipIndex: number;
 }
 
 export interface AIFleetRoutePlan {
@@ -30,9 +31,9 @@ export interface AIFleetRoutePlan {
 }
 
 /**
- * Each active destination receives one real ship from the company's owned fleet.
- * New vessels come only from the home port's shipyard and use the original ship
- * price, hold capacity, and route-range data.
+ * Each active destination receives one real ship from the company's fleet.
+ * Repeated ship IDs represent separate vessels; busy ship indexes stay at sea
+ * and cannot be assigned again during this quarter.
  */
 export const planAIFleetRoutes = (
   cash: number,
@@ -41,6 +42,7 @@ export const planAIFleetRoutes = (
   ownedShipIds: string[],
   shipyardOptions: AIFleetShipyardOption[],
   industryLevel: number,
+  busyShipIndexes: number[] = [],
 ): AIFleetRoutePlan => {
   const safeCash = Math.max(0, Number.isFinite(cash) ? cash : 0);
   const workingReserve = Math.max(20000, Math.round(safeCash * 0.2));
@@ -70,21 +72,25 @@ export const planAIFleetRoutes = (
       return rightScore - leftScore;
     });
 
-  const fleetShipIds = [...new Set(ownedShipIds)].filter((shipId) => Boolean(shipData[shipId]));
-  const unusedOwnedShips = [...fleetShipIds].sort(
-    (left, right) => shipData[right].capacity - shipData[left].capacity,
-  );
+  const fleetShipIds = ownedShipIds.filter((shipId) => Boolean(shipData[shipId]));
+  const busyIndexes = new Set(busyShipIndexes);
+  const unusedOwnedShips = fleetShipIds
+    .map((shipId, shipIndex) => ({ shipId, shipIndex }))
+    .filter(({ shipIndex }) => !busyIndexes.has(shipIndex))
+    .sort((left, right) =>
+      shipData[right.shipId].capacity - shipData[left.shipId].capacity,
+    );
   const purchasedShipIds: string[] = [];
   const assignments: AIFleetRouteAssignment[] = [];
 
   for (const candidate of orderedCandidates) {
-    const ownedIndex = unusedOwnedShips.findIndex((shipId) =>
+    const ownedIndex = unusedOwnedShips.findIndex(({ shipId }) =>
       canShipSailRoute(shipId, candidate.routeLength),
     );
 
     if (ownedIndex >= 0) {
-      const [shipId] = unusedOwnedShips.splice(ownedIndex, 1);
-      assignments.push({ destinationPortId: candidate.destinationPortId, shipId });
+      const [{ shipId, shipIndex }] = unusedOwnedShips.splice(ownedIndex, 1);
+      assignments.push({ destinationPortId: candidate.destinationPortId, shipId, shipIndex });
       continue;
     }
 
@@ -108,6 +114,7 @@ export const planAIFleetRoutes = (
     if (!affordableShip) continue;
 
     const price = shipData[affordableShip.shipId].basePrice;
+    const shipIndex = fleetShipIds.length;
     remainingCash -= price;
     purchaseCost += price;
     purchasedShipIds.push(affordableShip.shipId);
@@ -115,6 +122,7 @@ export const planAIFleetRoutes = (
     assignments.push({
       destinationPortId: candidate.destinationPortId,
       shipId: affordableShip.shipId,
+      shipIndex,
     });
   }
 
