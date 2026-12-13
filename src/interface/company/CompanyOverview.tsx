@@ -112,6 +112,8 @@ export default function CompanyOverview() {
             <div>完成航次：{latestQuarter.completedVoyages}</div>
             <div>營業收入：{formatMoney(latestQuarter.revenue)}</div>
             <div>採購成本：{formatMoney(latestQuarter.purchaseCost)}</div>
+            <div>客運載客：{latestQuarter.passengerCount} 人</div>
+            <div>客運收入：{formatMoney(latestQuarter.passengerRevenue)}</div>
             <div className="font-bold">
               本季損益：{formatMoney(latestQuarter.profit)}
             </div>
