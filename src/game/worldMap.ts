@@ -77,16 +77,186 @@ function drawShip(ctx: CanvasRenderingContext2D, point: Point, angle: number): v
   ctx.restore();
 }
 
-function interpolateRoute(from: Point, to: Point, progress: number): Point {
-  let dx = to.x - from.x;
-  if (dx > MAP_WIDTH / 2) dx -= MAP_WIDTH;
-  if (dx < -MAP_WIDTH / 2) dx += MAP_WIDTH;
-  const control = { x: from.x + dx * 0.5 - 34, y: Math.min(from.y, to.y) - 28 };
-  const inverse = 1 - progress;
-  return {
-    x: inverse * inverse * from.x + 2 * inverse * progress * control.x + progress * progress * (from.x + dx),
-    y: inverse * inverse * from.y + 2 * inverse * progress * control.y + progress * progress * to.y,
+const GRID_SIZE = 10;
+const GRID_COLUMNS = MAP_WIDTH / GRID_SIZE;
+const GRID_ROWS = MAP_HEIGHT / GRID_SIZE;
+const GRID_COUNT = GRID_COLUMNS * GRID_ROWS;
+
+function isLand(point: Point): boolean {
+  return landShapes.some((polygon) => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+      const a = polygon[i];
+      const b = polygon[j];
+      const crosses = (a.y > point.y) !== (b.y > point.y);
+      const boundaryX = ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y || 1) + a.x;
+      if (crosses && point.x < boundaryX) inside = !inside;
+    }
+    return inside;
+  });
+}
+
+function nearestSeaPoint(position: Point): Point | undefined {
+  const centerX = Math.max(0, Math.min(GRID_COLUMNS - 1, Math.floor(position.x / GRID_SIZE)));
+  const centerY = Math.max(0, Math.min(GRID_ROWS - 1, Math.floor(position.y / GRID_SIZE)));
+  for (let radius = 0; radius <= 18; radius += 1) {
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+        const x = centerX + dx;
+        const y = centerY + dy;
+        if (x < 0 || x >= GRID_COLUMNS || y < 0 || y >= GRID_ROWS) continue;
+        const point = { x: x * GRID_SIZE + GRID_SIZE / 2, y: y * GRID_SIZE + GRID_SIZE / 2 };
+        if (!isLand(point)) return point;
+      }
+    }
+  }
+  return undefined;
+}
+
+interface QueueNode {
+  index: number;
+  score: number;
+}
+
+function heapPush(heap: QueueNode[], node: QueueNode): void {
+  heap.push(node);
+  let index = heap.length - 1;
+  while (index > 0) {
+    const parent = Math.floor((index - 1) / 2);
+    if (heap[parent].score <= node.score) break;
+    heap[index] = heap[parent];
+    index = parent;
+  }
+  heap[index] = node;
+}
+
+function heapPop(heap: QueueNode[]): QueueNode | undefined {
+  if (heap.length === 0) return undefined;
+  const first = heap[0];
+  const last = heap.pop()!;
+  if (heap.length > 0) {
+    let index = 0;
+    while (true) {
+      const left = index * 2 + 1;
+      const right = left + 1;
+      if (left >= heap.length) break;
+      const child = right < heap.length && heap[right].score < heap[left].score ? right : left;
+      if (heap[child].score >= last.score) break;
+      heap[index] = heap[child];
+      index = child;
+    }
+    heap[index] = last;
+  }
+  return first;
+}
+
+function findSeaRoute(start: Point, end: Point): Point[] {
+  const from = nearestSeaPoint(start);
+  const to = nearestSeaPoint(end);
+  if (!from || !to) return [start, end];
+
+  const startIndex = Math.floor(from.y / GRID_SIZE) * GRID_COLUMNS + Math.floor(from.x / GRID_SIZE);
+  const endIndex = Math.floor(to.y / GRID_SIZE) * GRID_COLUMNS + Math.floor(to.x / GRID_SIZE);
+  const costs = new Float64Array(GRID_COUNT);
+  costs.fill(Number.POSITIVE_INFINITY);
+  const parents = new Int32Array(GRID_COUNT);
+  parents.fill(-1);
+  const closed = new Uint8Array(GRID_COUNT);
+  const heap: QueueNode[] = [];
+  const heuristic = (x: number, y: number): number => {
+    const dx = Math.abs(Math.floor(to.x / GRID_SIZE) - x);
+    const dy = Math.abs(Math.floor(to.y / GRID_SIZE) - y);
+    return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
   };
+
+  costs[startIndex] = 0;
+  heapPush(heap, { index: startIndex, score: heuristic(Math.floor(from.x / GRID_SIZE), Math.floor(from.y / GRID_SIZE)) });
+  const directions = [
+    [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
+    [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [1, 1, Math.SQRT2],
+  ];
+  let visited = 0;
+
+  while (heap.length > 0 && visited < GRID_COUNT) {
+    const current = heapPop(heap)!;
+    if (closed[current.index]) continue;
+    closed[current.index] = 1;
+    visited += 1;
+    if (current.index === endIndex) {
+      const path: Point[] = [];
+      let index = endIndex;
+      while (index !== -1) {
+        const x = index % GRID_COLUMNS;
+        const y = Math.floor(index / GRID_COLUMNS);
+        path.push({ x: x * GRID_SIZE + GRID_SIZE / 2, y: y * GRID_SIZE + GRID_SIZE / 2 });
+        if (index === startIndex) break;
+        index = parents[index];
+      }
+      if (path[path.length - 1].x !== from.x || path[path.length - 1].y !== from.y) return [start, end];
+      path.reverse();
+      return [start, ...path, end];
+    }
+
+    const x = current.index % GRID_COLUMNS;
+    const y = Math.floor(current.index / GRID_COLUMNS);
+    for (const [dx, dy, stepCost] of directions) {
+      const nextX = x + dx;
+      const nextY = y + dy;
+      if (nextX < 0 || nextX >= GRID_COLUMNS || nextY < 0 || nextY >= GRID_ROWS) continue;
+      const nextPoint = { x: nextX * GRID_SIZE + GRID_SIZE / 2, y: nextY * GRID_SIZE + GRID_SIZE / 2 };
+      const nextIndex = nextY * GRID_COLUMNS + nextX;
+      if (closed[nextIndex] || isLand(nextPoint)) continue;
+      if (dx !== 0 && dy !== 0) {
+        const sideA = { x: (x + dx) * GRID_SIZE + GRID_SIZE / 2, y: y * GRID_SIZE + GRID_SIZE / 2 };
+        const sideB = { x: x * GRID_SIZE + GRID_SIZE / 2, y: (y + dy) * GRID_SIZE + GRID_SIZE / 2 };
+        if (isLand(sideA) || isLand(sideB)) continue;
+      }
+      const nextCost = costs[current.index] + stepCost;
+      if (nextCost >= costs[nextIndex]) continue;
+      costs[nextIndex] = nextCost;
+      parents[nextIndex] = current.index;
+      heapPush(heap, { index: nextIndex, score: nextCost + heuristic(nextX, nextY) });
+    }
+  }
+  return [start, end];
+}
+
+function measureRoute(route: Point[]): number[] {
+  const lengths: number[] = [];
+  for (let index = 1; index < route.length; index += 1) {
+    lengths.push(Math.hypot(route[index].x - route[index - 1].x, route[index].y - route[index - 1].y));
+  }
+  return lengths;
+}
+
+function pointAlongRoute(route: Point[], lengths: number[], progress: number): Point {
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  let remaining = Math.max(0, Math.min(1, progress)) * total;
+  for (let index = 0; index < lengths.length; index += 1) {
+    const length = lengths[index];
+    if (remaining <= length || index === lengths.length - 1) {
+      const ratio = length === 0 ? 0 : remaining / length;
+      return {
+        x: route[index].x + (route[index + 1].x - route[index].x) * ratio,
+        y: route[index].y + (route[index + 1].y - route[index].y) * ratio,
+      };
+    }
+    remaining -= length;
+  }
+  return route[route.length - 1];
+}
+
+function headingAlongRoute(route: Point[], lengths: number[], progress: number): number {
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  let remaining = Math.max(0, Math.min(1, progress)) * total;
+  for (let index = 0; index < lengths.length; index += 1) {
+    if (remaining <= lengths[index] || index === lengths.length - 1) {
+      return Math.atan2(route[index + 1].y - route[index].y, route[index + 1].x - route[index].x);
+    }
+    remaining -= lengths[index];
+  }
+  return 0;
 }
 
 function portById(id: string): WorldPort {
@@ -118,6 +288,8 @@ export function mountWorldMap(
 
   const origin = project(portById(ORIGIN_ID).longitude, portById(ORIGIN_ID).latitude);
   const destination = project(portById(DESTINATION_ID).longitude, portById(DESTINATION_ID).latitude);
+  const route = findSeaRoute(origin, destination);
+  const routeLengths = measureRoute(route);
 
   const resize = (): void => {
     const rect = canvas.getBoundingClientRect();
@@ -164,8 +336,10 @@ export function mountWorldMap(
     context.strokeStyle = '#f2d28b';
     context.lineWidth = 3;
     context.beginPath();
-    context.moveTo(origin.x, origin.y);
-    context.quadraticCurveTo((origin.x + destination.x) / 2 - 34, Math.min(origin.y, destination.y) - 28, destination.x, destination.y);
+    context.moveTo(route[0].x, route[0].y);
+    for (let index = 1; index < route.length; index += 1) {
+      context.lineTo(route[index].x, route[index].y);
+    }
     context.stroke();
     context.restore();
 
@@ -187,8 +361,8 @@ export function mountWorldMap(
       context.shadowBlur = 0;
     }
 
-    const shipPoint = interpolateRoute(origin, destination, voyageProgress);
-    const shipAngle = Math.atan2(destination.y - origin.y - 56 * (1 - voyageProgress), destination.x - origin.x - 68 * (1 - voyageProgress));
+    const shipPoint = pointAlongRoute(route, routeLengths, voyageProgress);
+    const shipAngle = headingAlongRoute(route, routeLengths, voyageProgress);
     drawShip(context, shipPoint, shipAngle);
 
     context.fillStyle = 'rgba(7, 24, 33, 0.72)';
@@ -201,7 +375,7 @@ export function mountWorldMap(
     context.fillRect(18, MAP_HEIGHT - 42, 350, 25);
     context.fillStyle = '#d8e0d9';
     context.font = '13px sans-serif';
-    context.fillText('航線示意：目前為原型直線航程，尚未計算避陸路徑', 28, MAP_HEIGHT - 24);
+    context.fillText('航線由原型海岸遮罩自動搜尋，地圖精度仍待改善', 28, MAP_HEIGHT - 24);
   };
 
   const animate = (time: number): void => {
