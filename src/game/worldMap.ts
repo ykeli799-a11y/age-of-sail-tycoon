@@ -201,8 +201,8 @@ export function mountWorldMap(
     }
     const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
     const frame = 8 + frameOffsets[heading];
-    if (shipSprites && shipSprites.width >= (frame + 1) * 64) {
-      context.drawImage(shipSprites, frame * 64, 0, 64, 64, shipPosition.x - 20, shipPosition.y - 20, 40, 40);
+    if (shipSprites && shipSprites.width >= (frame + 1) * 32) {
+      context.drawImage(shipSprites, frame * 32, 0, 32, 32, shipPosition.x - 20, shipPosition.y - 20, 40, 40);
     } else {
       drawShipFallback(context, shipPosition, Math.atan2(to.y - from.y, to.x - from.x));
     }
