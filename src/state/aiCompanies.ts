@@ -323,9 +323,8 @@ export const runAICompanyQuarter = (quarter: number): void => {
         opportunity.routeLength * actualPassengerCount *
           AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
       );
-      const remainingCapacityStart =
+      let remainingCapacity =
         shipCapacity - actualPassengerCount * AI_PASSENGER_CARGO_UNITS;
-      let remainingCapacity = remainingCapacityStart;
       let routeCargoUnits = 0;
       let cargoPurchaseCost = 0;
       const cargo: Array<{ goodId: string; quantity: number }> = [];
@@ -446,6 +445,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
       passengerCount: arrivals.passengerCount,
       passengerRevenue: arrivals.passengerRevenue,
       passengerCost,
+      passengersDispatched,
       passengerVoyages: arrivals.passengerVoyages,
       activeRoutes: company.activeRoutes.length,
       activePassengerRoutes: company.activePassengerRoutes.length,
