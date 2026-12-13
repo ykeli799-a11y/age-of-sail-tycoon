@@ -1,6 +1,9 @@
 import { regularPorts } from '../data/portData';
+import { shipyardsToShips } from '../data/portShipyardData';
+import { shipData } from '../data/shipData';
 import { tradeGoods, type TradeGoodId } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
+import { canShipSailRoute } from '../game/world/shipCapabilities';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
 import { getPassengerRouteDistance } from './passengerRoutes';
 import { getActiveWorldEvents } from './worldEvents';
@@ -8,11 +11,7 @@ import state, { type AICompany, type AICompanyQuarterlyReport } from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
 import { planAIFleetRoutes } from './aiRoutePlanner';
 
-const AI_SHIP_CARGO_CAPACITY = 40;
 const AI_PASSENGER_CARGO_UNITS = 4;
-const AI_PASSENGER_SEATS_PER_SHIP = Math.floor(
-  AI_SHIP_CARGO_CAPACITY / AI_PASSENGER_CARGO_UNITS,
-);
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
 
 const getPassengerEventFactor = (portId: string): number =>
@@ -39,6 +38,7 @@ interface AIFreightOpportunity {
 interface AIVoyageOpportunity {
   destinationPortId: string;
   routeLength: number;
+  passengerDemand: number;
   passengerCount: number;
   passengerFare: number;
   passengerRevenue: number;
@@ -48,10 +48,30 @@ interface AIVoyageOpportunity {
 }
 
 /**
- * Each rival ship has one shared 40-unit hold. A passenger uses four units,
- * leaving the remainder for freight on the same voyage. A destination is one
- * fleet route regardless of whether it carries passengers, goods, or both.
+ * A passenger uses four units of a real vessel's hold. The same ship carries
+ * the remaining freight, so passengers and goods share one physical capacity.
  */
+const getMaximumAvailableShipCapacity = (
+  company: AICompany,
+  routeLength: number,
+): number => {
+  const origin = getPortData(company.homePortId);
+  const ownedCapacity = (company.fleetShipIds ?? [])
+    .filter((shipId) => canShipSailRoute(shipId, routeLength))
+    .map((shipId) => shipData[shipId]?.capacity ?? 0);
+  const reserve = Math.max(20000, Math.round(Math.max(0, company.cash) * 0.2));
+  const affordableCapacity = origin.isSupplyPort
+    ? []
+    : shipyardsToShips[origin.industryId]
+        .filter((ship) => ship.industryRequirement <= origin.industry)
+        .filter((ship) =>
+          canShipSailRoute(ship.shipId, routeLength) &&
+          shipData[ship.shipId].basePrice <= Math.max(0, company.cash - reserve),
+        )
+        .map((ship) => shipData[ship.shipId].capacity);
+  return Math.max(0, ...ownedCapacity, ...affordableCapacity);
+};
+
 const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
   const origin = getPortData(company.homePortId);
   if (origin.isSupplyPort) return [];
@@ -65,6 +85,9 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
 
     const routeLength = getPassengerRouteDistance(company.homePortId, destinationPortId);
     if (!routeLength || !Number.isFinite(routeLength)) return [];
+
+    const shipCapacity = getMaximumAvailableShipCapacity(company, routeLength);
+    if (shipCapacity <= 0) return [];
 
     const eventMultiplier = Math.sqrt(
       eventMultiplierAtOrigin * getPassengerEventFactor(destinationPortId),
@@ -80,13 +103,16 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       seaRouteDistance: routeLength,
       demandMultiplier: demand.demandMultiplier,
     });
-    const passengerCount = Math.min(demand.demand, AI_PASSENGER_SEATS_PER_SHIP);
+    const passengerCount = Math.min(
+      demand.demand,
+      Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
+    );
     const passengerRevenue = passengerCount * fare.farePerPassenger;
     const passengerCost = Math.round(
       routeLength * passengerCount * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
     );
 
-    const cargoCapacity = AI_SHIP_CARGO_CAPACITY -
+    const cargoCapacity = shipCapacity -
       passengerCount * AI_PASSENGER_CARGO_UNITS;
     const freight = (Object.keys(tradeGoods) as TradeGoodId[])
       .flatMap((goodId) => {
@@ -121,6 +147,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       ? [{
           destinationPortId,
           routeLength,
+          passengerDemand: demand.demand,
           passengerCount,
           passengerFare: fare.farePerPassenger,
           passengerRevenue,
@@ -150,18 +177,29 @@ export const runAICompanyQuarter = (quarter: number): void => {
 
     const opportunities = getVoyageOpportunities(company);
     const fleetPlan = origin.isSupplyPort
-      ? planAIFleetRoutes(company.cash, [], company.activeRoutes)
+      ? planAIFleetRoutes(company.cash, [], company.activeRoutes, company.fleetShipIds, [], 0)
       : planAIFleetRoutes(
           company.cash,
           opportunities.map((opportunity) => ({
             destinationPortId: opportunity.destinationPortId,
             expectedProfit: opportunity.expectedProfit,
+            routeLength: opportunity.routeLength,
           })),
           company.activeRoutes,
+          company.fleetShipIds,
+          shipyardsToShips[origin.industryId],
+          origin.industry,
         );
-    const selectedRoutes = new Set(fleetPlan.activeRoutes);
+    company.cash -= fleetPlan.purchaseCost;
+    purchaseCost += fleetPlan.purchaseCost;
+    const assignmentByDestination = new Map(
+      fleetPlan.assignments.map((assignment) => [
+        assignment.destinationPortId,
+        assignment.shipId,
+      ]),
+    );
     const selectedOpportunities = opportunities.filter((opportunity) =>
-      selectedRoutes.has(opportunity.destinationPortId),
+      assignmentByDestination.has(opportunity.destinationPortId),
     );
 
     const activePassengerRoutes: string[] = [];
@@ -172,20 +210,31 @@ export const runAICompanyQuarter = (quarter: number): void => {
       const routeStartingRevenue = revenue;
       const routeStartingCost = purchaseCost;
       let routeCargoUnits = 0;
+      const assignedShipId = assignmentByDestination.get(opportunity.destinationPortId)!;
+      const shipCapacity = shipData[assignedShipId].capacity;
+      const actualPassengerCount = Math.min(
+        opportunity.passengerDemand,
+        Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
+      );
+      const actualPassengerRevenue = actualPassengerCount * opportunity.passengerFare;
+      const actualPassengerCost = Math.round(
+        opportunity.routeLength * actualPassengerCount *
+          AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+      );
 
-      if (opportunity.passengerCount > 0) {
-        passengerCount += opportunity.passengerCount;
-        passengerRevenue += opportunity.passengerRevenue;
-        passengerCost += opportunity.passengerCost;
-        revenue += opportunity.passengerRevenue;
-        purchaseCost += opportunity.passengerCost;
-        company.cash += opportunity.passengerRevenue - opportunity.passengerCost;
+      if (actualPassengerCount > 0) {
+        passengerCount += actualPassengerCount;
+        passengerRevenue += actualPassengerRevenue;
+        passengerCost += actualPassengerCost;
+        revenue += actualPassengerRevenue;
+        purchaseCost += actualPassengerCost;
+        company.cash += actualPassengerRevenue - actualPassengerCost;
         passengerVoyages += 1;
         activePassengerRoutes.push(opportunity.destinationPortId);
       }
 
-      let remainingCapacity = AI_SHIP_CARGO_CAPACITY -
-        opportunity.passengerCount * AI_PASSENGER_CARGO_UNITS;
+      let remainingCapacity = shipCapacity -
+        actualPassengerCount * AI_PASSENGER_CARGO_UNITS;
       for (const good of opportunity.freight) {
         if (remainingCapacity <= 0 || company.cash < good.buyPrice) break;
         const currentBuy = getMarketQuote(company.homePortId, good.goodId);
@@ -220,13 +269,14 @@ export const runAICompanyQuarter = (quarter: number): void => {
       if (routeCargoUnits > 0) {
         activeFreightRoutes.push(opportunity.destinationPortId);
       }
-      if (opportunity.passengerCount > 0 || routeCargoUnits > 0) {
+      if (actualPassengerCount > 0 || routeCargoUnits > 0) {
         completedVoyages += 1;
       }
       routeProfit[opportunity.destinationPortId] =
         (revenue - routeStartingRevenue) - (purchaseCost - routeStartingCost);
     });
 
+    company.fleetShipIds = fleetPlan.fleetShipIds;
     company.activeRoutes = fleetPlan.activeRoutes;
     company.activePassengerRoutes = activePassengerRoutes;
     company.activeFreightRoutes = activeFreightRoutes;
@@ -268,7 +318,11 @@ export const runAICompanyQuarter = (quarter: number): void => {
       activePassengerRoutes: activePassengerRoutes.length,
       activeFreightRoutes: activeFreightRoutes.length,
       fleetCapacityShips: fleetPlan.fleetCapacityShips,
-      passengerCapacity: fleetPlan.fleetCapacityShips * AI_PASSENGER_SEATS_PER_SHIP,
+      passengerCapacity: fleetPlan.fleetShipIds.reduce(
+        (total, shipId) => total + Math.floor(shipData[shipId].capacity / AI_PASSENGER_CARGO_UNITS),
+        0,
+      ),
+      fleetCargoCapacity: fleetPlan.fleetCargoCapacity,
       cargoUnits,
       routesAdded: fleetPlan.routesAdded,
       routesSuspended: fleetPlan.routesSuspended,
