@@ -132,6 +132,7 @@ export interface AICompanyQuarterlyReport {
   fleetCapacityShips: number;
   passengerCapacity: number;
   fleetCargoCapacity: number;
+  fleetPurchaseCost: number;
   cargoUnits: number;
   routesAdded: number;
   routesSuspended: number;
@@ -365,6 +366,7 @@ const loadSavedState = (): SavedState => {
               cargoUnits: Number.isFinite(report.cargoUnits) ? report.cargoUnits : 0,
               passengerCapacity: Number.isFinite(report.passengerCapacity) ? report.passengerCapacity : 0,
               fleetCargoCapacity: Number.isFinite(report.fleetCargoCapacity) ? report.fleetCargoCapacity : 0,
+              fleetPurchaseCost: Number.isFinite(report.fleetPurchaseCost) ? report.fleetPurchaseCost : 0,
               routesAdded: Number.isFinite(report.routesAdded) ? report.routesAdded : 0,
               routesSuspended: Number.isFinite(report.routesSuspended) ? report.routesSuspended : 0,
             }))
