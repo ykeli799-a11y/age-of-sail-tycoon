@@ -61,11 +61,24 @@ const output = {
 
 mkdirSync('artifacts', { recursive: true });
 writeFileSync('artifacts/regional-sea-route-matrix.json', JSON.stringify(output, null, 2));
+
+// The game imports this compact, generated lookup table. A* is used only here,
+// once during data generation, never during quarterly economic calculations.
+const runtimeDistances = records.map(({ fromPortId, toPortId, seaDistance }) => ({
+  fromPortId,
+  toPortId,
+  seaDistance: seaDistance as number,
+}));
+writeFileSync(
+  'src/data/regionalSeaRouteDistances.generated.ts',
+  `// Generated from the original world map. Do not edit by hand.\nexport const regionalSeaRouteDistances: ReadonlyArray<{ fromPortId: string; toPortId: string; seaDistance: number }> = ${JSON.stringify(runtimeDistances)};\n`,
+);
 console.log(JSON.stringify({
   cityCount: output.cityCount,
   uniqueCityPairs: output.uniqueCityPairs,
   directedRecords: output.directedRecords,
   reachableDirectedRecords: output.reachableDirectedRecords,
   unreachableDirectedRecords: output.unreachableDirectedRecords,
+  runtimeModule: 'src/data/regionalSeaRouteDistances.generated.ts',
   samples,
 }, null, 2));
