@@ -333,6 +333,7 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
       company.cash -= returnLoad.returnPassengerCost + returnLoad.returnCargoPurchaseCost;
       result.purchaseCost += returnLoad.returnPassengerCost + returnLoad.returnCargoPurchaseCost;
       result.passengerCost += returnLoad.returnPassengerCost;
+      result.passengersDispatched += returnLoad.returnPassengerCount;
       current.returnPassengerCount = returnLoad.returnPassengerCount;
       current.returnPassengerFare = returnLoad.returnPassengerFare;
       current.returnPassengerCost = returnLoad.returnPassengerCost;
@@ -522,7 +523,10 @@ export const runAICompanyQuarter = (quarter: number): void => {
     )];
     company.activePassengerRoutes = [...new Set(
       activeVoyages
-        .filter((voyage) => voyage.status === 'outbound' && voyage.passengerCount > 0)
+        .filter((voyage) =>
+          (voyage.status === 'outbound' && voyage.passengerCount > 0) ||
+          (voyage.status === 'returning' && voyage.returnPassengerCount > 0),
+        )
         .map((voyage) => voyage.destinationPortId),
     )];
     company.activeFreightRoutes = [...new Set(
@@ -559,7 +563,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
     ).length;
     const passengersInTransit = company.fleetVoyages.reduce(
       (total, voyage) => total + (
-        voyage.status === 'outbound' ? voyage.passengerCount : 0
+        voyage.status === 'outbound' ? voyage.passengerCount : voyage.returnPassengerCount
       ),
       0,
     );
