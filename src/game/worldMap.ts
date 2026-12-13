@@ -1,6 +1,6 @@
 import { worldPorts, type WorldPort } from '../data/ports';
 import { getOriginalWindAndCurrent, loadOriginalWindCurrent, loadOriginalWorldTilemap } from '../data/source/worldData';
-import { getSailingSpeedFactor, type SeaCondition } from './voyagePhysics';
+import { getSailingSpeedFactor } from './voyagePhysics';
 import { findSeaRoute, getPositionAlongSeaRoute, getSeaRouteHeading, getSeaRouteLength } from './seaRoute';
 import { createInitialPlayerFleet, type FleetVessel, type VesselStatus } from './fleet';
 import { shipData } from '../data/source/shipData';
