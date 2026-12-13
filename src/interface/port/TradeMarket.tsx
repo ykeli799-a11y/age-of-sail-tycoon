@@ -153,7 +153,7 @@ export default function TradeMarket() {
       buildingId="1"
       vendorMessageBox={{
         body: atDestination
-          ? '船隻已抵達目的港並出售第一批貨物。請在此購買返航貨物，再命令船隻返回根據地。'
+          ? '船隻已抵達目的港，旅客已下船並結算票價。可裝載回程貨物，也可以空船返航。'
           : '先在根據地購買貨物裝船。抵達目的港後會自動出售，接著可在當地購買第二批貨物返航。',
       }}
     >
@@ -328,7 +328,7 @@ export default function TradeMarket() {
                       </div>
                       <div className="mt-1 text-sm">定期船會自動採購、航行、出售、採購返程貨物並返航；世界地圖仍會顯示實際船位。定期船不提供手動買賣／派遣操作，需先改回直營船。直營船最多三艘。</div>
                     </div>
-                    <div>{atDestination ? '第一批貨物已在目的港自動售出。請先在「採購商品」頁籤購買返航貨物，再按下方按鈕讓船隻依照實際船速與海況返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售第一批貨物，並開啟當地市場供你採購返航貨物。'}</div>
+                    <div>{atDestination ? '旅客已在目的港下船並結算票價。你可以先購買回程貨物，也可以讓船隻空船返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售貨物並結算旅客票價。'}</div>
                     <label className="block">
                       {atDestination ? '返航目的港：' : '目的港：'}
                       {atDestination ? (
@@ -451,7 +451,7 @@ export default function TradeMarket() {
                         : (atDestination ? (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerCount <= 0) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
                       onClick={dispatch}
                     >
-                      {atDestination ? '裝貨完成，派船返航' : '派遣前往目的港'}
+                      {atDestination ? (selectedShip.cargo.some((item) => item.type in tradeGoods) ? '裝貨完成，派船返航' : '空船返航') : '派遣前往目的港'}
                     </button>
                     {!atBase && !atDestination && <div className="text-red-700">船隻尚未抵達目的港，暫時不能派遣返航。</div>}
                     {(activeVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'outbound') && <div>{activeConvoy ? '整支編隊正以最慢船速度共用航線前往目的港。' : '船隻正在前往目的港。'}</div>}
