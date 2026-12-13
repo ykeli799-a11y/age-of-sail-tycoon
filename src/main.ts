@@ -24,7 +24,7 @@ app.innerHTML = `
         <button id="pause-voyage" class="secondary-button">暫停</button>
         <button id="replay-voyage" class="secondary-button">重播航程</button>
       </div>
-      <p id="voyage-status">測試船「海燕號」：里斯本 → 倫敦</p>
+      <p id="voyage-status">示範船：里斯本 → 倫敦</p>
     </section>
     <section class="lower-panels">
       <article class="port-panel">
@@ -32,9 +32,9 @@ app.innerHTML = `
         <h3 id="port-name">里斯本</h3>
         <p id="port-country">葡萄牙 · 歐洲</p>
         <div class="port-stats">
-          <div><span>人口指數</span><strong id="port-population">180</strong></div>
-          <div><span>觀光吸引力</span><strong id="port-tourism">72</strong></div>
-          <div><span>工業指數</span><strong id="port-industry">68</strong></div>
+          <div><span>商業度</span><strong id="port-economy">780</strong></div>
+          <div><span>工業度</span><strong id="port-industry">770</strong></div>
+          <div><span>勢力控制</span><strong id="port-allegiance">100%</strong></div>
         </div>
         <p class="hint">點擊地圖上的港口，可查看該城市資料。</p>
       </article>
@@ -47,7 +47,7 @@ app.innerHTML = `
       </article>
     </section>
     <div class="news-ticker"><span>世界快訊</span><p>航運公司正在建立世界港口網絡。各地商會即將加入競爭。</p></div>
-    <footer>世界地圖為獨立繪製的示意原型；城市座標為地理位置，經濟數值目前僅供測試。</footer>
+    <footer>世界地圖取自原始地圖圖塊與地圖資料；港口座標、商業度、工業度及勢力資料沿用原始開源資料。</footer>
   </main>
 `;
 
@@ -63,14 +63,14 @@ if (!mapCanvas || !startButton || !pauseButton || !replayButton || !statusText) 
 
 const setPortDetails = (port: WorldPort): void => {
   document.querySelector('#port-name')!.textContent = port.displayName;
-  document.querySelector('#port-country')!.textContent = `${port.country} · ${port.regionId}`;
-  document.querySelector('#port-population')!.textContent = String(port.population);
-  document.querySelector('#port-tourism')!.textContent = String(port.tourism);
+  document.querySelector('#port-country')!.textContent = `${port.regionName} · 原版港口資料`;
+  document.querySelector('#port-economy')!.textContent = String(port.economy);
+  document.querySelector('#port-allegiance')!.textContent = `${Math.max(...port.allegiance)}%`;
   document.querySelector('#port-industry')!.textContent = String(port.industry);
 };
 
 const mapController: WorldMapController = mountWorldMap(mapCanvas, setPortDetails);
-const homePort = worldPorts.find((port) => port.id === 'lisbon');
+const homePort = worldPorts.find((port) => port.id === 'port-1');
 if (homePort) setPortDetails(homePort);
 
 startButton.addEventListener('click', () => {
