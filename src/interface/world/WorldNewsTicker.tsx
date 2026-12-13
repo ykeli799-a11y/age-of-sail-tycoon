@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import state, { WorldNewsItem } from '../../state/state';
+import state from '../../state/state';
+import type { WorldNewsItem } from '../../state/state';
 
 const severityStyle: Record<WorldNewsItem['severity'], string> = {
   good: 'border-green-800 bg-[#e4edcf] text-green-950',
