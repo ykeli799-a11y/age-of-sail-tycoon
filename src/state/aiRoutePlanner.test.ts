@@ -27,7 +27,41 @@ describe('planAIFleetRoutes', () => {
     expect(plan.fleetCapacityShips).toBe(3);
     expect(plan.fleetCargoCapacity).toBe(1720);
     expect(plan.assignments.map((item) => item.shipId)).toEqual(['11', '11', '7']);
+    expect(plan.assignments.map((item) => item.shipIndex)).toEqual([0, 1, 2]);
     expect(plan.purchaseCost).toBe(122400);
+  });
+
+  it('keeps two ships of the same model as separate assignable vessels', () => {
+    const plan = planAIFleetRoutes(
+      10000,
+      [
+        { destinationPortId: '2', expectedProfit: 800, routeLength: 700 },
+        { destinationPortId: '3', expectedProfit: 700, routeLength: 700 },
+      ],
+      [],
+      ['11', '11'],
+      [],
+      900,
+    );
+
+    expect(plan.assignments.map((item) => item.shipIndex)).toEqual([0, 1]);
+    expect(plan.fleetShipIds).toEqual(['11', '11']);
+  });
+
+  it('does not reassign a vessel that is already at sea', () => {
+    const plan = planAIFleetRoutes(
+      10000,
+      [{ destinationPortId: '2', expectedProfit: 800, routeLength: 700 }],
+      [],
+      ['10', '10'],
+      [],
+      900,
+      [0],
+    );
+
+    expect(plan.assignments).toEqual([
+      { destinationPortId: '2', shipId: '10', shipIndex: 1 },
+    ]);
   });
 
   it('uses owned vessels before purchasing new ones', () => {
@@ -41,7 +75,9 @@ describe('planAIFleetRoutes', () => {
     );
 
     expect(plan.purchasedShipIds).toEqual([]);
-    expect(plan.assignments).toEqual([{ destinationPortId: '2', shipId: '10' }]);
+    expect(plan.assignments).toEqual([
+      { destinationPortId: '2', shipId: '10', shipIndex: 0 },
+    ]);
     expect(plan.fleetCargoCapacity).toBe(600);
   });
 
