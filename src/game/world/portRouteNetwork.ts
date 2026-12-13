@@ -85,11 +85,20 @@ export const calculateRegionalRouteMatrix = (
     const from = ports[fromIndex];
     for (let toIndex = fromIndex + 1; toIndex < ports.length; toIndex += 1) {
       const to = ports[toIndex];
-      const route = findSeaRoute(
+      // Some narrow regional passages require a much larger A* search than
+      // the normal budget. Retry only failed pairs to keep the common case fast.
+      const initialRoute = findSeaRoute(
         from.position,
         to.position,
         map.tilemapRows,
         map.seaCollisionAt,
+      );
+      const route = initialRoute ?? findSeaRoute(
+        from.position,
+        to.position,
+        map.tilemapRows,
+        map.seaCollisionAt,
+        450000,
       );
       const seaDistance = route && route.length > 1
         ? getSeaRouteLength(route)
