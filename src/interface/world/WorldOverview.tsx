@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import Assets from '../../assets';
 import { WORLD_MAP_COLUMNS } from '../../constants';
 import { regularPorts, supplyPorts } from '../../data/portData';
+import { shipData } from '../../data/shipData';
 import state from '../../state/state';
 import { getStartFrame } from '../../game/world/worldCharacters';
+import type { Ship } from '../../game/world/fleets';
+import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
 import { investInPortTrade } from '../../state/actionsPort';
@@ -166,6 +169,58 @@ export default function WorldOverview() {
           24,
         );
 
+      });
+
+      state.aiCompanies.forEach((company, companyIndex) => {
+        company.fleetVoyages.forEach((voyage) => {
+          const design = shipData[voyage.shipId];
+          if (!design) return;
+
+          const origin = getPortData(company.homePortId);
+          const destination = getPortData(voyage.destinationPortId);
+          const start = voyage.status === 'outbound' ? origin.position : destination.position;
+          const end = voyage.status === 'outbound' ? destination.position : origin.position;
+          const elapsedQuarterDays =
+            (state.timePassed % (AI_QUARTER_DAYS * 1440)) / 1440;
+          const remainingDays = Math.max(0, voyage.remainingDays - elapsedQuarterDays);
+          const progress = Math.max(
+            0,
+            Math.min(1, 1 - remainingDays / Math.max(1, voyage.returnDays)),
+          );
+          let deltaX = end.x - start.x;
+          if (deltaX > WORLD_MAP_COLUMNS / 2) deltaX -= WORLD_MAP_COLUMNS;
+          if (deltaX < -WORLD_MAP_COLUMNS / 2) deltaX += WORLD_MAP_COLUMNS;
+          const currentX =
+            ((start.x + deltaX * progress) % WORLD_MAP_COLUMNS + WORLD_MAP_COLUMNS) %
+            WORLD_MAP_COLUMNS;
+          const currentY = start.y + (end.y - start.y) * progress;
+
+          markerContext.beginPath();
+          markerContext.strokeStyle = companyIndex % 2 === 0 ? '#9a542b' : '#526d78';
+          markerContext.lineWidth = 2;
+          markerContext.arc(end.x, end.y, 7, 0, Math.PI * 2);
+          markerContext.stroke();
+
+          const aiShip: Ship = {
+            id: voyage.shipId,
+            name: design.name,
+            crew: 0,
+            cargo: [],
+            durability: design.durability,
+          };
+          const frame = getStartFrame(aiShip);
+          markerContext.drawImage(
+            shipSprites,
+            frame * 64,
+            0,
+            64,
+            64,
+            currentX - 9,
+            currentY - 9,
+            18,
+            18,
+          );
+        });
       });
 
       state.tradeConvoyVoyages.forEach((voyage) => {
