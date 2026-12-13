@@ -38,6 +38,11 @@ describe('game save state', () => {
       travelDays: 12,
       purchaseCost: 3120,
       revenue: 0,
+      passengerCount: 8,
+      passengerFare: 30,
+      passengerRevenue: 240,
+      passengersDelivered: true,
+      passengerDeliveredAt: 4320,
     });
 
     expect(saveState()).toBe(true);
@@ -63,7 +68,8 @@ describe('game save state', () => {
     vi.resetModules();
     const { default: restoredState } = await import('./state');
 
-    expect(restoredState.portId).toBe('1');
+    // The company simulation keeps the world map as its main screen.
+    expect(restoredState.portId).toBeNull();
     expect(restoredState.tradeMapView).toBe(true);
     expect(restoredState.tradeVoyages[0]).toMatchObject({
       shipNumber: 0,
@@ -72,6 +78,11 @@ describe('game save state', () => {
       status: 'outbound',
       elapsedDays: 3.25,
       travelDays: 12,
+      passengerCount: 8,
+      passengerFare: 30,
+      passengerRevenue: 240,
+      passengersDelivered: true,
+      passengerDeliveredAt: 4320,
     });
     expect(restoredState.fleets['1'].ships[0].cargo).toEqual([
       { type: 'silk', quantity: 12 },
@@ -106,7 +117,7 @@ describe('game save state', () => {
 
     const { default: state } = await import('./state');
 
-    expect(state.portId).toBe('1');
+    expect(state.portId).toBeNull();
     expect(state.tradeVoyages).toEqual([]);
   });
 });
