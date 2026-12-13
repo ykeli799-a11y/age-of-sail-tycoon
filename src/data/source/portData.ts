@@ -1,6 +1,6 @@
-import { MarketId, RegionId } from './portExtraData';
-import { IndustryId } from './portShipyardData';
-import { ItemId } from './itemData';
+import type { MarketId, RegionId } from './portExtraData';
+import type { IndustryId } from './portShipyardData';
+import type { ItemId } from './itemData';
 import { Position } from '../../types';
 
 export interface RegularPort {
