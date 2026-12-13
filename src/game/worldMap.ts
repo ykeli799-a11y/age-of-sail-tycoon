@@ -2,15 +2,25 @@ import { worldPorts, type WorldPort } from '../data/ports';
 import { getOriginalWindAndCurrent, loadOriginalWindCurrent, loadOriginalWorldTilemap } from '../data/source/worldData';
 import { getSailingSpeedFactor, type SeaCondition } from './voyagePhysics';
 import { findSeaRoute, getPositionAlongSeaRoute, getSeaRouteHeading, getSeaRouteLength } from './seaRoute';
+import { createInitialPlayerFleet, type FleetVessel, type VesselStatus } from './fleet';
 
 const MAP_WIDTH = 2160;
 const MAP_HEIGHT = 1080;
 const TILE_SIZE = 32;
-const ORIGIN_ID = 'port-1';
-const DESTINATION_ID = 'port-30';
 const PARCHMENT = { red: 226, green: 207, blue: 166 };
+const ROUTE_COLORS = ['#8f3826', '#315b73', '#4f7041'];
 
 type Point = { x: number; y: number };
+export interface FleetStatusRow {
+  id: string;
+  name: string;
+  modelName: string;
+  routeLabel: string;
+  status: VesselStatus;
+  capacity: number;
+  crew: number;
+  progress: number;
+}
 
 function loadImage(url: URL): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -34,18 +44,15 @@ function drawOriginalMap(tilemap: Uint8Array, tileset: HTMLImageElement): HTMLCa
   if (!reducedContext) throw new Error('Unable to create tileset sampler.');
   reducedContext.imageSmoothingEnabled = true;
   reducedContext.imageSmoothingQuality = 'high';
-
   for (let tile = 0; tile < tileCount; tile += 1) {
     reducedContext.drawImage(tileset, tile * TILE_SIZE, 0, TILE_SIZE, TILE_SIZE, tile, 0, 1, 1);
   }
-
   const reducedPixels = reducedContext.getImageData(0, 0, tileCount, 1).data;
   const canvas = document.createElement('canvas');
   canvas.width = MAP_WIDTH;
   canvas.height = MAP_HEIGHT;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Unable to create original map canvas.');
-
   const image = context.createImageData(MAP_WIDTH, MAP_HEIGHT);
   const pixels = image.data;
   const count = Math.min(tilemap.length, MAP_WIDTH * MAP_HEIGHT);
@@ -101,33 +108,47 @@ export interface WorldMapController {
   startVoyage(): void;
   pauseVoyage(): void;
   replayVoyage(): void;
+  getFleetStatus(): FleetStatusRow[];
   destroy(): void;
 }
 
 export function mountWorldMap(
   canvas: HTMLCanvasElement,
   onSelectPort: (port: WorldPort) => void,
+  onFleetUpdate: (fleet: FleetStatusRow[]) => void = () => undefined,
 ): WorldMapController {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('2D canvas context is unavailable.');
-
   let width = 0;
   let height = 0;
   let ratio = 1;
   let baseMap: HTMLCanvasElement | undefined;
   let shipSprites: HTMLImageElement | undefined;
-  let seaRoute: Point[] = [];
-  let seaRouteLength = 0;
   let windData: Uint8Array | undefined;
-  let currentWind: { wind: SeaCondition; current: SeaCondition } | undefined;
-  const demoShip = { id: '7', crew: 30, cargoUnits: 0, durability: 30 };
-  let voyageProgress = 0;
   let running = false;
   let animationFrame = 0;
   let lastFrame = 0;
-  let selectedPortId = ORIGIN_ID;
-  const origin = worldPorts.find((port) => port.id === ORIGIN_ID) ?? worldPorts[0];
-  const destination = worldPorts.find((port) => port.id === DESTINATION_ID) ?? worldPorts[1];
+  let lastStatusUpdate = 0;
+  let selectedPortId = 'port-1';
+  const fleet: FleetVessel[] = createInitialPlayerFleet();
+  const portsById = new Map(worldPorts.map((port) => [port.id, port]));
+
+  const getFleetStatus = (): FleetStatusRow[] => fleet.map((vessel) => {
+    const from = portsById.get(vessel.fromPortId);
+    const to = portsById.get(vessel.toPortId);
+    return {
+      id: vessel.id,
+      name: vessel.name,
+      modelName: vessel.modelName,
+      routeLabel: `${from?.displayName ?? vessel.fromPortId} → ${to?.displayName ?? vessel.toPortId}`,
+      status: vessel.status,
+      capacity: Number(vessel.id === 'player-ship-1' ? 120 : vessel.id === 'player-ship-2' ? 450 : 500),
+      crew: vessel.crew,
+      progress: Math.round(vessel.progress * 100),
+    };
+  });
+
+  const notifyFleet = (): void => onFleetUpdate(getFleetStatus());
 
   const resize = (): void => {
     const rect = canvas.getBoundingClientRect();
@@ -174,65 +195,77 @@ export function mountWorldMap(
       context.stroke();
     });
 
-    const from = portPoint(origin);
-    const to = portPoint(destination);
-    const route = seaRoute.length > 1 ? seaRoute : [from, to];
-    context.save();
-    context.setLineDash([12, 9]);
-    context.strokeStyle = 'rgba(116, 63, 34, 0.9)';
-    context.lineWidth = 5;
-    context.beginPath();
-    context.moveTo(route[0].x, route[0].y);
-    for (let index = 1; index < route.length; index += 1) {
-      context.lineTo(route[index].x, route[index].y);
-    }
-    context.stroke();
-    context.restore();
+    fleet.forEach((vessel, index) => {
+      if (vessel.route.length < 2) return;
+      const color = ROUTE_COLORS[index % ROUTE_COLORS.length];
+      context.save();
+      context.setLineDash([9, 8]);
+      context.strokeStyle = color;
+      context.globalAlpha = 0.72;
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(vessel.route[0].x, vessel.route[0].y);
+      for (let point = 1; point < vessel.route.length; point += 1) {
+        context.lineTo(vessel.route[point].x, vessel.route[point].y);
+      }
+      context.stroke();
+      context.restore();
 
-    const shipPosition = seaRoute.length > 1
-      ? getPositionAlongSeaRoute(seaRoute, voyageProgress)
-      : from;
-    const heading = seaRoute.length > 1
-      ? getSeaRouteHeading(seaRoute, voyageProgress * seaRouteLength)
-      : 2;
-    if (windData) {
-      const conditions = getOriginalWindAndCurrent(windData, shipPosition.x, shipPosition.y, true);
-      currentWind = { wind: conditions.wind, current: conditions.current };
-    }
-    const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
-    const frame = 8 + frameOffsets[heading];
-    if (shipSprites && shipSprites.width >= (frame + 1) * 32) {
-      context.drawImage(shipSprites, frame * 32, 0, 32, 32, shipPosition.x - 20, shipPosition.y - 20, 40, 40);
-    } else {
-      drawShipFallback(context, shipPosition, Math.atan2(to.y - from.y, to.x - from.x));
-    }
-    if (currentWind) {
+      const position = getPositionAlongSeaRoute(vessel.route, vessel.progress);
+      const heading = getSeaRouteHeading(vessel.route, vessel.progress * vessel.routeLength);
+      const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
+      const frame = 8 + frameOffsets[heading];
+      if (shipSprites && shipSprites.width >= (frame + 1) * 32) {
+        context.drawImage(shipSprites, frame * 32, 0, 32, 32, position.x - 19, position.y - 19, 38, 38);
+      } else {
+        const next = vessel.route[Math.min(vessel.route.length - 1, 1)];
+        drawShipFallback(context, position, Math.atan2(next.y - position.y, next.x - position.x));
+      }
+      context.fillStyle = color;
+      context.font = 'bold 16px sans-serif';
+      context.fillText(vessel.name, position.x + 17, position.y + 20);
+    });
+
+    const selected = fleet[0];
+    if (selected && selected.route.length > 1 && windData) {
+      const position = getPositionAlongSeaRoute(selected.route, selected.progress);
+      const conditions = getOriginalWindAndCurrent(windData, position.x, position.y, true);
       context.fillStyle = 'rgba(35, 27, 17, 0.88)';
-      context.fillRect(shipPosition.x + 24, shipPosition.y - 28, 190, 30);
+      context.fillRect(position.x + 24, position.y - 28, 190, 30);
       context.fillStyle = '#fff2c2';
       context.font = 'bold 15px sans-serif';
-      context.fillText(`風力 ${currentWind.wind.speed} · 洋流 ${currentWind.current.speed}`, shipPosition.x + 32, shipPosition.y - 8);
+      context.fillText(`風力 ${conditions.wind.speed} · 洋流 ${conditions.current.speed}`, position.x + 32, position.y - 8);
     }
-
-    context.fillStyle = '#3b2417';
-    context.font = 'bold 20px sans-serif';
-    context.fillText(origin.displayName, from.x + 12, from.y - 12);
-    context.fillText(destination.displayName, to.x + 12, to.y - 12);
   };
 
   const tick = (time: number): void => {
     if (!running) return;
-    if (lastFrame && seaRoute.length > 1 && windData) {
+    if (lastFrame) {
       const elapsed = Math.min(100, time - lastFrame);
-      const position = getPositionAlongSeaRoute(seaRoute, voyageProgress);
-      const heading = getSeaRouteHeading(seaRoute, voyageProgress * seaRouteLength);
-      const conditions = getOriginalWindAndCurrent(windData, position.x, position.y, true);
-      currentWind = { wind: conditions.wind, current: conditions.current };
-      const speedFactor = getSailingSpeedFactor(demoShip, conditions.wind, conditions.current, heading);
-      voyageProgress = Math.min(1, voyageProgress + (elapsed * speedFactor) / (seaRouteLength * 280));
+      for (const vessel of fleet) {
+        if (vessel.status !== '航行中' || vessel.route.length < 2 || !windData) continue;
+        const position = getPositionAlongSeaRoute(vessel.route, vessel.progress);
+        const heading = getSeaRouteHeading(vessel.route, vessel.progress * vessel.routeLength);
+        const conditions = getOriginalWindAndCurrent(windData, position.x, position.y, true);
+        const speedFactor = getSailingSpeedFactor(
+          { id: vessel.modelId, crew: vessel.crew, cargoUnits: vessel.cargoUnits, durability: vessel.durability },
+          conditions.wind,
+          conditions.current,
+          heading,
+        );
+        vessel.progress = Math.min(1, vessel.progress + (elapsed * speedFactor) / (vessel.routeLength * 280));
+        if (vessel.progress >= 1) vessel.status = '已抵達';
+      }
     }
     lastFrame = time;
-    if (voyageProgress >= 1) running = false;
+    if (time - lastStatusUpdate > 500) {
+      notifyFleet();
+      lastStatusUpdate = time;
+    }
+    if (fleet.every((vessel) => vessel.status !== '航行中')) {
+      running = false;
+      notifyFleet();
+    }
     draw();
     if (running) animationFrame = window.requestAnimationFrame(tick);
   };
@@ -269,44 +302,74 @@ export function mountWorldMap(
     loadOriginalWindCurrent(),
     loadImage(new URL('../assets/source/worldTileset.png', import.meta.url)),
     loadImage(new URL('../assets/source/worldShips.png', import.meta.url)),
-  ]).then(([tilemap, wind, tileset, ships]) => {
+  ]).then(async ([tilemap, wind, tileset, ships]) => {
     baseMap = drawOriginalMap(tilemap, tileset);
     windData = wind;
     shipSprites = ships;
-    const from = portPoint(origin);
-    const to = portPoint(destination);
-    seaRoute = findSeaRoute(from, to, MAP_HEIGHT, (position) => {
+    const collisionAt = (position: Point): boolean => {
       if (position.y < 0 || position.y >= MAP_HEIGHT) return true;
       const x = ((position.x % MAP_WIDTH) + MAP_WIDTH) % MAP_WIDTH;
       return tilemap[position.y * MAP_WIDTH + x] >= 50;
-    }) ?? [];
-    seaRouteLength = seaRoute.length > 1 ? getSeaRouteLength(seaRoute) : 0;
+    };
+    for (const vessel of fleet) {
+      const from = portsById.get(vessel.fromPortId);
+      const to = portsById.get(vessel.toPortId);
+      if (!from || !to) {
+        vessel.status = '航線失敗';
+        continue;
+      }
+      const route = findSeaRoute(portPoint(from), portPoint(to), MAP_HEIGHT, collisionAt);
+      if (!route || route.length < 2) {
+        vessel.status = '航線失敗';
+        continue;
+      }
+      vessel.route = route;
+      vessel.routeLength = getSeaRouteLength(route);
+      vessel.status = '待命';
+    }
+    notifyFleet();
     draw();
   }).catch((error: unknown) => {
     console.error(error);
+    for (const vessel of fleet) vessel.status = '航線失敗';
+    notifyFleet();
     draw();
   });
 
   return {
     startVoyage: () => {
-      if (running) return;
-      if (voyageProgress >= 1) voyageProgress = 0;
+      for (const vessel of fleet) {
+        if (vessel.status === '待命' || vessel.status === '已暫停') {
+          if (vessel.route.length > 1) vessel.status = '航行中';
+        }
+      }
+      if (!fleet.some((vessel) => vessel.status === '航行中')) return;
       running = true;
       lastFrame = 0;
+      notifyFleet();
       animationFrame = window.requestAnimationFrame(tick);
     },
     pauseVoyage: () => {
       running = false;
       window.cancelAnimationFrame(animationFrame);
       lastFrame = 0;
+      for (const vessel of fleet) {
+        if (vessel.status === '航行中') vessel.status = '已暫停';
+      }
+      notifyFleet();
     },
     replayVoyage: () => {
       running = false;
       window.cancelAnimationFrame(animationFrame);
-      voyageProgress = 0;
+      for (const vessel of fleet) {
+        vessel.progress = 0;
+        vessel.status = vessel.route.length > 1 ? '待命' : '航線失敗';
+      }
       lastFrame = 0;
+      notifyFleet();
       draw();
     },
+    getFleetStatus,
     destroy: () => {
       running = false;
       window.cancelAnimationFrame(animationFrame);
