@@ -7,5 +7,5 @@ interface Props {
 }
 
 export default function Right({ children }: Props) {
-  return <div className={`${hudClass} mobile-right-panel overflow-hidden`}>{children}</div>;
+  return <div className={`${hudClass} mobile-right-panel overflow-y-auto`}>{children}</div>;
 }
