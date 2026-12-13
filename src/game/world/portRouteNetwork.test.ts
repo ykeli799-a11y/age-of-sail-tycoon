@@ -11,12 +11,15 @@ import {
 describe('regional port route data', () => {
   test('limits the first route network to Northern Europe and Mediterranean markets', () => {
     const ports = getRegionalPorts();
-    expect(ports.length).toBe(42);
-    expect(ports.every((port) => ['1', '2', '3', '4', '5'].includes(port.marketId))).toBe(true);
+    expect(ports.length).toBe(26);
+    expect(ports.every((port) => ['2', '3'].includes(port.marketId))).toBe(true);
     expect(ports.some((port) => port.name === 'London')).toBe(true);
+    expect(ports.some((port) => port.name === 'Bordeaux')).toBe(false);
+    expect(ports.some((port) => port.name === 'Algiers')).toBe(false);
+    expect(ports.some((port) => port.name === 'Istanbul')).toBe(false);
     expect(ports.some((port) => port.name === 'Athens')).toBe(true);
     expect(ports.some((port) => port.name === 'Havana')).toBe(false);
-    expect(getRegionalRoutePairCount(ports)).toBe(1722);
+    expect(getRegionalRoutePairCount(ports)).toBe(650);
   });
 
   test('calculates wrapped map distance and eight-way direction', () => {
