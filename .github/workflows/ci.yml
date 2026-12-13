@@ -50,11 +50,16 @@ jobs:
           const browser = await chromium.launch({ headless: true });
           for (const item of [
             { name: 'game-desktop.png', width: 1280, height: 800 },
-            { name: 'game-mobile.png', width: 390, height: 844 },
+            { name: 'game-mobile.png', width: 832, height: 384 },
           ]) {
             const page = await browser.newPage({ viewport: { width: item.width, height: item.height }, deviceScaleFactor: 1 });
             await page.goto('http://127.0.0.1:4173/age-of-sail-tycoon/', { waitUntil: 'networkidle', timeout: 30000 });
-            await page.waitForTimeout(6000);
+            const worldMapButton = page.getByText('世界地圖', { exact: true });
+            if (await worldMapButton.count()) {
+              await worldMapButton.first().click();
+              await page.waitForTimeout(2000);
+            }
+            await page.waitForTimeout(4000);
             await page.screenshot({ path: item.name, fullPage: false });
             console.log(`Captured ${item.name}; title=${await page.title()}; canvases=${await page.locator('canvas').count()}`);
             await page.close();
