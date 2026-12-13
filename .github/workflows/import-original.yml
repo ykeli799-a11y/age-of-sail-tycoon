@@ -25,7 +25,7 @@ jobs:
         with:
           ref: migration/prepare-full-copy
           path: target
-          token: \${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
       - name: Copy the complete original project
