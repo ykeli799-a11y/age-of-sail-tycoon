@@ -1,0 +1,77 @@
+export interface PassengerFareInput {
+  companyHomePortId: string;
+  destinationPortId: string;
+  seaRouteDistance: number;
+  baseFare?: number;
+  demandMultiplier?: number;
+  eventMultiplier?: number;
+}
+
+export interface PassengerFareQuote {
+  companyHomePortId: string;
+  destinationPortId: string;
+  seaRouteDistance: number;
+  distanceBand: 'short' | 'medium' | 'long' | 'ocean';
+  distanceMultiplier: number;
+  demandMultiplier: number;
+  eventMultiplier: number;
+  farePerPassenger: number;
+}
+
+const DISTANCE_BANDS = [
+  { maximum: 250, name: 'short', multiplier: 1 },
+  { maximum: 600, name: 'medium', multiplier: 1.5 },
+  { maximum: 1200, name: 'long', multiplier: 2.2 },
+  { maximum: Number.POSITIVE_INFINITY, name: 'ocean', multiplier: 3 },
+] as const;
+
+const clampMultiplier = (value: number, minimum: number, maximum: number) =>
+  Math.min(maximum, Math.max(minimum, Number.isFinite(value) ? value : 1));
+
+/**
+ * Quotes a passenger fare for one company and one destination.
+ * Distance is the navigable sea-route length, not straight-line distance.
+ * Every company supplies its own headquarters port, so rival companies do
+ * not inherit the player's home-port pricing.
+ */
+export const getPassengerFareQuote = ({
+  companyHomePortId,
+  destinationPortId,
+  seaRouteDistance,
+  baseFare = 20,
+  demandMultiplier = 1,
+  eventMultiplier = 1,
+}: PassengerFareInput): PassengerFareQuote => {
+  if (!companyHomePortId || !destinationPortId) {
+    throw new Error('Passenger fare requires a company home port and destination');
+  }
+  if (!Number.isFinite(seaRouteDistance) || seaRouteDistance < 0) {
+    throw new Error('Passenger fare requires a valid sea-route distance');
+  }
+  if (!Number.isFinite(baseFare) || baseFare < 0) {
+    throw new Error('Passenger base fare must be a non-negative number');
+  }
+
+  const band = DISTANCE_BANDS.find(({ maximum }) => seaRouteDistance <= maximum)!;
+  const safeDemandMultiplier = clampMultiplier(demandMultiplier, 0.5, 2.5);
+  const safeEventMultiplier = clampMultiplier(eventMultiplier, 0.5, 2);
+
+  return {
+    companyHomePortId,
+    destinationPortId,
+    seaRouteDistance,
+    distanceBand: band.name,
+    distanceMultiplier: band.multiplier,
+    demandMultiplier: safeDemandMultiplier,
+    eventMultiplier: safeEventMultiplier,
+    farePerPassenger: Math.max(
+      1,
+      Math.round(
+        baseFare *
+          band.multiplier *
+          safeDemandMultiplier *
+          safeEventMultiplier,
+      ),
+    ),
+  };
+};
