@@ -6,12 +6,16 @@
 
 | 類別 | 舊專案位置 | 可研究用途 | 移植狀態 |
 |---|---|---|---|
-| 港口資料 | `src/data/portData.ts`、`portExtraData.ts` | 城市名稱、座標、區域及經濟欄位 | 尚未移植 |
+| 港口資料 | `src/data/portData.ts`、`portExtraData.ts` | 城市名稱、舊地圖座標、區域及經濟欄位 | 僅作結構參考，未複製資料表 |
 | 船舶資料 | `src/data/shipData.ts` | 船型、容量、耐久度、船員、武裝等欄位 | 尚未移植 |
 | 航行物理 | `src/game/world/voyagePhysics.ts` | 船型、船員、載重、損傷、風與洋流對速度的影響 | 僅研究規則 |
 | 海上路徑 | `src/game/world/seaRoute.ts` | 海上路徑搜尋與航向計算 | 尚未移植 |
-| 世界地圖 | `src/game/world/world.ts`、地圖與 tilemap 模組 | 世界地圖繪製、船舶位置與移動呈現 | 尚未移植 |
+| 世界地圖 | `src/game/world/world.ts`、地圖與 tilemap 模組 | 世界地圖繪製、船舶位置與移動呈現 | 未複製圖像或 tilemap |
 | 船隊 | `src/game/world/fleets.ts`、`convoys.ts` | 船隊及編隊資料結構 | 尚未移植 |
+
+## 新專案世界地圖原型
+
+新專案的第一張地圖使用獨立繪製的簡化大陸輪廓與自行設定的港口經緯度，不使用舊遊戲 tilemap、地圖截圖或船隻圖像。城市經濟指數目前是測試用暫定數值，不代表舊遊戲資料或歷史統計。
 
 ## 授權注意
 
