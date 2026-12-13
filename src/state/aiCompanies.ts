@@ -229,7 +229,7 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
       current.cargoPurchaseCost = 0;
     }
 
-    if (progress.completed) {
+    if (progress.status === 'completed') {
       result.completedVoyages += 1;
       return;
     }
@@ -312,7 +312,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
         shipCapacity - actualPassengerCount * AI_PASSENGER_CARGO_UNITS;
       let routeCargoUnits = 0;
       let cargoPurchaseCost = 0;
-      const cargo: Array<{ goodId: string; quantity: number }> = [];
+      const cargo: Array<{ goodId: TradeGoodId; quantity: number }> = [];
 
       if (actualPassengerCount > 0) {
         company.cash -= actualPassengerCost;
