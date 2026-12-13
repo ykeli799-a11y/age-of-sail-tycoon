@@ -26,12 +26,12 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
+      - name: Generate verified regional route matrix and runtime lookup
+        run: pnpm exec jiti scripts/generate-regional-route-matrix.ts
       - name: Typecheck
         run: pnpm typecheck
       - name: Run unit tests
         run: pnpm exec vitest run
-      - name: Calculate regional sea-route distance matrix from original map collision
-        run: pnpm exec jiti scripts/generate-regional-route-matrix.ts
       - name: Upload regional sea-route distance matrix
         uses: actions/upload-artifact@v4
         with:
