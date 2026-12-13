@@ -289,7 +289,11 @@ const loadSavedState = (): SavedState => {
         ? candidate.tradeReports
         : [],
       quarterlyTradeReports: Array.isArray(candidate.quarterlyTradeReports)
-        ? candidate.quarterlyTradeReports
+        ? candidate.quarterlyTradeReports.map((report) => ({
+            ...report,
+            passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
+            passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
+          }))
         : [],
       tradeMarketStocks:
         candidate.tradeMarketStocks &&
