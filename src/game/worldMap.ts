@@ -172,7 +172,6 @@ export function mountWorldMap(
       }
     }
     if (nearest) {
-      pause();
       selectedPortId = nearest.id;
       onSelectPort(nearest);
       draw();
