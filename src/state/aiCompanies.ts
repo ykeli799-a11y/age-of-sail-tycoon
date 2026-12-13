@@ -1,11 +1,9 @@
 
 import { regularPorts } from '../data/portData';
-import { WORLD_MAP_COLUMNS } from '../constants';
 import { tradeGoods, type TradeGoodId } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
-import createMap from '../map';
-import { findSeaRoute, getSeaRouteLength } from '../game/world/seaRoute';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
+import { getApproximatePassengerPortDistance, getPassengerRouteDistance } from './passengerRoutes';
 import { getActiveWorldEvents } from './worldEvents';
 import state, { type AICompany, type AICompanyQuarterlyReport } from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
@@ -13,33 +11,6 @@ import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
 const AI_PASSENGER_CAPACITY_PER_QUARTER = 90;
 const AI_PASSENGERS_PER_ROUTE = 30;
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
-
-let passengerMap: ReturnType<typeof createMap> | undefined;
-const passengerRouteLengths = new Map<string, number | null>();
-
-const getApproximateDistance = (fromId: string, toId: string): number => {
-  const from = regularPorts[Number(fromId) - 1];
-  const to = regularPorts[Number(toId) - 1];
-  if (!from || !to) return Number.POSITIVE_INFINITY;
-  const rawX = Math.abs(from.position.x - to.position.x);
-  const dx = Math.min(rawX, WORLD_MAP_COLUMNS - rawX);
-  return Math.hypot(dx, from.position.y - to.position.y);
-};
-
-const getPassengerRouteLength = (originPortId: string, destinationPortId: string): number | undefined => {
-  const key = `${originPortId}:${destinationPortId}`;
-  if (!passengerRouteLengths.has(key)) {
-    passengerMap = passengerMap || createMap([0, 0]);
-    const route = findSeaRoute(
-      getPortData(originPortId).position,
-      getPortData(destinationPortId).position,
-      passengerMap.tilemapRows,
-      passengerMap.seaCollisionAt,
-    );
-    passengerRouteLengths.set(key, route && route.length > 1 ? getSeaRouteLength(route) : null);
-  }
-  return passengerRouteLengths.get(key) ?? undefined;
-};
 
 const getPassengerEventFactor = (portId: string): number =>
   getActiveWorldEvents(portId).reduce((factor, event) => {
@@ -76,14 +47,14 @@ const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => 
     .map((port, index) => ({ port, id: String(index + 1) }))
     .filter(({ id }) => id !== company.homePortId && !getPortData(id).isSupplyPort)
     .sort((left, right) =>
-      getApproximateDistance(company.homePortId, left.id) -
-      getApproximateDistance(company.homePortId, right.id),
+      getApproximatePassengerPortDistance(company.homePortId, left.id) -
+      getApproximatePassengerPortDistance(company.homePortId, right.id),
     )
     .slice(0, 14);
 
   const eventMultiplierAtOrigin = getPassengerEventFactor(company.homePortId);
   const opportunities = nearbyDestinations.flatMap(({ port, id }) => {
-    const routeLength = getPassengerRouteLength(company.homePortId, id);
+    const routeLength = getPassengerRouteDistance(company.homePortId, id);
     if (!routeLength || !Number.isFinite(routeLength)) return [];
     const eventMultiplier = Math.sqrt(
       eventMultiplierAtOrigin * getPassengerEventFactor(id),
