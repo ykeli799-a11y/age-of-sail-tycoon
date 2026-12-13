@@ -1,4 +1,5 @@
 import { SAVED_STATE_KEY, START_TIME_PASSED } from '../constants';
+import type { TradeGoodId } from '../data/tradeGoods';
 import { Provisions, fleets, Fleets } from '../game/world/fleets';
 import type { Port } from '../game/port/port';
 import type { World } from '../game/world/world';
@@ -103,7 +104,7 @@ export interface AICompanyVoyage {
   passengerCount: number;
   passengerFare: number;
   passengerCost: number;
-  cargo: Array<{ goodId: string; quantity: number }>;
+  cargo: Array<{ goodId: TradeGoodId; quantity: number }>;
   cargoPurchaseCost: number;
 }
 
@@ -376,7 +377,7 @@ const loadSavedState = (): SavedState => {
                     cargo: Array.isArray(voyage.cargo) ? voyage.cargo.filter((item) =>
                       item && typeof item.goodId === 'string' &&
                       Number.isFinite(item.quantity) && item.quantity > 0,
-                    ) : [],
+                    ).map((item) => ({ ...item, goodId: item.goodId as TradeGoodId })) : [],
                     cargoPurchaseCost: Number.isFinite(voyage.cargoPurchaseCost) ? voyage.cargoPurchaseCost : 0,
                   }))
                 : [],
