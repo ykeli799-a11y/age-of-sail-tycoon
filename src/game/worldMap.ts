@@ -1,4 +1,5 @@
 import { worldPorts, type WorldPort } from '../data/ports';
+import { createInitialPlayerFleet, type FleetVessel } from './fleet';
 import { loadOriginalWorldTilemap } from '../data/source/worldData';
 
 const MAP_WIDTH = 2160;
@@ -85,6 +86,21 @@ export function mountWorldMap(
   let lastFrame = 0;
   let gameMinutes = 0;
   let selectedPortId = 'port-1';
+  let simulationSeconds = 0;
+  let lastOverlayDraw = 0;
+  const playerFleet = createInitialPlayerFleet();
+  const fleetPaths: Array<{ vessel: FleetVessel; from: WorldPort; to: WorldPort; control: { x: number; y: number }; phase: number }> = playerFleet.flatMap((vessel, index) => {
+    const from = worldPorts.find((port) => port.id === vessel.fromPortId);
+    const to = worldPorts.find((port) => port.id === vessel.toPortId);
+    if (!from || !to) return [];
+    const controlOffsets = [
+      { x: 0, y: -72 },
+      { x: 0, y: 68 },
+      { x: 42, y: 0 },
+    ];
+    const offset = controlOffsets[index % controlOffsets.length];
+    return [{ vessel, from, to, control: { x: (from.mapX + to.mapX) / 2 + offset.x, y: (from.mapY + to.mapY) / 2 + offset.y }, phase: index * 0.37 }];
+  });
 
   const dateLabel = (): string => {
     const totalDays = Math.floor(gameMinutes / (24 * 60));
@@ -104,6 +120,77 @@ export function mountWorldMap(
     canvas.height = Math.max(1, Math.round(height * ratio));
     context.setTransform(ratio * width / MAP_WIDTH, 0, 0, ratio * height / MAP_HEIGHT, 0, 0);
     draw();
+  };
+
+  const drawFleet = (): void => {
+    for (const [index, path] of fleetPaths.entries()) {
+      const { from, to, control, phase } = path;
+      context.save();
+      context.beginPath();
+      context.moveTo(from.mapX, from.mapY);
+      context.quadraticCurveTo(control.x, control.y, to.mapX, to.mapY);
+      context.setLineDash([10, 9]);
+      context.strokeStyle = index === 0 ? 'rgba(255, 244, 205, .48)' : 'rgba(255, 224, 165, .32)';
+      context.lineWidth = 2.5;
+      context.stroke();
+      context.setLineDash([]);
+      const cycle = (simulationSeconds * (0.026 + index * 0.004) + phase) % 2;
+      const progress = cycle <= 1 ? cycle : 2 - cycle;
+      const inverse = 1 - progress;
+      const x = inverse * inverse * from.mapX + 2 * inverse * progress * control.x + progress * progress * to.mapX;
+      const y = inverse * inverse * from.mapY + 2 * inverse * progress * control.y + progress * progress * to.mapY;
+      const dx = 2 * inverse * (control.x - from.mapX) + 2 * progress * (to.mapX - control.x);
+      const dy = 2 * inverse * (control.y - from.mapY) + 2 * progress * (to.mapY - control.y);
+      const direction = Math.atan2(dy, dx) + (cycle > 1 ? Math.PI : 0);
+      context.translate(x, y);
+      context.rotate(direction);
+      context.fillStyle = 'rgba(22, 35, 38, .35)';
+      context.beginPath();
+      context.ellipse(-2, 5, 17, 5, 0, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = '#fff0c8';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(-20, 0);
+      context.lineTo(-10, 0);
+      context.stroke();
+      context.fillStyle = index === 0 ? '#7c3527' : index === 1 ? '#294d66' : '#8b6b2d';
+      context.beginPath();
+      context.moveTo(-13, -3);
+      context.lineTo(13, -3);
+      context.lineTo(8, 5);
+      context.lineTo(-9, 5);
+      context.closePath();
+      context.fill();
+      context.strokeStyle = '#392719';
+      context.lineWidth = 1.5;
+      context.stroke();
+      context.strokeStyle = '#49331f';
+      context.lineWidth = 1.6;
+      context.beginPath();
+      context.moveTo(0, -4);
+      context.lineTo(0, -27);
+      context.stroke();
+      context.fillStyle = '#fff0cf';
+      context.beginPath();
+      context.moveTo(-1, -25);
+      context.lineTo(-1, -6);
+      context.lineTo(12, -7);
+      context.closePath();
+      context.fill();
+      context.fillStyle = '#d5b56f';
+      context.beginPath();
+      context.moveTo(-2, -23);
+      context.lineTo(-2, -8);
+      context.lineTo(-12, -8);
+      context.closePath();
+      context.fill();
+      context.rotate(-direction);
+      context.fillStyle = '#fff4d8';
+      context.font = 'bold 17px serif';
+      context.fillText(`直營${index + 1}`, 12, -17);
+      context.restore();
+    }
   };
 
   const draw = (): void => {
@@ -126,6 +213,7 @@ export function mountWorldMap(
       context.beginPath(); context.moveTo(0, y); context.lineTo(MAP_WIDTH, y); context.stroke();
     }
     context.restore();
+    drawFleet();
     for (const port of worldPorts) {
       const selected = port.id === selectedPortId;
       context.beginPath();
@@ -150,7 +238,12 @@ export function mountWorldMap(
     if (!paused && lastFrame > 0) {
       const elapsed = Math.min(100, time - lastFrame);
       gameMinutes += elapsed / 1000 * 10;
+      simulationSeconds += elapsed / 1000;
       publishClock();
+    }
+    if (time - lastOverlayDraw >= 33) {
+      draw();
+      lastOverlayDraw = time;
     }
     lastFrame = time;
     frameId = window.requestAnimationFrame(tick);
