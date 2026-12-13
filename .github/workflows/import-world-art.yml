@@ -1,0 +1,50 @@
+name: Import original world map art
+
+on:
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  import-world-art:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out new game
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check out original source with Git LFS assets
+        uses: actions/checkout@v4
+        with:
+          repository: ykeli799-a11y/uncharted-waters-2
+          ref: main
+          path: original-source
+          lfs: true
+
+      - name: Copy original world map sprites
+        run: |
+          mkdir -p src/assets/source
+          cp original-source/src/game/images/worldTileset.png src/assets/source/worldTileset.png
+          cp original-source/src/game/images/worldShips.png src/assets/source/worldShips.png
+          test -s src/assets/source/worldTileset.png
+          test -s src/assets/source/worldShips.png
+          file src/assets/source/worldTileset.png src/assets/source/worldShips.png
+
+      - name: Commit imported assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/assets/source/worldTileset.png src/assets/source/worldShips.png
+          if git diff --cached --quiet; then
+            echo "Original world map art is already present."
+            exit 0
+          fi
+          git commit -m "Import original world map and ship sprites"
+          git push origin HEAD:main
