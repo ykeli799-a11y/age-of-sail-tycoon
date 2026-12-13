@@ -75,3 +75,33 @@ export const getPassengerFareQuote = ({
     ),
   };
 };
+
+export interface PassengerDemandQuote {
+  baseDemand: number;
+  demand: number;
+  demandMultiplier: number;
+}
+
+/** Demand is shared by every operator; events affect the ports at both ends. */
+export const getPassengerDemand = (
+  originEconomy: number,
+  destinationEconomy: number,
+  eventMultiplier = 1,
+): PassengerDemandQuote => {
+  if (
+    !Number.isFinite(originEconomy) ||
+    !Number.isFinite(destinationEconomy) ||
+    originEconomy < 0 ||
+    destinationEconomy < 0
+  ) {
+    throw new Error('Passenger demand requires valid port economy values');
+  }
+  const baseDemand = Math.max(4, Math.round((originEconomy + destinationEconomy) / 45));
+  const safeEventMultiplier = clampMultiplier(eventMultiplier, 0.25, 2);
+  const demand = Math.max(0, Math.min(100, Math.round(baseDemand * safeEventMultiplier)));
+  return {
+    baseDemand,
+    demand,
+    demandMultiplier: clampMultiplier(demand / baseDemand, 0.5, 2.5),
+  };
+};
