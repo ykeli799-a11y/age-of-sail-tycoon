@@ -19,6 +19,20 @@ describe('sea route planning', () => {
     expect(route!.some((point) => point.y === 2)).toBe(true);
   });
 
+  test('allows a diagonal sea passage when only one orthogonal side is land', () => {
+    const land = new Set(['1,0']);
+    const collisionAt = ({ x, y }: { x: number; y: number }) => land.has(`${x},${y}`);
+    const route = findSeaRoute(
+      { x: 0, y: 0 },
+      { x: 2, y: 2 },
+      24,
+      collisionAt,
+    );
+
+    expect(route).toBeDefined();
+    expect(route!.every((point) => !collisionAt(point))).toBe(true);
+  });
+
   test('moves along the route by distance, including turns', () => {
     const route = [
       { x: 0, y: 0 },
