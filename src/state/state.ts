@@ -46,6 +46,10 @@ export interface TradeVoyage {
   position?: Position;
   distanceTravelled?: number;
   routeLength?: number;
+  passengerCount?: number;
+  passengerFare?: number;
+  passengerRevenue?: number;
+  passengersDelivered?: boolean;
 }
 
 export interface TradeReport {
@@ -56,6 +60,8 @@ export interface TradeReport {
   revenue: number;
   profit: number;
   completedAt: number;
+  passengerCount?: number;
+  passengerRevenue?: number;
 }
 
 export interface TradeConvoy {
@@ -141,6 +147,8 @@ export interface QuarterlyTradeReport {
   profit: number;
   scheduledShipCount: number;
   shipsAtSea: number;
+  passengerCount: number;
+  passengerRevenue: number;
 }
 
 export interface State {
