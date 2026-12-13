@@ -1,0 +1,63 @@
+name: Visual preview
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build game
+        run: npm run build
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/game-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail http://127.0.0.1:4173/age-of-sail-tycoon/; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/game-preview.log
+          exit 1
+      - name: Capture desktop and mobile screens
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          for (const [name, viewport] of [
+            ['desktop', { width: 1440, height: 900 }],
+            ['mobile', { width: 390, height: 844 }],
+          ]) {
+            const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+            await page.goto('http://127.0.0.1:4173/age-of-sail-tycoon/', { waitUntil: 'networkidle' });
+            await page.waitForTimeout(1800);
+            await page.screenshot({ path: `artifacts/${name}.png`, fullPage: true });
+            await page.close();
+          }
+          await browser.close();
+          NODE
+      - name: Upload visual preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-screen-preview
+          path: artifacts/*.png
+          if-no-files-found: error
+          retention-days: 7
