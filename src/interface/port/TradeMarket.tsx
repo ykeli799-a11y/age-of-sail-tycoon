@@ -6,6 +6,7 @@ import {
   buyTradeGood,
   dispatchTradeShip,
   dispatchTradeReturn,
+  getPassengerServiceQuote,
   dispatchTradeConvoy,
   dispatchTradeConvoyReturn,
   getLastTradeDispatchError,
@@ -69,6 +70,7 @@ export default function TradeMarket() {
   const [destinationRegion, setDestinationRegion] = useState<TradeRegion>('地中海');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
   const [dispatchError, setDispatchError] = useState('');
+  const [passengerCount, setPassengerCount] = useState(0);
   const fleet = getPlayerFleet();
   const selectedShip = fleet[shipNumber];
   const activeVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
@@ -89,6 +91,10 @@ export default function TradeMarket() {
   const destinationPort = getPortData(
     atDestination ? TRADE_HOME_PORT_ID : effectiveDestinationPortId,
   );
+  const passengerQuote = selectedShip && !atDestination
+    ? getPassengerServiceQuote(shipNumber, destinationPortId)
+    : null;
+  const passengerManifest = activeVoyage?.passengerCount ?? 0;
 
   const refresh = () => setRefresh((value) => value + 1);
 
@@ -130,9 +136,10 @@ export default function TradeMarket() {
         : dispatchTradeConvoy(activeConvoy.id)
       : atDestination
         ? dispatchTradeReturn(shipNumber)
-        : dispatchTradeShip(shipNumber, destinationPortId);
+        : dispatchTradeShip(shipNumber, destinationPortId, passengerCount);
     if (dispatched) {
       setTab('dispatch');
+      setPassengerCount(0);
       refresh();
     } else {
       setDispatchError(atDestination
@@ -405,11 +412,43 @@ export default function TradeMarket() {
                       )}
                     </div>
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
+                    {!atDestination && !activeConvoy && (
+                      <section className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
+                        <strong>旅客運輸</strong>
+                        <div className="mt-1 text-sm">
+                          本航線依實際海上航程計價；節慶、疫病、戰爭等事件會改變兩端港口的旅客需求。
+                          每位旅客占用 4 單位船艙空間，與貨物共用載運容量。
+                        </div>
+                        {passengerQuote ? (
+                          <div className="mt-2 flex flex-wrap items-center gap-3">
+                            <span>市場需求：{passengerQuote.demand} 人</span>
+                            <span>可用客位：{passengerQuote.availableSeats} 人</span>
+                            <span>票價：{passengerQuote.farePerPassenger.toLocaleString()} 金幣／人</span>
+                            <label className="flex items-center gap-2">
+                              招攬旅客：
+                              <input
+                                className="w-24 border border-black p-2"
+                                type="number"
+                                min={0}
+                                max={passengerQuote.availableSeats}
+                                step={1}
+                                value={passengerCount}
+                                onChange={(event) => setPassengerCount(Math.max(0, Math.min(passengerQuote.availableSeats, Math.floor(Number(event.target.value) || 0))))}
+                              />
+                            </label>
+                            <strong>預估客運收入：{(passengerCount * passengerQuote.farePerPassenger).toLocaleString()} 金幣</strong>
+                            {!passengerQuote.canSail && <span className="text-red-700">此船型無法航行這段距離。</span>}
+                          </div>
+                        ) : (
+                          <div className="mt-2 text-red-700">目前無法取得此航線的客運報價。</div>
+                        )}
+                      </section>
+                    )}
                     <button
                       className={buttonClass}
                       disabled={selectedShip.operationMode === 'scheduled' || (activeConvoy
                         ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady))
-                        : (atDestination ? !selectedShip.cargo.some((item) => item.type in tradeGoods) : !atBase || !!activeVoyage || !destinationPortId || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort))}
+                        : (atDestination ? (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerCount <= 0) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
                       onClick={dispatch}
                     >
                       {atDestination ? '裝貨完成，派船返航' : '派遣前往目的港'}
