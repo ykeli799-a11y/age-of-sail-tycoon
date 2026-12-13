@@ -48,8 +48,7 @@ const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => 
     .sort((left, right) =>
       getApproximatePassengerPortDistance(company.homePortId, left.id) -
       getApproximatePassengerPortDistance(company.homePortId, right.id),
-    )
-;
+    );
 
   const eventMultiplierAtOrigin = getPassengerEventFactor(company.homePortId);
   const opportunities = nearbyDestinations.flatMap(({ port, id }) => {
