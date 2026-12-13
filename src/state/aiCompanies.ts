@@ -31,6 +31,9 @@ export const runAICompanyQuarter = (quarter: number): void => {
             const destination = getPortData(destinationId);
             if (destination.isSupplyPort) return null;
             const sell = getMarketQuote(destinationId, goodId, true);
+            // A rival can only unload into a city that actually stocks this good.
+            // This prevents phantom profits at ports where the cargo has no market.
+            if (!sell.specialty && !sell.imported) return null;
             return {
               goodId,
               destinationId,
