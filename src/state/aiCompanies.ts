@@ -1,8 +1,109 @@
+
 import { regularPorts } from '../data/portData';
 import { tradeGoods, type TradeGoodId } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
-import state, { type AICompanyQuarterlyReport } from './state';
+import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
+import { getApproximatePassengerPortDistance, getPassengerRouteDistance } from './passengerRoutes';
+import { getActiveWorldEvents } from './worldEvents';
+import state, { type AICompany, type AICompanyQuarterlyReport } from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
+
+const AI_PASSENGER_CAPACITY_PER_QUARTER = 90;
+const AI_PASSENGERS_PER_ROUTE = 30;
+const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
+
+const getPassengerEventFactor = (portId: string): number =>
+  getActiveWorldEvents(portId).reduce((factor, event) => {
+    const multiplier: Record<string, number> = {
+      festival: 1.45,
+      fashion: 1.12,
+      disease: 0.55,
+      war: 0.62,
+      storm: 0.78,
+      seaMonster: 0.84,
+    };
+    return factor * (multiplier[event.type] ?? 1);
+  }, 1);
+
+interface AIPassengerResult {
+  passengerCount: number;
+  passengerRevenue: number;
+  passengerCost: number;
+  passengerVoyages: number;
+}
+
+/**
+ * Rival passenger services settle quarterly, matching the existing AI freight
+ * simulation. Each operator prices from its own headquarters and uses actual
+ * navigable sea-route distance from the original world map.
+ */
+const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => {
+  const origin = getPortData(company.homePortId);
+  if (origin.isSupplyPort) {
+    return { passengerCount: 0, passengerRevenue: 0, passengerCost: 0, passengerVoyages: 0 };
+  }
+
+  const nearbyDestinations = regularPorts
+    .map((port, index) => ({ port, id: String(index + 1) }))
+    .filter(({ id }) => id !== company.homePortId && !getPortData(id).isSupplyPort)
+    .sort((left, right) =>
+      getApproximatePassengerPortDistance(company.homePortId, left.id) -
+      getApproximatePassengerPortDistance(company.homePortId, right.id),
+    )
+    .slice(0, 8);
+
+  const eventMultiplierAtOrigin = getPassengerEventFactor(company.homePortId);
+  const opportunities = nearbyDestinations.flatMap(({ port, id }) => {
+    const routeLength = getPassengerRouteDistance(company.homePortId, id);
+    if (!routeLength || !Number.isFinite(routeLength)) return [];
+    const eventMultiplier = Math.sqrt(
+      eventMultiplierAtOrigin * getPassengerEventFactor(id),
+    );
+    const demand = getPassengerDemand(
+      origin.economy + origin.industry * 0.25,
+      port.economy + port.industry * 0.25,
+      eventMultiplier,
+    );
+    const fare = getPassengerFareQuote({
+      companyHomePortId: company.homePortId,
+      destinationPortId: id,
+      seaRouteDistance: routeLength,
+      demandMultiplier: demand.demandMultiplier,
+    });
+    const passengerCount = Math.min(demand.demand, AI_PASSENGERS_PER_ROUTE);
+    const revenue = passengerCount * fare.farePerPassenger;
+    const cost = Math.round(
+      routeLength * passengerCount * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    );
+    return passengerCount > 0
+      ? [{ destinationPortId: id, passengerCount, fare: fare.farePerPassenger, revenue, cost, routeLength }]
+      : [];
+  }).sort((left, right) =>
+    (right.revenue - right.cost) - (left.revenue - left.cost),
+  );
+
+  let remainingCapacity = AI_PASSENGER_CAPACITY_PER_QUARTER;
+  let passengerCount = 0;
+  let passengerRevenue = 0;
+  let passengerCost = 0;
+  let passengerVoyages = 0;
+
+  opportunities.slice(0, 3).forEach((opportunity) => {
+    const count = Math.min(opportunity.passengerCount, remainingCapacity);
+    if (count <= 0) return;
+    const revenue = count * opportunity.fare;
+    const cost = Math.round(
+      opportunity.routeLength * count * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    );
+    remainingCapacity -= count;
+    passengerCount += count;
+    passengerRevenue += revenue;
+    passengerCost += cost;
+    passengerVoyages += 1;
+  });
+
+  return { passengerCount, passengerRevenue, passengerCost, passengerVoyages };
+};
 
 /**
  * Rival houses settle their books once per quarter.
@@ -71,6 +172,16 @@ export const runAICompanyQuarter = (quarter: number): void => {
       }
     }
 
+    const passengerResult = runAICompanyPassengerQuarter(company);
+    company.cash += passengerResult.passengerRevenue - passengerResult.passengerCost;
+    purchaseCost += passengerResult.passengerCost;
+    revenue += passengerResult.passengerRevenue;
+    completedVoyages += passengerResult.passengerVoyages;
+    company.passengersCarried += passengerResult.passengerCount;
+    company.passengerRevenue += passengerResult.passengerRevenue;
+    company.lastQuarterPassengerCount = passengerResult.passengerCount;
+    company.lastQuarterPassengerRevenue = passengerResult.passengerRevenue;
+
     // Quarterly administration and maintenance prevent unbounded passive growth.
     const overhead = Math.min(company.cash, Math.max(250, Math.round(startingCash * 0.002)));
     company.cash -= overhead;
@@ -90,6 +201,10 @@ export const runAICompanyQuarter = (quarter: number): void => {
       revenue,
       profit,
       closingCash: company.cash,
+      passengerCount: passengerResult.passengerCount,
+      passengerRevenue: passengerResult.passengerRevenue,
+      passengerCost: passengerResult.passengerCost,
+      passengerVoyages: passengerResult.passengerVoyages,
     });
   });
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import state from '../../state/state';
+import { getPortData } from '../../game/port/portUtils';
+import { t } from '../../i18n/zhHant';
 
 const formatMoney = (value: number) => Math.round(value).toLocaleString();
 
@@ -64,7 +66,7 @@ export default function CompanyOverview() {
             return (
               <div key={company.id} className="border-b border-[#d0bd98] pb-2 last:border-0">
                 <div className="flex justify-between gap-2 text-xs font-bold">
-                  <span>{company.name}</span>
+                  <span>{company.name}｜總部 {t(getPortData(company.homePortId).name)}</span>
                   <span>{formatMoney(company.cash)}</span>
                 </div>
                 <div className="flex justify-between text-[10px]">
@@ -73,9 +75,16 @@ export default function CompanyOverview() {
                     上季 {company.lastQuarterProfit >= 0 ? '+' : ''}{formatMoney(company.lastQuarterProfit)}
                   </span>
                 </div>
+                <div className="text-[10px] text-[#806d50]">
+                  累計載客 {company.passengersCarried} 人｜客運收入 {formatMoney(company.passengerRevenue)}
+                </div>
+                <div className="text-[10px] text-[#806d50]">
+                  上季客運 {company.lastQuarterPassengerCount} 人｜收入 {formatMoney(company.lastQuarterPassengerRevenue)}
+                </div>
                 {report && (
                   <div className="text-[10px] text-[#806d50]">
-                    第 {report.quarter} 季｜收入 {formatMoney(report.revenue)}｜成本 {formatMoney(report.purchaseCost)}
+                    第 {report.quarter} 季｜總收入 {formatMoney(report.revenue)}｜成本 {formatMoney(report.purchaseCost)}
+                    ｜客運 {report.passengerCount} 人／收入 {formatMoney(report.passengerRevenue)}／成本 {formatMoney(report.passengerCost)}
                   </div>
                 )}
               </div>
