@@ -687,9 +687,15 @@ export const createQuarterlyTradeReport = () => {
   const scheduledShips = getPlayerFleet().filter(
     (ship) => ship.operationMode === 'scheduled',
   );
-  const passengerCompleted = state.tradeReports.filter(
-    (report) => report.completedAt > previousGeneratedAt,
-  );
+  const passengerCompleted = [
+    ...state.tradeReports.filter(
+      (report) => (report.passengerDeliveredAt ?? report.completedAt) > previousGeneratedAt,
+    ),
+    ...state.tradeVoyages.filter(
+      (voyage) => voyage.passengersDelivered &&
+        (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt,
+    ),
+  ];
   const quarter = Math.floor(state.timePassed / (90 * 1440));
   const report: import('./state').QuarterlyTradeReport = {
     quarter,
@@ -1062,6 +1068,7 @@ export const advanceTradeVoyages = () => {
         : (voyage.passengerCount ?? 0) * (voyage.passengerFare ?? 0);
       voyage.passengerRevenue = (voyage.passengerRevenue ?? 0) + passengerRevenue;
       voyage.passengersDelivered = true;
+      voyage.passengerDeliveredAt = state.timePassed;
       voyage.revenue += passengerRevenue;
       const outboundRevenue = voyage.revenue;
       state.gold += outboundRevenue;
@@ -1105,6 +1112,7 @@ export const advanceTradeVoyages = () => {
         completedAt: state.timePassed,
         passengerCount: voyage.passengerCount ?? 0,
         passengerRevenue: voyage.passengerRevenue ?? 0,
+        passengerDeliveredAt: voyage.passengerDeliveredAt,
       });
       // The ship has physically returned and sold its second cargo at home.
       state.portId = voyage.originPortId;
