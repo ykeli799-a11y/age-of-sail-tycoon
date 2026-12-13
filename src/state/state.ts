@@ -102,6 +102,10 @@ export interface AICompany {
   totalRevenue: number;
   totalProfit: number;
   lastQuarterProfit: number;
+  passengersCarried: number;
+  passengerRevenue: number;
+  lastQuarterPassengerCount: number;
+  lastQuarterPassengerRevenue: number;
 }
 
 export interface AICompanyQuarterlyReport {
@@ -113,6 +117,10 @@ export interface AICompanyQuarterlyReport {
   revenue: number;
   profit: number;
   closingCash: number;
+  passengerCount: number;
+  passengerRevenue: number;
+  passengerCost: number;
+  passengerVoyages: number;
 }
 
 export type WorldEventType = 'festival' | 'fashion' | 'disease' | 'war' | 'storm' | 'seaMonster';
@@ -314,12 +322,24 @@ const loadSavedState = (): SavedState => {
             company && typeof company.id === 'string' &&
             typeof company.name === 'string' &&
             typeof company.homePortId === 'string' &&
-            Number.isFinite(company.cash))
+            Number.isFinite(company.cash)).map((company) => ({
+              ...company,
+              passengersCarried: Number.isFinite(company.passengersCarried) ? company.passengersCarried : 0,
+              passengerRevenue: Number.isFinite(company.passengerRevenue) ? company.passengerRevenue : 0,
+              lastQuarterPassengerCount: Number.isFinite(company.lastQuarterPassengerCount) ? company.lastQuarterPassengerCount : 0,
+              lastQuarterPassengerRevenue: Number.isFinite(company.lastQuarterPassengerRevenue) ? company.lastQuarterPassengerRevenue : 0,
+            }))
         : defaultAICompanies(),
       aiCompanyQuarterlyReports: Array.isArray(candidate.aiCompanyQuarterlyReports)
         ? candidate.aiCompanyQuarterlyReports.filter((report) =>
             report && typeof report.companyId === 'string' &&
-            Number.isFinite(report.quarter) && Number.isFinite(report.profit))
+            Number.isFinite(report.quarter) && Number.isFinite(report.profit)).map((report) => ({
+              ...report,
+              passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
+              passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
+              passengerCost: Number.isFinite(report.passengerCost) ? report.passengerCost : 0,
+              passengerVoyages: Number.isFinite(report.passengerVoyages) ? report.passengerVoyages : 0,
+            }))
         : [],
       worldEvents: Array.isArray(candidate.worldEvents)
         ? candidate.worldEvents.filter((event) =>
@@ -339,10 +359,10 @@ const loadSavedState = (): SavedState => {
 };
 
 const defaultAICompanies = (): AICompany[] => [
-  { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
-  { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
-  { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
-  { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0 },
+  { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
+  { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
+  { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
+  { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
 ];
 
 const savedState = loadSavedState();
