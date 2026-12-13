@@ -2,6 +2,7 @@ import state from './state';
 import { getTradePrice, tradeGoods, TradeGoodId } from '../data/tradeGoods';
 import { regularPorts } from '../data/portData';
 import { getPortData } from '../game/port/portUtils';
+import { getWorldEventPriceMultiplier, getWorldEventStockMultiplier } from './worldEvents';
 
 export interface MarketQuote {
   price: number;
@@ -248,8 +249,10 @@ export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = fa
   const quoteKey = `${portId}:${goodId}`;
   if (!lockedPrices.has(quoteKey)) lockedPrices.set(quoteKey, calculatedPrice);
   const buyPrice = lockedPrices.get(quoteKey)!;
+  const eventMultiplier = getWorldEventPriceMultiplier(portId, category);
+  const eventAdjustedPrice = Math.max(1, Math.round(buyPrice * eventMultiplier));
   return {
-    price: selling ? Math.max(1, Math.round(buyPrice * 0.72)) : buyPrice,
+    price: selling ? Math.max(1, Math.round(eventAdjustedPrice * 0.72)) : eventAdjustedPrice,
     stock: entry.stock,
     capacity: entry.capacity,
     specialty: localGoods.has(goodId),
@@ -309,9 +312,10 @@ export const advanceTradeMarketDay = (): void => {
       const entry = entries[goodId];
       if (!entry || !entry.specialty) return;
       const imported = getPortImportedGoods(portId).has(goodId);
-      const restock = imported
+      const baseRestock = imported
         ? Math.max(2, 3 + Math.floor(city.industry / 300))
         : Math.max(4, 6 + Math.floor(city.industry / 120));
+      const restock = Math.floor(baseRestock * getWorldEventStockMultiplier(portId));
       const day = Math.floor(state.timePassed / 1440);
       const demand = hash(`${portId}:${goodId}:${day}`) % 5;
       entry.stock = Math.min(entry.capacity, Math.max(0, entry.stock + restock - demand));
