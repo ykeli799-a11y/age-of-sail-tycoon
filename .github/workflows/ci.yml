@@ -1,4 +1,4 @@
-name: Build
+name: Build and preview original game
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  typecheck-and-build:
+  typecheck-build-preview:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code and LFS assets
@@ -28,5 +28,44 @@ jobs:
         run: pnpm install --no-frozen-lockfile
       - name: Typecheck
         run: pnpm typecheck
-      - name: Build game
+      - name: Build game for repository preview path
+        env:
+          PUBLIC_PATH: /age-of-sail-tycoon/
         run: pnpm build
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Capture desktop and mobile game screens
+        env:
+          PUBLIC_PATH: /age-of-sail-tycoon/
+        run: |
+          pnpm preview --host 127.0.0.1 > /tmp/game-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/age-of-sail-tycoon/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import { chromium } from '@playwright/test';
+          const browser = await chromium.launch({ headless: true });
+          for (const item of [
+            { name: 'game-desktop.png', width: 1280, height: 800 },
+            { name: 'game-mobile.png', width: 390, height: 844 },
+          ]) {
+            const page = await browser.newPage({ viewport: { width: item.width, height: item.height }, deviceScaleFactor: 1 });
+            await page.goto('http://127.0.0.1:4173/age-of-sail-tycoon/', { waitUntil: 'networkidle', timeout: 30000 });
+            await page.waitForTimeout(6000);
+            await page.screenshot({ path: item.name, fullPage: false });
+            console.log(`Captured ${item.name}; title=${await page.title()}; canvases=${await page.locator('canvas').count()}`);
+            await page.close();
+          }
+          await browser.close();
+          NODE
+      - name: Upload actual game screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-game-screenshots
+          path: |
+            game-desktop.png
+            game-mobile.png
+          retention-days: 7
