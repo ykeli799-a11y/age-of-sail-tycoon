@@ -4,7 +4,7 @@ import { shipData } from '../data/shipData';
 import { tradeGoods, type TradeGoodId } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
 import { canShipSailRoute } from '../game/world/shipCapabilities';
-import { getAISeaTravelDays, AI_QUARTER_DAYS } from './aiVoyagePhysics';
+import { advanceAIVoyage, getAISeaTravelDays, AI_QUARTER_DAYS } from './aiVoyagePhysics';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
 import { getPassengerRouteDistance } from './passengerRoutes';
 import { getActiveWorldEvents } from './worldEvents';
@@ -192,65 +192,50 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
       ...voyage,
       cargo: [...voyage.cargo],
     };
+    const progress = advanceAIVoyage(current, AI_QUARTER_DAYS);
 
-    if (current.status === 'returning') {
-      if (current.remainingDays <= AI_QUARTER_DAYS) {
-        result.completedVoyages += 1;
-      } else {
-        current.remainingDays -= AI_QUARTER_DAYS;
-        remainingVoyages.push(current);
+    if (progress.arrived) {
+      result.voyagesArrived += 1;
+      let voyageRevenue = 0;
+
+      if (current.passengerCount > 0) {
+        const passengerRevenue = current.passengerCount * current.passengerFare;
+        company.cash += passengerRevenue;
+        voyageRevenue += passengerRevenue;
+        result.passengerCount += current.passengerCount;
+        result.passengerRevenue += passengerRevenue;
+        result.passengerVoyages += 1;
       }
-      return;
+
+      current.cargo.forEach(({ goodId, quantity }) => {
+        const saleQuote = getMarketQuote(current.destinationPortId, goodId, true);
+        const saleRevenue = saleQuote.price * quantity;
+        sellToMarket(current.destinationPortId, goodId, quantity);
+        company.cash += saleRevenue;
+        voyageRevenue += saleRevenue;
+        result.cargoUnits += quantity;
+      });
+
+      result.revenue += voyageRevenue;
+      company.passengerRouteProfit[current.destinationPortId] =
+        (company.passengerRouteProfit[current.destinationPortId] ?? 0) +
+        voyageRevenue - current.cargoPurchaseCost - current.passengerCost;
+
+      // Passengers and cargo are delivered. The vessel now sails home empty.
+      current.passengerCount = 0;
+      current.passengerFare = 0;
+      current.passengerCost = 0;
+      current.cargo = [];
+      current.cargoPurchaseCost = 0;
     }
 
-    if (current.remainingDays > AI_QUARTER_DAYS) {
-      current.remainingDays -= AI_QUARTER_DAYS;
-      remainingVoyages.push(current);
-      return;
-    }
-
-    // The ship reaches its destination during this quarter.
-    let remainingQuarterDays = AI_QUARTER_DAYS - current.remainingDays;
-    result.voyagesArrived += 1;
-    let voyageRevenue = 0;
-
-    if (current.passengerCount > 0) {
-      const passengerRevenue = current.passengerCount * current.passengerFare;
-      company.cash += passengerRevenue;
-      voyageRevenue += passengerRevenue;
-      result.passengerCount += current.passengerCount;
-      result.passengerRevenue += passengerRevenue;
-      result.passengerVoyages += 1;
-    }
-
-    current.cargo.forEach(({ goodId, quantity }) => {
-      const saleQuote = getMarketQuote(current.destinationPortId, goodId, true);
-      const saleRevenue = saleQuote.price * quantity;
-      sellToMarket(current.destinationPortId, goodId, quantity);
-      company.cash += saleRevenue;
-      voyageRevenue += saleRevenue;
-      result.cargoUnits += quantity;
-    });
-
-    result.revenue += voyageRevenue;
-    company.passengerRouteProfit[current.destinationPortId] =
-      (company.passengerRouteProfit[current.destinationPortId] ?? 0) +
-      voyageRevenue - current.cargoPurchaseCost - current.passengerCost;
-
-    // Passengers and cargo are delivered. The vessel now sails home empty.
-    current.status = 'returning';
-    current.passengerCount = 0;
-    current.passengerFare = 0;
-    current.passengerCost = 0;
-    current.cargo = [];
-    current.cargoPurchaseCost = 0;
-
-    if (remainingQuarterDays >= current.returnDays) {
+    if (progress.completed) {
       result.completedVoyages += 1;
       return;
     }
 
-    current.remainingDays = current.returnDays - remainingQuarterDays;
+    current.status = progress.status;
+    current.remainingDays = progress.remainingDays;
     remainingVoyages.push(current);
   });
 
