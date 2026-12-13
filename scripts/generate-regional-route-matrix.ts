@@ -24,17 +24,16 @@ const records = calculateRegionalRouteMatrix({
 const reachable = records.filter((record) => record.routeFound);
 const unreachable = records.filter((record) => !record.routeFound);
 const sampleNames = new Set([
-  'Lisbon|London',
   'London|Amsterdam',
+  'Marseille|Genoa',
   'Venice|Athens',
-  'Lisbon|Venice',
 ]);
 const samples = records.filter((record) => sampleNames.has(`${record.fromName}|${record.toName}`));
 
 const output = {
   generatedAt: new Date().toISOString(),
   source: 'original worldTilemap.wasm; land collision tile >= 50; original A* sea route finder',
-  region: 'Iberia, Northern Europe, Mediterranean, North Africa, Ottoman markets',
+  region: 'Northern Europe and the Mediterranean only',
   cityCount: ports.length,
   uniqueCityPairs: ports.length * (ports.length - 1) / 2,
   directedRecords: records.length,
