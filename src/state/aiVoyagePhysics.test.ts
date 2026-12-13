@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getAISeaTravelDays, getAIShipSpeedKnots } from './aiVoyagePhysics';
+import {
+  advanceAIVoyage,
+  getAISeaTravelDays,
+  getAIShipSpeedKnots,
+} from './aiVoyagePhysics';
 
 describe('AI voyage physics', () => {
   it('uses ship power, handling and durability to produce different speeds', () => {
@@ -22,5 +26,53 @@ describe('AI voyage physics', () => {
   it('rejects unknown ships and invalid distances', () => {
     expect(getAISeaTravelDays(100, 'unknown')).toBe(Number.POSITIVE_INFINITY);
     expect(getAISeaTravelDays(0, '10')).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('keeps an outbound voyage in progress when it exceeds one quarter', () => {
+    expect(advanceAIVoyage(
+      { status: 'outbound', remainingDays: 120, returnDays: 120 },
+      90,
+    )).toEqual({
+      status: 'outbound',
+      remainingDays: 30,
+      arrived: false,
+      completed: false,
+    });
+  });
+
+  it('records arrival and preserves the remaining return journey', () => {
+    expect(advanceAIVoyage(
+      { status: 'outbound', remainingDays: 60, returnDays: 50 },
+      90,
+    )).toEqual({
+      status: 'returning',
+      remainingDays: 20,
+      arrived: true,
+      completed: false,
+    });
+  });
+
+  it('completes both legs when the remaining quarter covers the return trip', () => {
+    expect(advanceAIVoyage(
+      { status: 'outbound', remainingDays: 40, returnDays: 30 },
+      90,
+    )).toEqual({
+      status: 'completed',
+      remainingDays: 0,
+      arrived: true,
+      completed: true,
+    });
+  });
+
+  it('completes an existing return leg when enough quarter days remain', () => {
+    expect(advanceAIVoyage(
+      { status: 'returning', remainingDays: 45, returnDays: 45 },
+      90,
+    )).toEqual({
+      status: 'completed',
+      remainingDays: 0,
+      arrived: false,
+      completed: true,
+    });
   });
 });
