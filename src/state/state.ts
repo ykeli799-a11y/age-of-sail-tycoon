@@ -106,6 +106,8 @@ export interface AICompany {
   passengerRevenue: number;
   lastQuarterPassengerCount: number;
   lastQuarterPassengerRevenue: number;
+  activePassengerRoutes: string[];
+  passengerRouteProfit: Record<string, number>;
 }
 
 export interface AICompanyQuarterlyReport {
@@ -121,6 +123,10 @@ export interface AICompanyQuarterlyReport {
   passengerRevenue: number;
   passengerCost: number;
   passengerVoyages: number;
+  activePassengerRoutes: number;
+  passengerCapacity: number;
+  routesAdded: number;
+  routesSuspended: number;
 }
 
 export type WorldEventType = 'festival' | 'fashion' | 'disease' | 'war' | 'storm' | 'seaMonster';
@@ -328,6 +334,8 @@ const loadSavedState = (): SavedState => {
               passengerRevenue: Number.isFinite(company.passengerRevenue) ? company.passengerRevenue : 0,
               lastQuarterPassengerCount: Number.isFinite(company.lastQuarterPassengerCount) ? company.lastQuarterPassengerCount : 0,
               lastQuarterPassengerRevenue: Number.isFinite(company.lastQuarterPassengerRevenue) ? company.lastQuarterPassengerRevenue : 0,
+              activePassengerRoutes: Array.isArray(company.activePassengerRoutes) ? company.activePassengerRoutes : [],
+              passengerRouteProfit: company.passengerRouteProfit && typeof company.passengerRouteProfit === 'object' ? company.passengerRouteProfit : {},
             }))
         : defaultAICompanies(),
       aiCompanyQuarterlyReports: Array.isArray(candidate.aiCompanyQuarterlyReports)
@@ -339,6 +347,10 @@ const loadSavedState = (): SavedState => {
               passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
               passengerCost: Number.isFinite(report.passengerCost) ? report.passengerCost : 0,
               passengerVoyages: Number.isFinite(report.passengerVoyages) ? report.passengerVoyages : 0,
+              activePassengerRoutes: Number.isFinite(report.activePassengerRoutes) ? report.activePassengerRoutes : 0,
+              passengerCapacity: Number.isFinite(report.passengerCapacity) ? report.passengerCapacity : 0,
+              routesAdded: Number.isFinite(report.routesAdded) ? report.routesAdded : 0,
+              routesSuspended: Number.isFinite(report.routesSuspended) ? report.routesSuspended : 0,
             }))
         : [],
       worldEvents: Array.isArray(candidate.worldEvents)
@@ -359,7 +371,7 @@ const loadSavedState = (): SavedState => {
 };
 
 const defaultAICompanies = (): AICompany[] => [
-  { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
+  { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activePassengerRoutes: [], passengerRouteProfit: {} },
   { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
   { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
   { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0 },
