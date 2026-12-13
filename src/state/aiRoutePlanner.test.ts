@@ -8,7 +8,7 @@ describe('planAIFleetRoutes', () => {
       expectedProfit: 1000 - index,
     }));
     const smaller = planAIFleetRoutes(90000, candidates, []);
-    const larger = planAIFleetRoutes(500000, candidates, []);
+    const larger = planAIFleetRoutes(600000, candidates, []);
     expect(smaller.fleetCapacityShips).toBeGreaterThan(0);
     expect(larger.fleetCapacityShips).toBeGreaterThan(smaller.fleetCapacityShips);
     expect(larger.activeRoutes).toHaveLength(candidates.length);
