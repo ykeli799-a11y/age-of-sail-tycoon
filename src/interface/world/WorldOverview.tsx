@@ -166,26 +166,6 @@ export default function WorldOverview() {
           24,
         );
 
-        markerContext.font = 'bold 18px sans-serif';
-        const label =
-          voyage.status === 'returning'
-            ? `${ship.name} 返航`
-            : voyage.status === 'atDestination'
-              ? `${ship.name} 等待裝貨`
-              : `${ship.name} 前往 ${t(destination.name)}`;
-        const labelX = Math.min(
-          Math.max(position.x + 16, 4),
-          WORLD_MAP_COLUMNS - 220,
-        );
-        const labelY = Math.max(position.y - 18, 22);
-        const labelWidth = markerContext.measureText(label).width + 14;
-        markerContext.fillStyle = 'rgba(35, 27, 17, 0.9)';
-        markerContext.fillRect(labelX, labelY - 19, labelWidth, 25);
-        markerContext.strokeStyle = index === 0 ? '#ffe08a' : '#7ddcff';
-        markerContext.lineWidth = 2;
-        markerContext.strokeRect(labelX, labelY - 19, labelWidth, 25);
-        markerContext.fillStyle = '#fff2c2';
-        markerContext.fillText(label, labelX + 7, labelY);
       });
 
       state.tradeConvoyVoyages.forEach((voyage) => {
@@ -214,19 +194,6 @@ export default function WorldOverview() {
         markerContext.textAlign = 'center';
         markerContext.fillText(String(convoy.shipNumbers.length), position.x + 12, position.y - 8);
         markerContext.textAlign = 'start';
-        markerContext.font = 'bold 18px sans-serif';
-        const status = voyage.status === 'returning' ? '編隊返航' : voyage.status === 'atDestination' ? '編隊待裝貨' : '編隊前往';
-        const label = `${convoy.name}（${convoy.shipNumbers.length}艘）${status} ${t(destination.name)}`;
-        const labelX = Math.min(Math.max(position.x + 18, 4), WORLD_MAP_COLUMNS - 250);
-        const labelY = Math.max(position.y - 20, 22);
-        const labelWidth = markerContext.measureText(label).width + 14;
-        markerContext.fillStyle = 'rgba(35, 27, 17, 0.9)';
-        markerContext.fillRect(labelX, labelY - 19, labelWidth, 25);
-        markerContext.strokeStyle = '#ffe08a';
-        markerContext.lineWidth = 2;
-        markerContext.strokeRect(labelX, labelY - 19, labelWidth, 25);
-        markerContext.fillStyle = '#fff2c2';
-        markerContext.fillText(label, labelX + 7, labelY);
       });
     };
 
@@ -348,27 +315,6 @@ export default function WorldOverview() {
           <div className="mt-1 text-xs text-[#76552d]">
             {Object.values(tradeGoods).filter((good) => getMarketQuote(activePortId, good.id).accepts).length} 種商品可交易；◆ 為投資引進商品。
           </div>
-        </div>
-      )}
-      {state.tradeVoyages.length > 0 && (
-        <div className="mt-2 max-h-24 shrink-0 overflow-y-auto border-t border-[#9a8056] pt-2 text-xs">
-          {state.tradeVoyages.map((voyage) => {
-            const ship = state.fleets['1'].ships[voyage.shipNumber];
-            if (!ship) return null;
-            const destination = getPortData(voyage.destinationPortId);
-            const status =
-              voyage.status === 'returning'
-                ? '返航中'
-                : voyage.status === 'atDestination'
-                  ? '目的港等待裝貨'
-                  : '去程航行中';
-            return (
-              <div key={voyage.shipNumber}>
-                {ship.name}｜{status}｜目的港：{t(destination.name)}｜進度：
-                {Math.floor((voyage.elapsedDays || 0) * 100)}%
-              </div>
-            );
-          })}
         </div>
       )}
     </div>
