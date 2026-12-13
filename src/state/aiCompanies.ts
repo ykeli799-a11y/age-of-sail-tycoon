@@ -216,9 +216,15 @@ const getReturnLoad = (
     seaRouteDistance: routeLength,
     demandMultiplier: demand.demandMultiplier,
   });
+  const passengerOperatingCost = routeLength *
+    AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE;
+  const affordablePassengers = passengerOperatingCost > 0
+    ? Math.floor(Math.max(0, company.cash) / passengerOperatingCost)
+    : 0;
   const returnPassengerCount = Math.min(
     demand.demand,
     Math.floor(capacity / AI_PASSENGER_CARGO_UNITS),
+    affordablePassengers,
   );
   const returnPassengerCost = Math.round(
     routeLength * returnPassengerCount *
