@@ -1,7 +1,7 @@
 import { shipData } from '../data/source/shipData';
 import { t } from '../data/source/zhHant';
 
-export type VesselStatus = '待命' | '航行中' | '已抵達' | '航線失敗';
+export type VesselStatus = '待命' | '航行中' | '已暫停' | '已抵達' | '航線失敗';
 
 export interface FleetVessel {
   id: string;
