@@ -1,5 +1,6 @@
 import { worldPorts, type WorldPort } from '../data/ports';
 import { loadOriginalWorldTilemap } from '../data/source/worldData';
+import { findSeaRoute, getPositionAlongSeaRoute, getSeaRouteHeading, getSeaRouteLength } from './seaRoute';
 
 const MAP_WIDTH = 2160;
 const MAP_HEIGHT = 1080;
@@ -114,6 +115,8 @@ export function mountWorldMap(
   let ratio = 1;
   let baseMap: HTMLCanvasElement | undefined;
   let shipSprites: HTMLImageElement | undefined;
+  let seaRoute: Point[] = [];
+  let seaRouteLength = 0;
   let voyageProgress = 0;
   let running = false;
   let animationFrame = 0;
@@ -169,23 +172,31 @@ export function mountWorldMap(
 
     const from = portPoint(origin);
     const to = portPoint(destination);
+    const route = seaRoute.length > 1 ? seaRoute : [from, to];
     context.save();
     context.setLineDash([12, 9]);
     context.strokeStyle = 'rgba(116, 63, 34, 0.9)';
     context.lineWidth = 5;
     context.beginPath();
-    context.moveTo(from.x, from.y);
-    context.lineTo(to.x, to.y);
+    context.moveTo(route[0].x, route[0].y);
+    for (let index = 1; index < route.length; index += 1) {
+      context.lineTo(route[index].x, route[index].y);
+    }
     context.stroke();
     context.restore();
 
-    const shipX = from.x + (to.x - from.x) * voyageProgress;
-    const shipY = from.y + (to.y - from.y) * voyageProgress;
-    const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    if (shipSprites && shipSprites.width >= 64 * 9) {
-      context.drawImage(shipSprites, 8 * 64, 0, 64, 64, shipX - 20, shipY - 20, 40, 40);
+    const shipPosition = seaRoute.length > 1
+      ? getPositionAlongSeaRoute(seaRoute, voyageProgress)
+      : from;
+    const heading = seaRoute.length > 1
+      ? getSeaRouteHeading(seaRoute, voyageProgress * seaRouteLength)
+      : 2;
+    const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
+    const frame = 8 + frameOffsets[heading];
+    if (shipSprites && shipSprites.width >= (frame + 1) * 64) {
+      context.drawImage(shipSprites, frame * 64, 0, 64, 64, shipPosition.x - 20, shipPosition.y - 20, 40, 40);
     } else {
-      drawShipFallback(context, { x: shipX, y: shipY }, angle);
+      drawShipFallback(context, shipPosition, Math.atan2(to.y - from.y, to.x - from.x));
     }
 
     context.fillStyle = '#3b2417';
@@ -237,6 +248,14 @@ export function mountWorldMap(
   ]).then(([tilemap, tileset, ships]) => {
     baseMap = drawOriginalMap(tilemap, tileset);
     shipSprites = ships;
+    const from = portPoint(origin);
+    const to = portPoint(destination);
+    seaRoute = findSeaRoute(from, to, MAP_HEIGHT, (position) => {
+      if (position.y < 0 || position.y >= MAP_HEIGHT) return true;
+      const x = ((position.x % MAP_WIDTH) + MAP_WIDTH) % MAP_WIDTH;
+      return tilemap[position.y * MAP_WIDTH + x] >= 50;
+    }) ?? [];
+    seaRouteLength = seaRoute.length > 1 ? getSeaRouteLength(seaRoute) : 0;
     draw();
   }).catch((error: unknown) => {
     console.error(error);
