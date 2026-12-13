@@ -6,6 +6,7 @@ import Left from './Left';
 import PortInfo from './port/PortInfo';
 import Provisions from './world/Provisions';
 import Indicators from './world/Indicators';
+import CompanyOverview from './company/CompanyOverview';
 import Camera from './Camera';
 import WorldOverview from './world/WorldOverview';
 import updateInterface from '../state/updateInterface';
@@ -74,7 +75,8 @@ function Interface({ resolve }: Props) {
         </div>
         <Right>
           {inPort && <PortInfo portId={portId} />}
-          <Indicators hidden={inPort} />
+          <div className="hidden"><Indicators hidden={true} /></div>
+          {!inPort && <CompanyOverview />}
         </Right>
       </div>
     </div>
