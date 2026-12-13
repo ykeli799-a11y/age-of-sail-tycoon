@@ -1,6 +1,7 @@
 import { regularPorts } from '../data/portData';
 import { t } from '../i18n/zhHant';
-import state, { WorldEvent, WorldEventType, WorldNewsItem } from './state';
+import state from './state';
+import type { WorldEvent, WorldEventType, WorldNewsItem } from './state';
 
 const categories = ['飲食', '糧食', '紡織', '香料', '奢侈品', '礦產'];
 const regionNames: Record<string, string> = {
