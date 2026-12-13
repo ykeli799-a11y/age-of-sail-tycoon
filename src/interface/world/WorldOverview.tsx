@@ -10,6 +10,7 @@ import { t } from '../../i18n/zhHant';
 import { investInPortTrade } from '../../state/actionsPort';
 import { getPortSpecialties, getTradeInvestmentInfo, getMarketQuote, TRADE_INVESTMENT_STEP } from '../../state/tradeMarket';
 import { tradeGoods } from '../../data/tradeGoods';
+import WorldNewsTicker from './WorldNewsTicker';
 
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
@@ -262,6 +263,7 @@ export default function WorldOverview() {
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.min(4, value + 1))}>＋</button>
         </div>
       </div>
+      <WorldNewsTicker />
       <div className="min-h-0 flex-1 overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]">
         <div className="relative" style={{ width: `${zoom * 100}%` }}>
         <canvas

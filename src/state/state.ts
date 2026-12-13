@@ -107,6 +107,31 @@ export interface AICompanyQuarterlyReport {
   closingCash: number;
 }
 
+export type WorldEventType = 'festival' | 'fashion' | 'disease' | 'war' | 'storm' | 'seaMonster';
+
+export interface WorldEvent {
+  id: string;
+  type: WorldEventType;
+  title: string;
+  description: string;
+  scope: 'city' | 'region';
+  portId?: string;
+  regionId?: string;
+  category?: string;
+  startedDay: number;
+  endsDay: number;
+  priceMultiplier: number;
+  stockMultiplier: number;
+}
+
+export interface WorldNewsItem {
+  id: string;
+  day: number;
+  headline: string;
+  detail: string;
+  severity: 'good' | 'warning' | 'danger' | 'info';
+}
+
 export interface QuarterlyTradeReport {
   quarter: number;
   generatedAt: number;
@@ -148,6 +173,8 @@ export interface State {
   tradeInvestments: Record<string, number>;
   aiCompanies: AICompany[];
   aiCompanyQuarterlyReports: AICompanyQuarterlyReport[];
+  worldEvents: WorldEvent[];
+  worldNews: WorldNewsItem[];
 }
 
 type SavedState = Partial<
@@ -175,6 +202,8 @@ type SavedState = Partial<
     | 'tradeInvestments'
     | 'aiCompanies'
     | 'aiCompanyQuarterlyReports'
+    | 'worldEvents'
+    | 'worldNews'
     | 'seaArea'
     | 'wind'
     | 'current'
@@ -278,6 +307,17 @@ const loadSavedState = (): SavedState => {
             report && typeof report.companyId === 'string' &&
             Number.isFinite(report.quarter) && Number.isFinite(report.profit))
         : [],
+      worldEvents: Array.isArray(candidate.worldEvents)
+        ? candidate.worldEvents.filter((event) =>
+            event && typeof event.id === 'string' &&
+            typeof event.title === 'string' &&
+            Number.isFinite(event.startedDay) && Number.isFinite(event.endsDay))
+        : [],
+      worldNews: Array.isArray(candidate.worldNews)
+        ? candidate.worldNews.filter((item) =>
+            item && typeof item.id === 'string' &&
+            typeof item.headline === 'string' && Number.isFinite(item.day))
+        : [],
     };
   } catch {
     return {};
@@ -313,6 +353,8 @@ const state = {
   tradeInvestments: {},
   aiCompanies: defaultAICompanies(),
   aiCompanyQuarterlyReports: [],
+  worldEvents: [],
+  worldNews: [],
   mates: [
     {
       sailorId: '1',
@@ -356,6 +398,8 @@ export const saveState = (): boolean => {
     tradeInvestments: state.tradeInvestments,
     aiCompanies: state.aiCompanies,
     aiCompanyQuarterlyReports: state.aiCompanyQuarterlyReports,
+    worldEvents: state.worldEvents,
+    worldNews: state.worldNews,
     seaArea: state.seaArea,
     wind: state.wind,
     current: state.current,

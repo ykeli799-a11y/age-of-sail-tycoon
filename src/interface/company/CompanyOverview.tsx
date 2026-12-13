@@ -55,6 +55,56 @@ export default function CompanyOverview() {
       </section>
 
       <section className="mb-4 border-b border-[#b99b68] pb-3">
+        <div className="mb-2 text-sm font-bold">電腦商會營運</div>
+        <div className="space-y-2">
+          {state.aiCompanies.map((company) => {
+            const report = state.aiCompanyQuarterlyReports.find(
+              (item) => item.companyId === company.id,
+            );
+            return (
+              <div key={company.id} className="border-b border-[#d0bd98] pb-2 last:border-0">
+                <div className="flex justify-between gap-2 text-xs font-bold">
+                  <span>{company.name}</span>
+                  <span>{formatMoney(company.cash)}</span>
+                </div>
+                <div className="flex justify-between text-[10px]">
+                  <span>累計航次 {company.completedVoyages}</span>
+                  <span className={company.lastQuarterProfit < 0 ? 'text-red-800' : 'text-green-900'}>
+                    上季 {company.lastQuarterProfit >= 0 ? '+' : ''}{formatMoney(company.lastQuarterProfit)}
+                  </span>
+                </div>
+                {report && (
+                  <div className="text-[10px] text-[#806d50]">
+                    第 {report.quarter} 季｜收入 {formatMoney(report.revenue)}｜成本 {formatMoney(report.purchaseCost)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mb-4 border-b border-[#b99b68] pb-3">
+        <div className="mb-2 text-sm font-bold">世界事件</div>
+        {state.worldEvents.filter((event) => event.endsDay > Math.floor(state.timePassed / 1440)).length ? (
+          <div className="space-y-2">
+            {state.worldEvents
+              .filter((event) => event.endsDay > Math.floor(state.timePassed / 1440))
+              .slice(0, 4)
+              .map((event) => (
+                <div key={event.id} className="text-xs">
+                  <div className="font-bold">{event.title}</div>
+                  <div className="text-[#806d50]">{event.description}</div>
+                  <div className="text-[10px]">尚餘 {event.endsDay - Math.floor(state.timePassed / 1440)} 天</div>
+                </div>
+              ))}
+          </div>
+        ) : (
+          <div className="text-xs text-[#806d50]">目前沒有重大事件</div>
+        )}
+      </section>
+
+      <section className="mb-4 border-b border-[#b99b68] pb-3">
         <div className="mb-2 text-sm font-bold">最近季度報告</div>
         {latestQuarter ? (
           <div className="space-y-1 text-xs">
