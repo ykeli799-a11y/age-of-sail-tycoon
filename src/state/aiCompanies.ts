@@ -44,7 +44,10 @@ interface AIPassengerResult {
 const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => {
   const origin = getPortData(company.homePortId);
   if (origin.isSupplyPort) {
-    return { passengerCount: 0, passengerRevenue: 0, passengerCost: 0, passengerVoyages: 0, activeRoutes: [], passengerCapacity: 0, routesAdded: 0, routesSuspended: company.activePassengerRoutes.length };
+    const routesSuspended = company.activePassengerRoutes.length;
+    company.activePassengerRoutes = [];
+    company.passengerRouteProfit = {};
+    return { passengerCount: 0, passengerRevenue: 0, passengerCost: 0, passengerVoyages: 0, activeRoutes: [], passengerCapacity: 0, routesAdded: 0, routesSuspended };
   }
 
   const nearbyDestinations = regularPorts
