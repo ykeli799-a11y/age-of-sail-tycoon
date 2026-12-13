@@ -110,7 +110,7 @@ export default function WorldOverview() {
       window.requestAnimationFrame(() => {
         const viewport = mapViewportRef.current;
         if (!viewport) return;
-        const mapScale = (1280 / WORLD_MAP_COLUMNS) * 3.2;
+        const mapScale = (viewport.clientWidth / WORLD_MAP_COLUMNS) * 3.2;
         viewport.scrollLeft = 1080 * mapScale - viewport.clientWidth / 2;
         viewport.scrollTop = 350 * mapScale - viewport.clientHeight / 2;
       });
