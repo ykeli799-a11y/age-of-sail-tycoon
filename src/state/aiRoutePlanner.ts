@@ -23,7 +23,14 @@ export const planAIFleetRoutes = (
   const safeCash = Math.max(0, Number.isFinite(cash) ? cash : 0);
   const workingReserve = Math.max(20000, Math.round(safeCash * 0.2));
   const fleetCapacityShips = Math.floor(Math.max(0, safeCash - workingReserve) / 35000);
-  const selected = [...candidates]
+  const bestByDestination = new Map<string, AIFleetRouteCandidate>();
+  candidates.forEach((candidate) => {
+    const current = bestByDestination.get(candidate.destinationPortId);
+    if (!current || candidate.expectedProfit > current.expectedProfit) {
+      bestByDestination.set(candidate.destinationPortId, candidate);
+    }
+  });
+  const selected = [...bestByDestination.values()]
     .filter((candidate) =>
       Number.isFinite(candidate.expectedProfit) && candidate.expectedProfit > 0,
     )
