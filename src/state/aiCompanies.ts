@@ -4,10 +4,15 @@ import { shipData } from '../data/shipData';
 import { tradeGoods, type TradeGoodId } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
 import { canShipSailRoute } from '../game/world/shipCapabilities';
+import { getAISeaTravelDays, AI_QUARTER_DAYS } from './aiVoyagePhysics';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
 import { getPassengerRouteDistance } from './passengerRoutes';
 import { getActiveWorldEvents } from './worldEvents';
-import state, { type AICompany, type AICompanyQuarterlyReport } from './state';
+import state, {
+  type AICompany,
+  type AICompanyQuarterlyReport,
+  type AICompanyVoyage,
+} from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
 import { planAIFleetRoutes } from './aiRoutePlanner';
 
@@ -39,26 +44,22 @@ interface AIVoyageOpportunity {
   destinationPortId: string;
   routeLength: number;
   passengerDemand: number;
-  passengerCount: number;
   passengerFare: number;
-  passengerRevenue: number;
-  passengerCost: number;
   freight: AIFreightOpportunity[];
   expectedProfit: number;
 }
 
-/**
- * A passenger uses four units of a real vessel's hold. The same ship carries
- * the remaining freight, so passengers and goods share one physical capacity.
- */
 const getMaximumAvailableShipCapacity = (
   company: AICompany,
   routeLength: number,
 ): number => {
   const origin = getPortData(company.homePortId);
-  const ownedCapacity = (company.fleetShipIds ?? [])
-    .filter((shipId) => canShipSailRoute(shipId, routeLength))
-    .map((shipId) => shipData[shipId]?.capacity ?? 0);
+  const busyShipIndexes = new Set(company.fleetVoyages.map((voyage) => voyage.shipIndex));
+  const ownedCapacity = company.fleetShipIds.flatMap((shipId, shipIndex) =>
+    !busyShipIndexes.has(shipIndex) && canShipSailRoute(shipId, routeLength)
+      ? [shipData[shipId]?.capacity ?? 0]
+      : [],
+  );
   const reserve = Math.max(20000, Math.round(Math.max(0, company.cash) * 0.2));
   const affordableCapacity = origin.isSupplyPort
     ? []
@@ -76,10 +77,18 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
   const origin = getPortData(company.homePortId);
   if (origin.isSupplyPort) return [];
 
+  const existingDestinations = new Set(
+    company.fleetVoyages.map((voyage) => voyage.destinationPortId),
+  );
   const eventMultiplierAtOrigin = getPassengerEventFactor(company.homePortId);
+
   return regularPorts.flatMap((port, index) => {
     const destinationPortId = String(index + 1);
-    if (destinationPortId === company.homePortId || getPortData(destinationPortId).isSupplyPort) {
+    if (
+      destinationPortId === company.homePortId ||
+      existingDestinations.has(destinationPortId) ||
+      getPortData(destinationPortId).isSupplyPort
+    ) {
       return [];
     }
 
@@ -127,7 +136,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       .sort((left, right) => right.margin - left.margin);
 
     let remainingCapacity = cargoCapacity;
-    let remainingCash = Math.max(0, company.cash);
+    let remainingCash = Math.max(0, company.cash - passengerCost);
     let expectedCargoProfit = 0;
     for (const good of freight) {
       if (remainingCapacity <= 0 || remainingCash < good.buyPrice) break;
@@ -148,10 +157,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
           destinationPortId,
           routeLength,
           passengerDemand: demand.demand,
-          passengerCount,
           passengerFare: fare.farePerPassenger,
-          passengerRevenue,
-          passengerCost,
           freight,
           expectedProfit,
         }]
@@ -159,25 +165,125 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
   });
 };
 
-/** Rival companies allocate one shared fleet between mixed passenger/freight voyages each quarter. */
+interface AIVoyageQuarterResult {
+  revenue: number;
+  passengerCount: number;
+  passengerRevenue: number;
+  passengerVoyages: number;
+  cargoUnits: number;
+  voyagesArrived: number;
+  completedVoyages: number;
+}
+
+const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
+  const result: AIVoyageQuarterResult = {
+    revenue: 0,
+    passengerCount: 0,
+    passengerRevenue: 0,
+    passengerVoyages: 0,
+    cargoUnits: 0,
+    voyagesArrived: 0,
+    completedVoyages: 0,
+  };
+  const remainingVoyages: AICompanyVoyage[] = [];
+
+  company.fleetVoyages.forEach((voyage) => {
+    const current: AICompanyVoyage = {
+      ...voyage,
+      cargo: [...voyage.cargo],
+    };
+
+    if (current.status === 'returning') {
+      if (current.remainingDays <= AI_QUARTER_DAYS) {
+        result.completedVoyages += 1;
+      } else {
+        current.remainingDays -= AI_QUARTER_DAYS;
+        remainingVoyages.push(current);
+      }
+      return;
+    }
+
+    if (current.remainingDays > AI_QUARTER_DAYS) {
+      current.remainingDays -= AI_QUARTER_DAYS;
+      remainingVoyages.push(current);
+      return;
+    }
+
+    // The ship reaches its destination during this quarter.
+    let remainingQuarterDays = AI_QUARTER_DAYS - current.remainingDays;
+    result.voyagesArrived += 1;
+    let voyageRevenue = 0;
+
+    if (current.passengerCount > 0) {
+      const passengerRevenue = current.passengerCount * current.passengerFare;
+      company.cash += passengerRevenue;
+      voyageRevenue += passengerRevenue;
+      result.passengerCount += current.passengerCount;
+      result.passengerRevenue += passengerRevenue;
+      result.passengerVoyages += 1;
+    }
+
+    current.cargo.forEach(({ goodId, quantity }) => {
+      const saleQuote = getMarketQuote(current.destinationPortId, goodId, true);
+      const saleRevenue = saleQuote.price * quantity;
+      sellToMarket(current.destinationPortId, goodId, quantity);
+      company.cash += saleRevenue;
+      voyageRevenue += saleRevenue;
+      result.cargoUnits += quantity;
+    });
+
+    result.revenue += voyageRevenue;
+    company.passengerRouteProfit[current.destinationPortId] =
+      (company.passengerRouteProfit[current.destinationPortId] ?? 0) +
+      voyageRevenue - current.cargoPurchaseCost - current.passengerCost;
+
+    // Passengers and cargo are delivered. The vessel now sails home empty.
+    current.status = 'returning';
+    current.passengerCount = 0;
+    current.passengerFare = 0;
+    current.passengerCost = 0;
+    current.cargo = [];
+    current.cargoPurchaseCost = 0;
+
+    if (remainingQuarterDays >= current.returnDays) {
+      result.completedVoyages += 1;
+      return;
+    }
+
+    current.remainingDays = current.returnDays - remainingQuarterDays;
+    remainingVoyages.push(current);
+  });
+
+  company.fleetVoyages = remainingVoyages;
+  return result;
+};
+
+/** Rival companies advance existing ships, then dispatch idle vessels each quarter. */
 export const runAICompanyQuarter = (quarter: number): void => {
   const quarterReports: AICompanyQuarterlyReport[] = [];
 
   state.aiCompanies.forEach((company) => {
     const startingCash = company.cash;
+    const arrivals = advanceAIFleetVoyages(company);
     let purchaseCost = 0;
-    let revenue = 0;
-    let completedVoyages = 0;
-    let passengerCount = 0;
-    let passengerRevenue = 0;
     let passengerCost = 0;
-    let cargoUnits = 0;
-    let passengerVoyages = 0;
+    let passengersDispatched = 0;
+    let fleetPurchaseCost = 0;
     const origin = getPortData(company.homePortId);
+    const previousRoutes = new Set(company.activeRoutes);
 
     const opportunities = getVoyageOpportunities(company);
+    const busyShipIndexes = company.fleetVoyages.map((voyage) => voyage.shipIndex);
     const fleetPlan = origin.isSupplyPort
-      ? planAIFleetRoutes(company.cash, [], company.activeRoutes, company.fleetShipIds, [], 0)
+      ? planAIFleetRoutes(
+          company.cash,
+          [],
+          company.activeRoutes,
+          company.fleetShipIds,
+          [],
+          0,
+          busyShipIndexes,
+        )
       : planAIFleetRoutes(
           company.cash,
           opportunities.map((opportunity) => ({
@@ -189,51 +295,48 @@ export const runAICompanyQuarter = (quarter: number): void => {
           company.fleetShipIds,
           shipyardsToShips[origin.industryId],
           origin.industry,
+          busyShipIndexes,
         );
-    company.cash -= fleetPlan.purchaseCost;
+
+    fleetPurchaseCost = fleetPlan.purchaseCost;
+    company.cash -= fleetPurchaseCost;
+    company.fleetShipIds = fleetPlan.fleetShipIds;
+
     const assignmentByDestination = new Map(
       fleetPlan.assignments.map((assignment) => [
         assignment.destinationPortId,
-        assignment.shipId,
+        assignment,
       ]),
     );
     const selectedOpportunities = opportunities.filter((opportunity) =>
       assignmentByDestination.has(opportunity.destinationPortId),
     );
 
-    const activePassengerRoutes: string[] = [];
-    const activeFreightRoutes: string[] = [];
-    const routeProfit: Record<string, number> = {};
-
     selectedOpportunities.forEach((opportunity) => {
-      const routeStartingRevenue = revenue;
-      const routeStartingCost = purchaseCost;
-      let routeCargoUnits = 0;
-      const assignedShipId = assignmentByDestination.get(opportunity.destinationPortId)!;
-      const shipCapacity = shipData[assignedShipId].capacity;
+      const assignment = assignmentByDestination.get(opportunity.destinationPortId)!;
+      const shipCapacity = shipData[assignment.shipId].capacity;
       const actualPassengerCount = Math.min(
         opportunity.passengerDemand,
         Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
       );
-      const actualPassengerRevenue = actualPassengerCount * opportunity.passengerFare;
       const actualPassengerCost = Math.round(
         opportunity.routeLength * actualPassengerCount *
           AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
       );
+      const remainingCapacityStart =
+        shipCapacity - actualPassengerCount * AI_PASSENGER_CARGO_UNITS;
+      let remainingCapacity = remainingCapacityStart;
+      let routeCargoUnits = 0;
+      let cargoPurchaseCost = 0;
+      const cargo: Array<{ goodId: string; quantity: number }> = [];
 
       if (actualPassengerCount > 0) {
-        passengerCount += actualPassengerCount;
-        passengerRevenue += actualPassengerRevenue;
-        passengerCost += actualPassengerCost;
-        revenue += actualPassengerRevenue;
+        company.cash -= actualPassengerCost;
         purchaseCost += actualPassengerCost;
-        company.cash += actualPassengerRevenue - actualPassengerCost;
-        passengerVoyages += 1;
-        activePassengerRoutes.push(opportunity.destinationPortId);
+        passengerCost += actualPassengerCost;
+        passengersDispatched += actualPassengerCount;
       }
 
-      let remainingCapacity = shipCapacity -
-        actualPassengerCount * AI_PASSENGER_CARGO_UNITS;
       for (const good of opportunity.freight) {
         if (remainingCapacity <= 0 || company.cash < good.buyPrice) break;
         const currentBuy = getMarketQuote(company.homePortId, good.goodId);
@@ -252,80 +355,115 @@ export const runAICompanyQuarter = (quarter: number): void => {
         );
         if (!purchase) continue;
 
-        const saleQuote = getMarketQuote(opportunity.destinationPortId, good.goodId, true);
-        const saleRevenue = saleQuote.price * quantity;
-        sellToMarket(opportunity.destinationPortId, good.goodId, quantity);
-
         company.cash -= purchase.total;
-        company.cash += saleRevenue;
         purchaseCost += purchase.total;
-        revenue += saleRevenue;
-        cargoUnits += quantity;
+        cargoPurchaseCost += purchase.total;
+        cargo.push({ goodId: good.goodId, quantity });
         routeCargoUnits += quantity;
         remainingCapacity -= quantity;
       }
 
-      if (routeCargoUnits > 0) {
-        activeFreightRoutes.push(opportunity.destinationPortId);
-      }
-      if (actualPassengerCount > 0 || routeCargoUnits > 0) {
-        completedVoyages += 1;
-      }
-      routeProfit[opportunity.destinationPortId] =
-        (revenue - routeStartingRevenue) - (purchaseCost - routeStartingCost);
+      if (actualPassengerCount <= 0 && routeCargoUnits <= 0) return;
+
+      const outboundDays = getAISeaTravelDays(
+        opportunity.routeLength,
+        assignment.shipId,
+      );
+      if (!Number.isFinite(outboundDays)) return;
+
+      company.fleetVoyages.push({
+        shipIndex: assignment.shipIndex,
+        shipId: assignment.shipId,
+        destinationPortId: opportunity.destinationPortId,
+        status: 'outbound',
+        remainingDays: outboundDays,
+        returnDays: outboundDays,
+        passengerCount: actualPassengerCount,
+        passengerFare: opportunity.passengerFare,
+        passengerCost: actualPassengerCost,
+        cargo,
+        cargoPurchaseCost,
+      });
     });
 
-    company.fleetShipIds = fleetPlan.fleetShipIds;
-    company.activeRoutes = fleetPlan.activeRoutes;
-    company.activePassengerRoutes = activePassengerRoutes;
-    company.activeFreightRoutes = activeFreightRoutes;
-    company.passengerRouteProfit = Object.fromEntries(
-      activePassengerRoutes.map((destinationId) => [
-        destinationId,
-        routeProfit[destinationId] ?? 0,
-      ]),
+    const activeVoyages = company.fleetVoyages;
+    company.activeRoutes = [...new Set(
+      activeVoyages.map((voyage) => voyage.destinationPortId),
+    )];
+    company.activePassengerRoutes = [...new Set(
+      activeVoyages
+        .filter((voyage) => voyage.status === 'outbound' && voyage.passengerCount > 0)
+        .map((voyage) => voyage.destinationPortId),
+    )];
+    company.activeFreightRoutes = [...new Set(
+      activeVoyages
+        .filter((voyage) => voyage.status === 'outbound' && voyage.cargo.length > 0)
+        .map((voyage) => voyage.destinationPortId),
+    )];
+
+    company.passengersCarried += arrivals.passengerCount;
+    company.passengerRevenue += arrivals.passengerRevenue;
+    company.lastQuarterPassengerCount = arrivals.passengerCount;
+    company.lastQuarterPassengerRevenue = arrivals.passengerRevenue;
+
+    const overhead = Math.min(
+      Math.max(0, company.cash),
+      Math.max(250, Math.round(startingCash * 0.002)),
     );
-    company.passengersCarried += passengerCount;
-    company.passengerRevenue += passengerRevenue;
-    company.lastQuarterPassengerCount = passengerCount;
-    company.lastQuarterPassengerRevenue = passengerRevenue;
-
-    // Quarterly administration and maintenance prevent unbounded passive growth.
-    const overhead = Math.min(company.cash, Math.max(250, Math.round(startingCash * 0.002)));
     company.cash -= overhead;
-    const profit = revenue - purchaseCost - overhead;
+    const quarterRevenue = arrivals.revenue;
+    const profit = quarterRevenue - purchaseCost - overhead;
 
-    company.completedVoyages += completedVoyages;
-    company.totalRevenue += revenue;
+    company.completedVoyages += arrivals.completedVoyages;
+    company.totalRevenue += quarterRevenue;
     company.totalProfit += profit;
     company.lastQuarterProfit = profit;
+
+    const fleetCargoCapacity = company.fleetShipIds.reduce(
+      (total, shipId) => total + shipData[shipId].capacity,
+      0,
+    );
+    const routesAdded = company.activeRoutes.filter((id) => !previousRoutes.has(id)).length;
+    const routesSuspended = [...previousRoutes].filter(
+      (id) => !company.activeRoutes.includes(id),
+    ).length;
+    const passengersInTransit = company.fleetVoyages.reduce(
+      (total, voyage) => total + (
+        voyage.status === 'outbound' ? voyage.passengerCount : 0
+      ),
+      0,
+    );
 
     quarterReports.push({
       companyId: company.id,
       companyName: company.name,
       quarter,
-      completedVoyages,
+      completedVoyages: arrivals.completedVoyages,
       purchaseCost: purchaseCost + overhead,
-      revenue,
+      revenue: quarterRevenue,
       profit,
       closingCash: company.cash,
-      passengerCount,
-      passengerRevenue,
+      passengerCount: arrivals.passengerCount,
+      passengerRevenue: arrivals.passengerRevenue,
       passengerCost,
-      passengerVoyages,
-      activeRoutes: fleetPlan.activeRoutes.length,
-      activePassengerRoutes: activePassengerRoutes.length,
-      activeFreightRoutes: activeFreightRoutes.length,
-      fleetCapacityShips: fleetPlan.fleetCapacityShips,
-      passengerCapacity: fleetPlan.fleetShipIds.reduce(
-        (total, shipId) => total + Math.floor(shipData[shipId].capacity / AI_PASSENGER_CARGO_UNITS),
+      passengerVoyages: arrivals.passengerVoyages,
+      activeRoutes: company.activeRoutes.length,
+      activePassengerRoutes: company.activePassengerRoutes.length,
+      activeFreightRoutes: company.activeFreightRoutes.length,
+      fleetCapacityShips: company.fleetShipIds.length,
+      passengerCapacity: company.fleetShipIds.reduce(
+        (total, shipId) =>
+          total + Math.floor(shipData[shipId].capacity / AI_PASSENGER_CARGO_UNITS),
         0,
       ),
-      fleetCargoCapacity: fleetPlan.fleetCargoCapacity,
-      fleetPurchaseCost: fleetPlan.purchaseCost,
-      cargoUnits,
-      routesAdded: fleetPlan.routesAdded,
-      routesSuspended: fleetPlan.routesSuspended,
+      fleetCargoCapacity,
+      fleetPurchaseCost,
+      shipsAtSea: company.fleetVoyages.length,
+      voyagesArrived: arrivals.voyagesArrived,
+      passengersInTransit,
+      cargoUnits: arrivals.cargoUnits,
+      routesAdded,
+      routesSuspended,
     });
   });
 
