@@ -48,15 +48,41 @@ const nearestWater = (
   const originY = Math.round(position.y);
 
   for (let radius = 0; radius <= 48; radius += 1) {
+    let best: Position | undefined;
+    let bestWaterNeighbors = -1;
+
+    // A port can sit beside a tiny inland pond or disconnected harbor pixel.
+    // When several water tiles are equally close, prefer the one connected to
+    // the broader sea instead of whichever tile happens to be visited first.
     for (let dy = -radius; dy <= radius; dy += 1) {
       for (let dx = -radius; dx <= radius; dx += 1) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
         const x = (originX + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
         const y = originY + dy;
-        if (y < 0 || y >= rows) continue;
-        if (!collisionAt({ x, y })) return { x, y };
+        if (y < 0 || y >= rows || collisionAt({ x, y })) continue;
+
+        let waterNeighbors = 0;
+        for (let neighborY = -1; neighborY <= 1; neighborY += 1) {
+          for (let neighborX = -1; neighborX <= 1; neighborX += 1) {
+            if (neighborX === 0 && neighborY === 0) continue;
+            const neighbor = {
+              x: (x + neighborX + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS,
+              y: y + neighborY,
+            };
+            if (neighbor.y >= 0 && neighbor.y < rows && !collisionAt(neighbor)) {
+              waterNeighbors += 1;
+            }
+          }
+        }
+
+        if (waterNeighbors > bestWaterNeighbors) {
+          best = { x, y };
+          bestWaterNeighbors = waterNeighbors;
+        }
       }
     }
+
+    if (best) return best;
   }
   return undefined;
 };
