@@ -182,18 +182,6 @@ export default function WorldOverview() {
         markerContext.stroke();
         const frame = getStartFrame(ship, true);
         markerContext.drawImage(shipSprites, frame * 64, 0, 64, 64, position.x - 15, position.y - 15, 30, 30);
-        markerContext.beginPath();
-        markerContext.fillStyle = '#7a2f19';
-        markerContext.strokeStyle = '#fff2c2';
-        markerContext.lineWidth = 1.5;
-        markerContext.arc(position.x + 12, position.y - 12, 9, 0, Math.PI * 2);
-        markerContext.fill();
-        markerContext.stroke();
-        markerContext.fillStyle = '#fff2c2';
-        markerContext.font = 'bold 12px sans-serif';
-        markerContext.textAlign = 'center';
-        markerContext.fillText(String(convoy.shipNumbers.length), position.x + 12, position.y - 8);
-        markerContext.textAlign = 'start';
       });
     };
 
