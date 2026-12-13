@@ -1,0 +1,56 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { WORLD_MAP_COLUMNS } from '../src/constants';
+import { calculateRegionalRouteMatrix, getRegionalPorts } from '../src/game/world/portRouteNetwork';
+
+const rows = 1080;
+const tilemapPath = resolve('src/data/assets/worldTilemap.wasm');
+const tilemap = readFileSync(tilemapPath);
+if (tilemap.length < WORLD_MAP_COLUMNS * rows) {
+  throw new Error(`World tilemap is incomplete: ${tilemap.length} bytes`);
+}
+
+const seaCollisionAt = ({ x, y }: { x: number; y: number }): boolean => {
+  if (y < 0 || y >= rows) return true;
+  const wrappedX = ((x % WORLD_MAP_COLUMNS) + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
+  return tilemap[y * WORLD_MAP_COLUMNS + wrappedX] >= 50;
+};
+
+const ports = getRegionalPorts();
+const records = calculateRegionalRouteMatrix({
+  tilemapRows: rows,
+  seaCollisionAt,
+}, ports);
+const reachable = records.filter((record) => record.routeFound);
+const unreachable = records.filter((record) => !record.routeFound);
+const sampleNames = new Set([
+  'Lisbon|London',
+  'London|Amsterdam',
+  'Venice|Athens',
+  'Lisbon|Venice',
+]);
+const samples = records.filter((record) => sampleNames.has(`${record.fromName}|${record.toName}`));
+
+const output = {
+  generatedAt: new Date().toISOString(),
+  source: 'original worldTilemap.wasm; land collision tile >= 50; original A* sea route finder',
+  region: 'Iberia, Northern Europe, Mediterranean, North Africa, Ottoman markets',
+  cityCount: ports.length,
+  uniqueCityPairs: ports.length * (ports.length - 1) / 2,
+  directedRecords: records.length,
+  reachableDirectedRecords: reachable.length,
+  unreachableDirectedRecords: unreachable.length,
+  ports,
+  routes: records,
+};
+
+mkdirSync('artifacts', { recursive: true });
+writeFileSync('artifacts/regional-sea-route-matrix.json', JSON.stringify(output, null, 2));
+console.log(JSON.stringify({
+  cityCount: output.cityCount,
+  uniqueCityPairs: output.uniqueCityPairs,
+  directedRecords: output.directedRecords,
+  reachableDirectedRecords: output.reachableDirectedRecords,
+  unreachableDirectedRecords: output.unreachableDirectedRecords,
+  samples,
+}, null, 2));
