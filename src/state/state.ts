@@ -50,6 +50,7 @@ export interface TradeVoyage {
   passengerFare?: number;
   passengerRevenue?: number;
   passengersDelivered?: boolean;
+  passengerDeliveredAt?: number;
 }
 
 export interface TradeReport {
@@ -62,6 +63,7 @@ export interface TradeReport {
   completedAt: number;
   passengerCount?: number;
   passengerRevenue?: number;
+  passengerDeliveredAt?: number;
 }
 
 export interface TradeConvoy {
