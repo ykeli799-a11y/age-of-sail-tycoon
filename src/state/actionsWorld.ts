@@ -5,6 +5,7 @@ import createPort from '../game/port/port';
 import Input from '../input';
 import updateInterface from './updateInterface';
 import { advanceTradeVoyages, createQuarterlyTradeReport, updateGeneral } from './actionsPort';
+import { runAICompanyQuarter } from './aiCompanies';
 import {
   getCurrent,
   getIsSummer,
@@ -93,7 +94,10 @@ export const worldTimeTick = () => {
   const previousQuarter = Math.floor(state.timePassed / (90 * 1440));
   state.timePassed += 20;
   const currentQuarter = Math.floor(state.timePassed / (90 * 1440));
-  if (currentQuarter > previousQuarter) createQuarterlyTradeReport();
+  if (currentQuarter > previousQuarter) {
+    runAICompanyQuarter(currentQuarter);
+    createQuarterlyTradeReport();
+  }
   advanceTradeVoyages();
 
   if (shouldUpdateWorldStatus()) {
