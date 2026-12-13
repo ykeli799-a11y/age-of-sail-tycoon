@@ -12,7 +12,6 @@ import updateInterface from '../state/updateInterface';
 import Building from './port/Building';
 import { classNames } from './interfaceUtils';
 import useFade from './port/hooks/useFade';
-import state from '../state/state';
 
 import './global.css';
 
