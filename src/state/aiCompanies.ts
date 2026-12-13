@@ -8,8 +8,7 @@ import { getActiveWorldEvents } from './worldEvents';
 import state, { type AICompany, type AICompanyQuarterlyReport } from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
 
-const AI_PASSENGER_CAPACITY_PER_QUARTER = 90;
-const AI_PASSENGERS_PER_ROUTE = 30;
+const AI_PASSENGERS_PER_ROUTE = 30; // Per destination, with no company-wide route cap.
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
 
 const getPassengerEventFactor = (portId: string): number =>
@@ -49,8 +48,7 @@ const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => 
     .sort((left, right) =>
       getApproximatePassengerPortDistance(company.homePortId, left.id) -
       getApproximatePassengerPortDistance(company.homePortId, right.id),
-    )
-    .slice(0, 8);
+    );
 
   const eventMultiplierAtOrigin = getPassengerEventFactor(company.homePortId);
   const opportunities = nearbyDestinations.flatMap(({ port, id }) => {
@@ -82,20 +80,18 @@ const runAICompanyPassengerQuarter = (company: AICompany): AIPassengerResult => 
     (right.revenue - right.cost) - (left.revenue - left.cost),
   );
 
-  let remainingCapacity = AI_PASSENGER_CAPACITY_PER_QUARTER;
   let passengerCount = 0;
   let passengerRevenue = 0;
   let passengerCost = 0;
   let passengerVoyages = 0;
 
-  opportunities.slice(0, 3).forEach((opportunity) => {
-    const count = Math.min(opportunity.passengerCount, remainingCapacity);
+  opportunities.forEach((opportunity) => {
+    const count = opportunity.passengerCount;
     if (count <= 0) return;
     const revenue = count * opportunity.fare;
     const cost = Math.round(
       opportunity.routeLength * count * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
     );
-    remainingCapacity -= count;
     passengerCount += count;
     passengerRevenue += revenue;
     passengerCost += cost;
@@ -146,7 +142,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
         .sort((left, right) => right.margin - left.margin);
 
       for (const opportunity of opportunities) {
-        if (completedVoyages >= 3 || tradedGoods.has(opportunity.goodId)) continue;
+        if (tradedGoods.has(opportunity.goodId)) continue;
         const affordable = Math.floor(company.cash / opportunity.buyPrice);
         const quantity = Math.min(40, opportunity.stock, affordable);
         if (quantity <= 0) continue;
