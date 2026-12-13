@@ -3,6 +3,7 @@ import { getOriginalWindAndCurrent, loadOriginalWindCurrent, loadOriginalWorldTi
 import { getSailingSpeedFactor, type SeaCondition } from './voyagePhysics';
 import { findSeaRoute, getPositionAlongSeaRoute, getSeaRouteHeading, getSeaRouteLength } from './seaRoute';
 import { createInitialPlayerFleet, type FleetVessel, type VesselStatus } from './fleet';
+import { shipData } from '../data/source/shipData';
 
 const MAP_WIDTH = 2160;
 const MAP_HEIGHT = 1080;
@@ -142,7 +143,7 @@ export function mountWorldMap(
       modelName: vessel.modelName,
       routeLabel: `${from?.displayName ?? vessel.fromPortId} → ${to?.displayName ?? vessel.toPortId}`,
       status: vessel.status,
-      capacity: Number(vessel.id === 'player-ship-1' ? 120 : vessel.id === 'player-ship-2' ? 450 : 500),
+      capacity: shipData[vessel.modelId].capacity,
       crew: vessel.crew,
       progress: Math.round(vessel.progress * 100),
     };
