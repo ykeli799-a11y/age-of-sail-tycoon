@@ -140,6 +140,7 @@ export interface AICompanyQuarterlyReport {
   passengerCount: number;
   passengerRevenue: number;
   passengerCost: number;
+  passengersDispatched: number;
   passengerVoyages: number;
   activeRoutes: number;
   activePassengerRoutes: number;
@@ -396,6 +397,7 @@ const loadSavedState = (): SavedState => {
               passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
               passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
               passengerCost: Number.isFinite(report.passengerCost) ? report.passengerCost : 0,
+              passengersDispatched: Number.isFinite(report.passengersDispatched) ? report.passengersDispatched : 0,
               passengerVoyages: Number.isFinite(report.passengerVoyages) ? report.passengerVoyages : 0,
               activeRoutes: Number.isFinite(report.activeRoutes) ? report.activeRoutes : 0,
               activePassengerRoutes: Number.isFinite(report.activePassengerRoutes) ? report.activePassengerRoutes : 0,
