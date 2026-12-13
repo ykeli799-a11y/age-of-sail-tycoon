@@ -17,23 +17,22 @@ const seaCollisionAt = ({ x, y }: { x: number; y: number }): boolean => {
 };
 
 const ports = getRegionalPorts();
-const records = calculateRegionalRouteMatrix({
-  tilemapRows: rows,
-  seaCollisionAt,
-}, ports);
+const records = calculateRegionalRouteMatrix({ tilemapRows: rows, seaCollisionAt }, ports);
 const reachable = records.filter((record) => record.routeFound);
 const unreachable = records.filter((record) => !record.routeFound);
 const sampleNames = new Set([
+  'Lisbon|London',
   'London|Amsterdam',
   'Marseille|Genoa',
   'Venice|Athens',
+  'Istanbul|Alexandria',
 ]);
 const samples = records.filter((record) => sampleNames.has(`${record.fromName}|${record.toName}`));
 
 const output = {
   generatedAt: new Date().toISOString(),
   source: 'original worldTilemap.wasm; land collision tile >= 50; original A* sea route finder',
-  region: 'Northern Europe and the Mediterranean only',
+  region: 'Northern Europe through Iberia and the Mediterranean, including North Africa and Ottoman markets',
   cityCount: ports.length,
   uniqueCityPairs: ports.length * (ports.length - 1) / 2,
   directedRecords: records.length,
