@@ -27,3 +27,33 @@
     opacity: 0;
   }
 }
+
+
+/* Mobile layout: reserve more width for the company report so its figures
+   remain readable after the original 1640x800 game viewport is fitted to a phone. */
+@media (max-width: 900px) {
+  .mobile-right-panel [class~="text-[10px]"] {
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+  }
+
+  .mobile-right-panel .text-xs {
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+  }
+
+  .mobile-right-panel .text-sm {
+    font-size: 20px !important;
+    line-height: 1.35 !important;
+  }
+
+  .mobile-right-panel .text-lg {
+    font-size: 24px !important;
+    line-height: 1.3 !important;
+  }
+
+  .mobile-right-panel .text-2xl {
+    font-size: 28px !important;
+    line-height: 1.25 !important;
+  }
+}
