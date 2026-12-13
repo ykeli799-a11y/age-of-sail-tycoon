@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import state from '../../state/state';
 import { getPortData } from '../../game/port/portUtils';
 import { shipData } from '../../data/shipData';
+import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { t } from '../../i18n/zhHant';
 
 const formatMoney = (value: number) => Math.round(value).toLocaleString();
@@ -76,6 +77,13 @@ export default function CompanyOverview() {
               (total, shipId) => total + (shipData[shipId]?.capacity ?? 0),
               0,
             );
+            const elapsedQuarterDays =
+              (state.timePassed % (AI_QUARTER_DAYS * 1440)) / 1440;
+            const voyageSummary = company.fleetVoyages.map((voyage) => {
+              const remainingDays = Math.max(0, voyage.remainingDays - elapsedQuarterDays);
+              const direction = voyage.status === 'outbound' ? '去程' : '返航';
+              return `${t(shipData[voyage.shipId]?.name ?? `船型 ${voyage.shipId}`)} → ${t(getPortData(voyage.destinationPortId).name)}（${direction}，約 ${Math.ceil(remainingDays)} 天）`;
+            }).join('；');
             return (
               <div key={company.id} className="border-b border-[#d0bd98] pb-2 last:border-0">
                 <div className="flex justify-between gap-2 text-xs font-bold">
@@ -93,6 +101,9 @@ export default function CompanyOverview() {
                 </div>
                 <div className="text-[10px] text-[#806d50]">
                   船隊貨艙 {fleetCargoCapacity} 單位｜{fleetSummary || '尚未購置船隻'}
+                </div>
+                <div className="text-[10px] text-[#806d50]">
+                  在途：{voyageSummary || '目前沒有航行中的船隻'}
                 </div>
                 <div className="text-[10px] text-[#806d50]">
                   累計載客 {company.passengersCarried} 人｜客運收入 {formatMoney(company.passengerRevenue)}
