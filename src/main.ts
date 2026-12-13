@@ -56,8 +56,9 @@ const startButton = document.querySelector<HTMLButtonElement>('#start-voyage');
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause-voyage');
 const replayButton = document.querySelector<HTMLButtonElement>('#replay-voyage');
 const statusText = document.querySelector<HTMLParagraphElement>('#voyage-status');
+const fleetList = document.querySelector<HTMLDivElement>('#fleet-list');
 
-if (!mapCanvas || !startButton || !pauseButton || !replayButton || !statusText) {
+if (!mapCanvas || !startButton || !pauseButton || !replayButton || !statusText || !fleetList) {
   throw new Error('World map interface is incomplete.');
 }
 
@@ -69,13 +70,28 @@ const setPortDetails = (port: WorldPort): void => {
   document.querySelector('#port-industry')!.textContent = String(port.industry);
 };
 
-const mapController: WorldMapController = mountWorldMap(mapCanvas, setPortDetails);
+const renderFleet = (rows: FleetStatusRow[]): void => {
+  fleetList!.innerHTML = rows.map((ship) => `
+    <div class="fleet-vessel">
+      <div class="fleet-vessel-top">
+        <strong>${ship.name}</strong>
+        <span class="fleet-status status-${ship.status === '航行中' ? 'moving' : ship.status === '已抵達' ? 'arrived' : ship.status === '航線失敗' ? 'failed' : 'idle'}">${ship.status}</span>
+      </div>
+      <div class="fleet-model">${ship.modelName}</div>
+      <div class="fleet-route">${ship.routeLabel}</div>
+      <div class="fleet-meta">容量 ${ship.capacity} · 船員 ${ship.crew} · 航程 ${ship.progress}%</div>
+      <div class="fleet-progress"><i style="width:${ship.progress}%"></i></div>
+    </div>
+  `).join('');
+};
+
+const mapController: WorldMapController = mountWorldMap(mapCanvas, setPortDetails, renderFleet);
 const homePort = worldPorts.find((port) => port.id === 'port-1');
 if (homePort) setPortDetails(homePort);
 
 startButton.addEventListener('click', () => {
   mapController.startVoyage();
-  statusText.textContent = '海燕號正在依測試航線前往倫敦。';
+  statusText.textContent = '三艘直營船已出航，依各自航線前進。';
 });
 pauseButton.addEventListener('click', () => {
   mapController.pauseVoyage();
@@ -83,7 +99,7 @@ pauseButton.addEventListener('click', () => {
 });
 replayButton.addEventListener('click', () => {
   mapController.replayVoyage();
-  statusText.textContent = '航程已重設：里斯本 → 倫敦。';
+  statusText.textContent = '三艘直營船已返回各自航線起點。';
 });
 
 window.addEventListener('pagehide', () => mapController.destroy(), { once: true });
