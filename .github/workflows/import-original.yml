@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 jobs:
   import:
@@ -32,7 +31,7 @@ jobs:
       - name: Copy the complete original project
         shell: bash
         run: |
-          rsync -a --delete --exclude='.git' original/ target/
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows/***' original/ target/
           cd target
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
