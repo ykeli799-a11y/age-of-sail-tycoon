@@ -1,8 +1,23 @@
 # Original world data integration
 
-The initial 130-port dataset and seasonal wind/current binary are sourced from the MIT-licensed project:
+The new game now uses the original world dataset from:
 https://github.com/ykeli799-a11y/uncharted-waters-2
 
-The original port coordinates are tile coordinates on a 2160 × 1080 world map, not latitude/longitude. Economy, industry, allegiances, market, region, shipyard and tile-set IDs are preserved as source data. Tourism and population are not fabricated from those values.
+## Imported and connected
 
-The source world's 2,160 × 1,080 tile map data is stored in `src/data/source/worldTilemap.wasm`. The matching `worldTileset.png` and `worldShips.png` are tracked by Git LFS upstream; the GitHub connector currently returns only their LFS pointer files, so their actual image bytes have not yet been imported. The world map must not be considered visually integrated until the matching tile graphics are available and rendered.
+- All 130 original regular ports, preserving their source order and original 2160 × 1080 tile coordinates.
+- Original economy, industry, allegiance, region, market, shipyard and tileset fields.
+- Original Traditional Chinese localization table.
+- Original 2160 × 1080 world tilemap binary.
+- Original `worldTileset.png` and `worldShips.png` image assets, fetched through Git LFS and stored under `src/assets/source/`.
+- Original tilemap-based sea-route A* algorithm, adapted into `src/game/seaRoute.ts`.
+
+The map overview is rendered from the original tilemap and matching tileset color samples in a parchment palette. Port markers use the original tile coordinates. The demonstration ship follows a route calculated against the original sea/land collision data; this is not yet the final fleet simulation.
+
+## Not yet integrated
+
+- Seasonal wind and current data is imported, but it is not yet affecting ship speed or voyage time.
+- Passenger and cargo demand, company AI, quarterly accounting, events, and hotel subsidiaries remain future simulation systems.
+- The overview currently reduces each original 32 × 32 tile to a representative pixel for mobile performance; it is not a full-resolution rendering of every original tile.
+
+The original port coordinates are tile coordinates, not latitude/longitude. Population and tourism are not fabricated from economy or industry values.
