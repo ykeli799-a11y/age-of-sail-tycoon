@@ -58,8 +58,15 @@ jobs:
             await page.goto('http://127.0.0.1:4173/age-of-sail-tycoon/', { waitUntil: 'networkidle', timeout: 30000 });
             const worldMapButton = page.getByText('世界地圖', { exact: true });
             if (await worldMapButton.count()) {
-              await worldMapButton.first().click();
-              await page.waitForTimeout(2000);
+              const bounds = await worldMapButton.first().boundingBox();
+              const insideViewport = bounds &&
+                bounds.x >= 0 && bounds.y >= 0 &&
+                bounds.x + bounds.width <= item.width &&
+                bounds.y + bounds.height <= item.height;
+              if (insideViewport) {
+                await worldMapButton.first().click();
+                await page.waitForTimeout(2000);
+              }
             }
             await page.waitForTimeout(4000);
             await page.screenshot({ path: item.name, fullPage: false });
