@@ -1,7 +1,7 @@
 import { MarketId, RegionId } from './portExtraData';
 import { IndustryId } from './portShipyardData';
 import { ItemId } from './itemData';
-import { Position } from '../types';
+import { Position } from '../../types';
 
 export interface RegularPort {
   name: string;
