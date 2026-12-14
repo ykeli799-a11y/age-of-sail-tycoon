@@ -158,6 +158,24 @@ export default function WorldOverview() {
         markerContext.stroke();
       });
 
+      state.fleets['1'].ships.forEach((ship, shipIndex) => {
+        if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipIndex)) return;
+        const port = getPortData(ship.portId ?? '1');
+        const frame = getStartFrame(ship, true);
+        const offset = (shipIndex % 3) * 5;
+        markerContext.drawImage(
+          shipSprites,
+          frame * 64,
+          0,
+          64,
+          64,
+          port.position.x - 9 + offset,
+          port.position.y - 9 + offset,
+          18,
+          18,
+        );
+      });
+
       state.tradeVoyages.forEach((voyage, index) => {
         const ship = state.fleets['1'].ships[voyage.shipNumber];
         if (!ship) return;
@@ -193,6 +211,32 @@ export default function WorldOverview() {
       });
 
       state.aiCompanies.forEach((company, companyIndex) => {
+        company.fleetShipIds.forEach((shipId, shipIndex) => {
+          if (company.fleetVoyages.some((voyage) => voyage.shipIndex === shipIndex)) return;
+          const design = shipData[shipId];
+          if (!design) return;
+          const aiShip: Ship = {
+            id: shipId,
+            name: design.name,
+            crew: 0,
+            cargo: [],
+            durability: design.durability,
+          };
+          const frame = getStartFrame(aiShip);
+          const offset = (shipIndex % 3) * 4;
+          const home = getPortData(company.homePortId).position;
+          markerContext.drawImage(
+            shipSprites,
+            frame * 64,
+            0,
+            64,
+            64,
+            home.x - 7 + offset,
+            home.y - 7 + offset,
+            14,
+            14,
+          );
+        });
         company.fleetVoyages.forEach((voyage) => {
           const design = shipData[voyage.shipId];
           if (!design) return;
