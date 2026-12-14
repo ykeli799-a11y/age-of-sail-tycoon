@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shipData } from '../data/shipData';
 import { getFreightTransportQuote } from './freightTransport';
 
 describe('getFreightTransportQuote', () => {
@@ -29,6 +30,22 @@ describe('getFreightTransportQuote', () => {
     expect(small?.carriedUnits).toBe(50);
     expect(larger?.carriedUnits).toBe(77);
     expect(larger?.revenue).toBeGreaterThan(small?.revenue ?? 0);
+  });
+
+  it('supports all 25 original ship models and respects each hold capacity', () => {
+    expect(Object.keys(shipData)).toHaveLength(25);
+    Object.entries(shipData).forEach(([shipId, ship]) => {
+      const quote = getFreightTransportQuote({
+        originPortId: '1',
+        destinationPortId: '2',
+        routeLength: 100,
+        shipId,
+      });
+      expect(quote).toBeDefined();
+      expect(quote?.shipCapacity).toBe(ship.capacity);
+      expect(quote?.carriedUnits).toBeLessThanOrEqual(ship.capacity);
+      expect(quote?.revenue).toBe((quote?.carriedUnits ?? 0) * (quote?.farePerUnit ?? 0));
+    });
   });
 
   it('pays more for longer sea routes', () => {
