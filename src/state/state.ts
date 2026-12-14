@@ -349,6 +349,7 @@ const loadSavedState = (): SavedState => {
                 ...ship,
                 operationMode: 'direct',
                 scheduledDestinationPortId: undefined,
+                portId: typeof ship.portId === 'string' ? ship.portId : '1',
               }))
             : [],
         },
