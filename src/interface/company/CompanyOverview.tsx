@@ -18,7 +18,7 @@ export default function CompanyOverview() {
     <div className="h-full overflow-y-auto p-4 text-[#34271d]">
       <div className="mb-3 border-b-2 border-[#8a7048] pb-2">
         <div className="text-lg font-bold">航運公司</div>
-        <div className="text-xs">里斯本總部｜公司營運</div>
+        <div className="text-xs">玩家船隊｜公司營運</div>
       </div>
 
       <section className="mb-4">
