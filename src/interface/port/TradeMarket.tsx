@@ -3,7 +3,6 @@ import BuildingWrapper from './BuildingWrapper';
 import MessageBox from '../common/MessageBox';
 import state from '../../state/state';
 import {
-  buyTradeGood,
   dispatchTradeShip,
   dispatchTradeReturn,
   getPassengerServiceQuote,
@@ -18,7 +17,6 @@ import {
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
 import { tradeGoods, TradeGoodId } from '../../data/tradeGoods';
-import { getMarketQuote, getTradeGoodCategory } from '../../state/tradeMarket';
 import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
@@ -108,36 +106,6 @@ export default function TradeMarket() {
 
   const refresh = () => setRefresh((value) => value + 1);
 
-  const fillCargo = () => {
-    if (!selectedShip || selectedShip.operationMode === 'scheduled' || (!!activeVoyage && !atDestination) || (!!activeConvoyVoyage && !atDestination) || (!atBase && !atDestination)) return;
-    const sellPortId = atDestination ? TRADE_HOME_PORT_ID : destinationPortId;
-    const candidates = Object.values(tradeGoods)
-      .map((good) => {
-        const originQuote = getMarketQuote(currentPortId, good.id);
-        const destinationQuote = getMarketQuote(sellPortId, good.id, true);
-        return {
-          id: good.id,
-          price: originQuote.price,
-          stock: originQuote.stock,
-          canSellAtDestination: destinationQuote.accepts,
-          margin: destinationQuote.price - originQuote.price,
-        };
-      })
-      .filter((good) => good.stock > 0 && good.price > 0 && good.canSellAtDestination)
-      .sort((a, b) => b.margin - a.margin);
-    for (const good of candidates) {
-      const space = getAvailableSpace(shipNumber);
-      if (space <= 0 || state.gold <= 0) break;
-      const quantityToBuy = Math.min(
-        space,
-        good.stock,
-        Math.floor(state.gold / good.price),
-      );
-      if (quantityToBuy > 0) buyTradeGood(shipNumber, good.id, quantityToBuy);
-    }
-    refresh();
-  };
-
   const dispatch = () => {
     setDispatchError('');
     const dispatched = activeConvoy
@@ -224,49 +192,6 @@ export default function TradeMarket() {
                     </span>
                   )}
                 </div>
-                {tab === 'buy' && selectedShip && (
-                  <>
-                    {!atBase && !atDestination && (
-                      <div className="text-red-700 mb-2">船隻航行中，抵達目的港後才能採購返航貨物。</div>
-                    )}
-                    <div className="mb-2 text-sm text-[#76552d]">
-                      按下一鍵裝滿艙，系統會依預估價差由高至低採購，並受港口庫存、剩餘艙位及現金限制；同一港口採購期間單價固定。
-                    </div>
-                    <button
-                      className={buttonClass}
-                      disabled={selectedShip.operationMode === 'scheduled' || (!atBase && !atDestination) || (!!activeVoyage && !atDestination) || getAvailableSpace(shipNumber) <= 0 || state.gold <= 0}
-                      onClick={fillCargo}
-                    >
-                      一鍵裝滿艙
-                    </button>
-                    <div className="grid grid-cols-2 gap-2">
-                      {Object.values(tradeGoods).map((good) => {
-                        const quote = getMarketQuote(currentPortId, good.id);
-                        return (
-                          <div key={good.id} className="flex flex-wrap items-center justify-between border border-[#9a825b] p-2">
-                            <span>
-                              {good.name}　單價 {quote.price.toLocaleString()}
-                              <span className="ml-2 text-sm text-[#76552d]">
-                                {quote.specialty ? '當地生產' : quote.imported ? '投資引進' : '無供應'}・{getTradeGoodCategory(good.id)}・庫存 {quote.stock}
-                                {quote.accepts && !quote.available ? '・缺貨' : ''}
-                              </span>
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-3 border-t border-[#8a7048] pt-2">
-                      <strong>目前船貨：</strong>
-                      {selectedShip.cargo.filter((item) => item.type in tradeGoods).length === 0
-                        ? '尚無貿易貨物'
-                        : selectedShip.cargo.filter((item) => item.type in tradeGoods).map((item) => (
-                            <span className="mr-4" key={item.type}>
-                              {tradeGoods[item.type as TradeGoodId].name} × {item.quantity}
-                            </span>
-                          ))}
-                    </div>
-                  </>
-                )}
                 {tab === 'dispatch' && selectedShip && (
                   <div className="space-y-3">
                     <section className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
