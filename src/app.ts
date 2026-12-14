@@ -9,6 +9,7 @@ import createPort from './game/port/port';
 import state, { saveState } from './state/state';
 import { updateGeneral } from './state/actionsPort';
 import { setDockedFleetPositions, worldTimeTick } from './state/actionsWorld';
+import { hasActiveTransportSimulation } from './state/transportClock';
 
 type VoyageWorld = ReturnType<typeof createWorld>;
 
@@ -52,7 +53,7 @@ const start = async () => {
         // shared clock here as well, or the second update skips character
         // movement on nearly every frame and makes directional input stutter.
         state.port.update();
-        if (PercentNextMove.get() === 0 && state.tradeVoyages.length > 0) {
+        if (PercentNextMove.get() === 0 && hasActiveTransportSimulation(state)) {
           worldTimeTick();
         }
         state.port.draw();
@@ -60,7 +61,7 @@ const start = async () => {
         // Building screens do not run the port scene update, so advance the
         // shared clock here to keep dispatched ships moving at the same rate.
         PercentNextMove.update();
-        if (PercentNextMove.get() === 0 && state.tradeVoyages.length > 0) {
+        if (PercentNextMove.get() === 0 && hasActiveTransportSimulation(state)) {
           worldTimeTick();
         }
       }
