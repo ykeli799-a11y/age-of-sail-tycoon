@@ -429,10 +429,11 @@ export const runAICompanyQuarter = (quarter: number): void => {
         opportunity.routeLength * actualPassengerCount *
           AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
       );
-      let remainingCapacity =
-        shipCapacity - actualPassengerCount * AI_PASSENGER_CARGO_UNITS;
-      let routeCargoUnits = 0;
-      let cargoPurchaseCost = 0;
+      const routeCargoUnits = Math.max(0, Math.min(
+        opportunity.freightUnits,
+        shipCapacity - actualPassengerCount * AI_PASSENGER_CARGO_UNITS,
+      ));
+      const cargoPurchaseCost = 0;
       const cargo: Array<{ goodId: TradeGoodId; quantity: number }> = [];
 
       if (actualPassengerCount > 0) {
@@ -440,32 +441,6 @@ export const runAICompanyQuarter = (quarter: number): void => {
         purchaseCost += actualPassengerCost;
         passengerCost += actualPassengerCost;
         passengersDispatched += actualPassengerCount;
-      }
-
-      for (const good of opportunity.freight) {
-        if (remainingCapacity <= 0 || company.cash < good.buyPrice) break;
-        const currentBuy = getMarketQuote(company.homePortId, good.goodId);
-        const quantity = Math.min(
-          currentBuy.stock,
-          remainingCapacity,
-          Math.floor(company.cash / Math.max(1, currentBuy.price)),
-        );
-        if (quantity <= 0) continue;
-
-        const purchase = buyMarketBatch(
-          company.homePortId,
-          good.goodId,
-          quantity,
-          company.cash,
-        );
-        if (!purchase) continue;
-
-        company.cash -= purchase.total;
-        purchaseCost += purchase.total;
-        cargoPurchaseCost += purchase.total;
-        cargo.push({ goodId: good.goodId, quantity });
-        routeCargoUnits += quantity;
-        remainingCapacity -= quantity;
       }
 
       if (actualPassengerCount <= 0 && routeCargoUnits <= 0) return;
@@ -493,6 +468,12 @@ export const runAICompanyQuarter = (quarter: number): void => {
         returnPassengerCost: 0,
         returnCargo: [],
         returnCargoPurchaseCost: 0,
+        freightUnits: routeCargoUnits,
+        freightFare: opportunity.freightFare,
+        freightRevenue: routeCargoUnits * opportunity.freightFare,
+        returnFreightUnits: 0,
+        returnFreightFare: 0,
+        returnFreightRevenue: 0,
       });
     });
 
@@ -510,7 +491,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
     )];
     company.activeFreightRoutes = [...new Set(
       activeVoyages
-        .filter((voyage) => voyage.status === 'outbound' && voyage.cargo.length > 0)
+        .filter((voyage) => voyage.status === 'outbound' && (voyage.freightUnits ?? 0) > 0 || voyage.status === 'returning' && (voyage.returnFreightUnits ?? 0) > 0)
         .map((voyage) => voyage.destinationPortId),
     )];
 
