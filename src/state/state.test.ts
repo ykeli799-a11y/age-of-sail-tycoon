@@ -16,9 +16,24 @@ beforeEach(() => {
 });
 
 describe('game save state', () => {
+  test('starts a new game with a working capital and starter vessel', async () => {
+    const { default: state } = await import('./state');
+
+    expect(state.gold).toBe(180000);
+    expect(state.fleets['1'].ships).toHaveLength(1);
+    expect(state.fleets['1'].ships[0]).toMatchObject({
+      id: '6',
+      name: '探索者',
+      portId: '1',
+      crew: 10,
+      operationMode: 'direct',
+    });
+  });
+
   test('restores an in-flight trade voyage after a page reload', async () => {
     const { default: state, saveState } = await import('./state');
 
+    state.fleets['1'].ships = [];
     state.portId = null;
     state.tradeMapView = true;
     state.fleets['1'].position = { x: 840, y: 358 };
