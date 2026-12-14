@@ -43,6 +43,13 @@ const start = async () => {
   const voyageWorlds = new Map<number, VoyageWorld>();
 
   const loop = () => {
+    const transportSimulationActive = hasActiveTransportSimulation({
+      tradeVoyages: state.tradeVoyages,
+      tradeConvoyVoyages: state.tradeConvoyVoyages,
+      aiCompanies: state.aiCompanies,
+      playerFleetShips: state.fleets['1'].ships,
+    });
+
     if (state.portId !== null) {
       if (!state.port) {
         state.port = createPort(state.portId);
@@ -53,7 +60,7 @@ const start = async () => {
         // shared clock here as well, or the second update skips character
         // movement on nearly every frame and makes directional input stutter.
         state.port.update();
-        if (PercentNextMove.get() === 0 && hasActiveTransportSimulation(state)) {
+        if (PercentNextMove.get() === 0 && transportSimulationActive) {
           worldTimeTick();
         }
         state.port.draw();
@@ -61,7 +68,7 @@ const start = async () => {
         // Building screens do not run the port scene update, so advance the
         // shared clock here to keep dispatched ships moving at the same rate.
         PercentNextMove.update();
-        if (PercentNextMove.get() === 0 && hasActiveTransportSimulation(state)) {
+        if (PercentNextMove.get() === 0 && transportSimulationActive) {
           worldTimeTick();
         }
       }
