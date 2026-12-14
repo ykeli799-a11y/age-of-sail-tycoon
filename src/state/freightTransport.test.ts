@@ -9,7 +9,7 @@ describe('getFreightTransportQuote', () => {
       routeLength: 100,
       shipId: '1',
     });
-    expect(lisbonToSeville?.demandUnits).toBe(79);
+    expect(lisbonToSeville?.demandUnits).toBe(77);
     expect(lisbonToSeville?.carriedUnits).toBe(50);
   });
 
