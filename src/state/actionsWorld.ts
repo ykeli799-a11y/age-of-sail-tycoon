@@ -14,11 +14,7 @@ import {
   getWind,
 } from '../game/world/windCurrent';
 import { START_DATE } from '../constants';
-import {
-  getTimeOfDay,
-  positionAdjacentToPort,
-  shouldUpdateWorldStatus,
-} from './selectors';
+import { positionAdjacentToPort } from './selectors';
 import { Position } from '../types';
 
 export const dock = (position: Position) => {
@@ -46,28 +42,6 @@ export const dock = (position: Position) => {
   updateInterface.dayAtSea(state.dayAtSea);
 
   return true;
-};
-
-const updateProvisions = () => {
-  const provisions = {
-    water: 0,
-    food: 0,
-    lumber: 0,
-    shot: 0,
-  };
-
-  const playerFleet = state.fleets[1];
-
-  playerFleet.ships.forEach((ship) => {
-    ship.cargo.forEach((item) => {
-      if (Object.prototype.hasOwnProperty.call(provisions, item.type)) {
-        const provisionType = item.type as keyof typeof provisions;
-        provisions[provisionType] += item.quantity;
-      }
-    });
-  });
-
-  updateInterface.provisions(provisions);
 };
 
 export const updateWorldStatus = () => {
