@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { getFreightTransportQuote } from './freightTransport';
+
+describe('getFreightTransportQuote', () => {
+  it('uses city industry and destination economy to create freight demand', () => {
+    const lisbonToSeville = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: '1',
+    });
+    expect(lisbonToSeville?.demandUnits).toBe(79);
+    expect(lisbonToSeville?.carriedUnits).toBe(50);
+  });
+
+  it('limits freight by each ship model capacity', () => {
+    const small = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: '1',
+    });
+    const larger = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: '4',
+    });
+    expect(small?.carriedUnits).toBe(50);
+    expect(larger?.carriedUnits).toBe(79);
+    expect(larger?.revenue).toBeGreaterThan(small?.revenue ?? 0);
+  });
+
+  it('pays more for longer sea routes', () => {
+    const short = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: '1',
+    });
+    const long = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 400,
+      shipId: '1',
+    });
+    expect(long?.farePerUnit).toBeGreaterThan(short?.farePerUnit ?? 0);
+    expect(long?.revenue).toBeGreaterThan(short?.revenue ?? 0);
+  });
+
+  it('rejects invalid or identical ports and unknown ship models', () => {
+    expect(getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '1',
+      routeLength: 100,
+      shipId: '1',
+    })).toBeUndefined();
+    expect(getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 0,
+      shipId: '1',
+    })).toBeUndefined();
+    expect(getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: 'missing',
+    })).toBeUndefined();
+  });
+});
