@@ -245,7 +245,7 @@ export default function TradeMarket() {
                                 <div className="flex flex-wrap gap-1">
                                   <button type="button" className={buttonClass} disabled={!!voyage && voyage.status !== 'atDestination' || (!voyage && !membersReady) || (voyage?.status === 'atDestination' && !membersReady)} onClick={() => {
                                     const ok = voyage?.status === 'atDestination' ? dispatchTradeConvoyReturn(convoy.id) : dispatchTradeConvoy(convoy.id);
-                                    if (ok) refresh(); else setDispatchError('編隊派遣失敗：請確認全隊船隻均已裝貨、沒有其他航程，且整隊航程符合最短航程船的限制。');
+                                    if (ok) refresh(); else setDispatchError('編隊派遣失敗：請確認船隻沒有其他航程，且整隊航程符合最短航程船的限制。');
                                   }}>{voyage?.status === 'atDestination' ? '全隊返航' : voyage ? '航行中' : '整隊出航'}</button>
                                   <button type="button" className={buttonClass} disabled={!!voyage} onClick={() => { if (disbandTradeConvoy(convoy.id)) refresh(); }}>解散編隊</button>
                                 </div>
@@ -258,12 +258,12 @@ export default function TradeMarket() {
                     <div className="border border-[#9a825b] bg-[#f5e9c8] p-3">
                       <strong>船隻經營模式</strong>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <button className={buttonClass} disabled={(selectedShip.operationMode ?? 'direct') === 'direct' || !!activeVoyage || fleet.filter((ship, index) => index !== shipNumber && (ship.operationMode ?? 'direct') === 'direct').length >= 3} onClick={() => { if (setShipOperationMode(shipNumber, 'direct')) refresh(); }}>設為直營船</button>
+                        <button className={buttonClass} disabled={(selectedShip.operationMode ?? 'direct') === 'direct' || !!activeVoyage} onClick={() => { if (setShipOperationMode(shipNumber, 'direct')) refresh(); }}>設為直營船</button>
                         <button className={buttonClass} disabled={!!activeVoyage || !destinationPortId || destinationPortId === basePortId || destinationPort.isSupplyPort} onClick={() => { if (setShipOperationMode(shipNumber, 'scheduled', destinationPortId)) refresh(); }}>設為定期船（固定目前目的港）</button>
                       </div>
-                      <div className="mt-1 text-sm">定期船會自動採購、航行、出售、採購返程貨物並返航；世界地圖仍會顯示實際船位。定期船不提供手動買賣／派遣操作，需先改回直營船。直營船數量不設上限。</div>
+                      <div className="mt-1 text-sm">定期船會依固定航線自動承接城市貨運與客運、航行並返航；世界地圖會顯示實際船位。定期船不提供手動派遣操作，需先改回直營船。直營船數量不設上限。</div>
                     </div>
-                    <div>{atDestination ? '旅客已在目的港下船並結算票價。你可以先購買回程貨物，也可以讓船隻空船返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售貨物並結算旅客票價。'}</div>
+                    <div>{atDestination ? '旅客已在目的港下船，貨運已完成結算；船隻可承接回程城市貨運後返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後依實際運送的貨物與旅客結算運費。'}</div>
                     <label className="block">
                       {atDestination ? '返航目的港：' : '目的港：'}
                       {atDestination ? (
@@ -306,7 +306,7 @@ export default function TradeMarket() {
                           </label>
                           {portsByTradeRegion[destinationRegion].length === 0 && (
                             <div className="w-full text-red-700 text-base">
-                              此區目前沒有可派遣的貿易港口；澳洲等地的據點目前屬於補給港。
+                              此區目前沒有可派遣的運輸港口；區域外據點不納入本版航運範圍。
                             </div>
                           )}
                         </div>
@@ -343,7 +343,7 @@ export default function TradeMarket() {
                         })}
                       </div>
                       {destinationPort.isSupplyPort && (
-                        <div className="text-red-700 mt-2">此港口目前不開放船隊貿易。</div>
+                        <div className="text-red-700 mt-2">此港口目前不開放船隊運輸。</div>
                       )}
                     </div>
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
@@ -352,11 +352,11 @@ export default function TradeMarket() {
                         <strong>旅客運輸</strong>
                         <div className="mt-1 text-sm">
                           本航線依實際海上航程計價；節慶、疫病、戰爭等事件會改變兩端港口的旅客需求。
-                          每位旅客占用 4 單位船艙空間，與貨物共用載運容量。
+                          每位旅客占用 4 單位船艙空間，與貨運共用載運容量。
                         </div>
                         {passengerQuote ? (
                           <div className="mt-2 flex flex-wrap items-center gap-3">
-                            <span>市場需求：{passengerQuote.demand} 人</span>
+                            <span>旅客需求：{passengerQuote.demand} 人</span>
                             <span>可用客位：{passengerQuote.availableSeats} 人</span>
                             <span>票價：{passengerQuote.farePerPassenger.toLocaleString()} 金幣／人</span>
                             <label className="flex items-center gap-2">
