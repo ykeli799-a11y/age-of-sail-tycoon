@@ -13,6 +13,8 @@ export interface Ship {
   id: string;
   operationMode?: 'direct' | 'scheduled';
   scheduledDestinationPortId?: string;
+  /** Current port of the ship when it is not at sea. */
+  portId?: string;
   name: string;
   crew: number;
   cargo: Cargo[];
