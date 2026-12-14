@@ -276,6 +276,11 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
         result.passengerVoyages += 1;
       }
 
+      const freightRevenue = (current.freightUnits ?? 0) * (current.freightFare ?? 0);
+      company.cash += freightRevenue;
+      voyageRevenue += freightRevenue;
+      result.cargoUnits += current.freightUnits ?? 0;
+
       current.cargo.forEach(({ goodId, quantity }) => {
         const saleQuote = getMarketQuote(current.destinationPortId, goodId, true);
         const saleRevenue = saleQuote.price * quantity;
@@ -301,12 +306,17 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
       current.returnPassengerCost = returnLoad.returnPassengerCost;
       current.returnCargo = returnLoad.returnCargo;
       current.returnCargoPurchaseCost = returnLoad.returnCargoPurchaseCost;
+      current.returnFreightUnits = returnLoad.returnFreightUnits;
+      current.returnFreightFare = returnLoad.returnFreightFare;
+      current.returnFreightRevenue = returnLoad.returnFreightRevenue;
 
       current.passengerCount = 0;
       current.passengerFare = 0;
       current.passengerCost = 0;
       current.cargo = [];
       current.cargoPurchaseCost = 0;
+      current.freightUnits = 0;
+      current.freightRevenue = 0;
     }
 
     if (progress.status === 'completed') {
@@ -321,6 +331,13 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
         result.passengerRevenue += passengerRevenue;
         result.passengerVoyages += 1;
       }
+      const returnFreightRevenue = current.returnFreightRevenue ?? (
+        (current.returnFreightUnits ?? 0) * (current.returnFreightFare ?? 0)
+      );
+      company.cash += returnFreightRevenue;
+      returnRevenue += returnFreightRevenue;
+      result.cargoUnits += current.returnFreightUnits ?? 0;
+
       current.returnCargo.forEach(({ goodId, quantity }) => {
         const saleQuote = getMarketQuote(company.homePortId, goodId, true);
         const saleRevenue = saleQuote.price * quantity;
