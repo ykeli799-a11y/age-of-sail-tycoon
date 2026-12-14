@@ -682,9 +682,6 @@ export const createQuarterlyTradeReport = () => {
   const completed = state.tradeReports.filter(
     (report) => report.completedAt > previousGeneratedAt,
   );
-  const scheduledShips = getPlayerFleet().filter(
-    (ship) => ship.operationMode === 'scheduled',
-  );
   const passengerCompleted = [
     ...state.tradeReports.filter(
       (report) => (report.passengerDeliveredAt ?? report.completedAt) > previousGeneratedAt,
@@ -730,7 +727,6 @@ export const createQuarterlyTradeReport = () => {
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
     revenue: completedQuarterRevenue + activeOutboundRevenue,
     profit: completedQuarterRevenue + activeOutboundRevenue,
-    scheduledShipCount: scheduledShips.length,
     shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
     passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
     passengerRevenue: passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
@@ -1084,7 +1080,6 @@ export const advanceTradeVoyages = () => {
       const destination = getPortData(voyage.destinationPortId);
       completed.push({
         shipName: ship.name,
-        operationMode: ship.operationMode ?? 'direct',
         destinationName: destination.name,
         purchaseCost: voyage.purchaseCost,
         revenue: voyage.revenue,
