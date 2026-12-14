@@ -232,6 +232,7 @@ export interface State {
   portId: string | null;
   buildingId: string | null;
   timePassed: number;
+  quarterAdvanceInProgress: boolean;
   world: World;
   fleets: Fleets;
   seaArea: number | undefined;
@@ -490,6 +491,7 @@ const savedState = loadSavedState();
 
 const state = {
   timePassed: START_TIME_PASSED,
+  quarterAdvanceInProgress: false,
   fleets,
   dayAtSea: 0,
   gold: 0,
