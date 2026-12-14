@@ -82,8 +82,7 @@ export default function TradeMarket() {
     : activeConvoyVoyage?.status === 'atDestination'
       ? activeConvoyVoyage.destinationPortId
       : TRADE_HOME_PORT_ID;
-  const activeConvoyMembersReady = !!activeConvoy && activeConvoy.shipNumbers.every((number) =>
-    fleet[number]?.cargo.some((item) => item.type in tradeGoods));
+  const activeConvoyMembersReady = !!activeConvoy && activeConvoy.shipNumbers.every((number) => !!fleet[number]);
   const currentPort = getPortData(currentPortId);
   const basePortId = TRADE_HOME_PORT_ID;
   const atBase = currentPortId === basePortId;
@@ -226,7 +225,7 @@ export default function TradeMarket() {
                             setSelectedConvoyShips([]);
                             refresh();
                           } else {
-                            setDispatchError('編隊建立失敗：請確認至少兩艘直營船、沒有重複編隊，且所有船隻都能航行這段路線。');
+                            setDispatchError('編隊建立失敗：請確認至少兩艘直營船、沒有重複編隊，且船隻都能航行這段路線。');
                           }
                         }}
                       >建立編隊（{selectedConvoyShips.length} 艘）</button>
@@ -234,7 +233,7 @@ export default function TradeMarket() {
                         <div className="mt-2 border-t border-[#9a825b] pt-2">
                           {state.tradeConvoys.map((convoy) => {
                             const voyage = state.tradeConvoyVoyages.find((item) => item.convoyId === convoy.id);
-                            const membersReady = convoy.shipNumbers.every((number) => fleet[number]?.cargo.some((item) => item.type in tradeGoods));
+                            const membersReady = convoy.shipNumbers.every((number) => !!fleet[number]);
                             return (
                               <div key={convoy.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b18a] py-1">
                                 <span>
