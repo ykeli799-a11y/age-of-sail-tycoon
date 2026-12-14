@@ -180,7 +180,7 @@ export default function TradeMarket() {
               <div>目前港口：{t(currentPort.name)}</div>
             </div>
             <div className="flex gap-2 mb-3">
-              <button className={buttonClass} onClick={() => setTab('buy')}>採購商品</button>
+              
               <button className={buttonClass} onClick={() => setTab('dispatch')}>派遣船隊</button>
               <button className={buttonClass} onClick={() => setTab('reports')}>航行報告（{state.tradeReports.length}）</button>
             </div>
