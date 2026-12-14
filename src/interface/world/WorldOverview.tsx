@@ -409,7 +409,7 @@ export default function WorldOverview() {
           </div>
           <button
             type="button"
-            disabled={!state.fleets['1'].ships.length || state.tradeVoyages.some((voyage) => voyage.shipNumber === selectedShipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber))}
+            disabled={!state.fleets['1'].ships.length || state.tradeVoyages.some((voyage) => voyage.shipNumber === selectedShipNumber && voyage.status !== 'atDestination') || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber))}
             className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold disabled:opacity-50"
             onClick={() => {
               const ok = dispatchTradeShip(selectedShipNumber, activePortId, passengerCount);
