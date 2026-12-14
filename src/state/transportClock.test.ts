@@ -16,6 +16,7 @@ describe('transport simulation clock', () => {
       tradeVoyages: [],
       tradeConvoyVoyages: [{}],
       aiCompanies: [],
+      playerFleetShips: [],
     })).toBe(true);
   });
 
