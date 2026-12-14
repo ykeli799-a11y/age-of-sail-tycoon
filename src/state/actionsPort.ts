@@ -584,6 +584,7 @@ export const createTradeConvoy = (
 };
 
 export const dispatchTradeConvoy = (convoyId: string): boolean => {
+  if (state.quarterAdvanceInProgress) return false;
   const convoy = state.tradeConvoys.find((item) => item.id === convoyId);
   if (!convoy || state.tradeConvoyVoyages.some((voyage) => voyage.convoyId === convoyId)) return false;
   if (state.portId !== TRADE_HOME_PORT_ID) return false;
@@ -626,6 +627,7 @@ export const dispatchTradeConvoy = (convoyId: string): boolean => {
 };
 
 export const dispatchTradeConvoyReturn = (convoyId: string): boolean => {
+  if (state.quarterAdvanceInProgress) return false;
   const voyage = state.tradeConvoyVoyages.find((item) => item.convoyId === convoyId && item.status === 'atDestination');
   const convoy = state.tradeConvoys.find((item) => item.id === convoyId);
   if (!voyage || !convoy) return false;
