@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import state from '../../state/state';
 import { getPortData } from '../../game/port/portUtils';
@@ -10,11 +10,6 @@ const formatMoney = (value: number) => Math.round(value).toLocaleString();
 
 export default function CompanyOverview() {
   const [, setRefresh] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setRefresh((value) => value + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const activeVoyages = state.tradeVoyages.length + state.tradeConvoyVoyages.length;
   const completedVoyages = state.tradeReports;
