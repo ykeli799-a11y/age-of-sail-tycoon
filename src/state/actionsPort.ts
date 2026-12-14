@@ -23,6 +23,7 @@ import { canConvoySailRoute, getConvoyProfile, getConvoyMovementSpeed } from '..
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
+import { getPassengerRouteDistance } from './passengerRoutes';
 import { getFreightTransportQuote } from './freightTransport';
 import { getActiveWorldEvents } from './worldEvents';
 
@@ -557,6 +558,7 @@ export const setShipOperationMode = (
     if (!destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return false;
     const destination = getPortData(destinationPortId);
     if (destination.isSupplyPort) return false;
+    if (!getPassengerRouteDistance(TRADE_HOME_PORT_ID, destinationPortId)) return false;
     const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, destinationPortId);
     if (!route || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
     ship.operationMode = 'scheduled';
@@ -616,6 +618,7 @@ export const dispatchTradeConvoy = (convoyId: string): boolean => {
   const members = convoy.shipNumbers.map((shipNumber) => ({ shipNumber, ship: getPlayerFleetShip(shipNumber) }));
   if (members.some(({ ship, shipNumber }) => !ship || (ship.operationMode ?? 'direct') !== 'direct' ||
     state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber))) return false;
+  if (!getPassengerRouteDistance(TRADE_HOME_PORT_ID, convoy.destinationPortId)) return false;
   const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, convoy.destinationPortId);
   if (!route || route.length < 2) return false;
   const routeLength = getSeaRouteLength(route);
@@ -656,6 +659,7 @@ export const dispatchTradeConvoyReturn = (convoyId: string): boolean => {
   if (!voyage || !convoy) return false;
   const members = convoy.shipNumbers.map((shipNumber) => getPlayerFleetShip(shipNumber));
   if (members.some((ship) => !ship)) return false;
+  if (!getPassengerRouteDistance(voyage.destinationPortId, TRADE_HOME_PORT_ID)) return false;
   const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, voyage.destinationPortId);
   if (!route || route.length < 2) return false;
   const routeLength = getSeaRouteLength(route);
@@ -768,6 +772,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   const goods = ship.cargo.filter((item) => item.type in tradeGoods);
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
+  if (!getPassengerRouteDistance(basePortId, destinationPortId)) { lastTradeDispatchError = '本版本僅開放北歐與地中海航線。'; return false; }
 
   const from = getPortData(basePortId);
   const to = getPortData(destinationPortId);
