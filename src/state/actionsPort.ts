@@ -1113,7 +1113,7 @@ export const advanceTradeVoyages = () => {
       interfaceNeedsUpdate = true;
     } else {
       const home = getPortData(voyage.originPortId);
-      const returnRevenue = home.isSupplyPort
+      let returnRevenue = home.isSupplyPort
         ? 0
         : ship.cargo.reduce((total, item) => {
             if (!(item.type in tradeGoods)) return total;
@@ -1128,6 +1128,7 @@ export const advanceTradeVoyages = () => {
         }
       });
       ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
+      returnRevenue += voyage.returnFreightRevenue ?? 0;
       voyage.revenue += returnRevenue;
       state.gold += returnRevenue;
       const destination = getPortData(voyage.destinationPortId);
