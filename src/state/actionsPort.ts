@@ -12,6 +12,7 @@ import { TradeGoodId, tradeGoods } from '../data/tradeGoods';
 import { buyMarketBatch, clearMarketPriceSession, getMarketQuote, getTradeInvestmentInfo, TRADE_INVESTMENT_STEP, sellToMarket } from './tradeMarket';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport, TradeConvoy, TradeConvoyVoyage } from './state';
+import { getScheduledShippingAction } from './scheduledShipping';
 
 import { START_DATE } from '../constants';
 import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
@@ -764,13 +765,16 @@ export const createQuarterlyTradeReport = () => {
 
 const runScheduledShipping = () => {
   getPlayerFleet().forEach((ship, shipNumber) => {
-    if (ship.operationMode !== 'scheduled' || !ship.scheduledDestinationPortId) return;
     const voyage = state.tradeVoyages.find((item) => item.shipNumber === shipNumber);
-    if (voyage?.status === 'outbound' || voyage?.status === 'returning') return;
+    const action = getScheduledShippingAction({
+      operationMode: ship.operationMode ?? 'direct',
+      destinationPortId: ship.scheduledDestinationPortId,
+      voyageStatus: voyage?.status,
+    });
 
-    if (voyage?.status === 'atDestination') {
+    if (action === 'return') {
       dispatchTradeReturn(shipNumber);
-    } else if (!voyage) {
+    } else if (action === 'dispatch' && ship.scheduledDestinationPortId) {
       dispatchTradeShip(shipNumber, ship.scheduledDestinationPortId);
     }
   });
