@@ -762,20 +762,6 @@ export const createQuarterlyTradeReport = () => {
   updateGeneral();
 };
 
-const runScheduledShipping = () => {
-  getPlayerFleet().forEach((ship, shipNumber) => {
-    if (ship.operationMode !== 'scheduled' || !ship.scheduledDestinationPortId) return;
-    const voyage = state.tradeVoyages.find((item) => item.shipNumber === shipNumber);
-    if (voyage?.status === 'outbound' || voyage?.status === 'returning') return;
-
-    if (voyage?.status === 'atDestination') {
-      dispatchTradeReturn(shipNumber);
-    } else if (!voyage) {
-      dispatchTradeShip(shipNumber, ship.scheduledDestinationPortId);
-    }
-  });
-};
-
 let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
@@ -999,7 +985,6 @@ export const advanceTradeVoyages = () => {
   const convoyChanged = advanceTradeConvoyVoyages();
   if (!state.tradeVoyages.length) {
     if (convoyChanged) updateGeneral();
-    runScheduledShipping();
     return;
   }
 
@@ -1154,5 +1139,4 @@ export const advanceTradeVoyages = () => {
   state.tradeVoyages = activeVoyages;
 
   if (interfaceNeedsUpdate || convoyChanged) updateGeneral();
-  runScheduledShipping();
 };
