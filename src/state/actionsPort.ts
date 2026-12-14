@@ -106,13 +106,9 @@ export const enterBuilding = (buildingId: string) => {
   updateGeneral();
 };
 
-export const exitBuilding = (sleep = false) => {
-  if (!sleep) {
-    state.timePassed += sample([40, 60, 80]);
-  } else {
-    state.timePassed += minutesUntilNextMorning(state.timePassed);
-  }
-
+export const exitBuilding = (_sleep = false) => {
+  // Building visits no longer advance the calendar. Time moves only when the
+  // player explicitly ends a quarter from the management interface.
   state.buildingId = null;
 
   if (isDay()) {
