@@ -14,7 +14,7 @@
 
 ## 線上遊玩
 
-[開啟繁體中文版遊戲](https://ykeli799-a11y.github.io/uncharted-waters-2/)
+[開啟繁體中文版遊戲](https://ykeli799-a11y.github.io/age-of-sail-tycoon/)
 
 ## 操作方式
 
