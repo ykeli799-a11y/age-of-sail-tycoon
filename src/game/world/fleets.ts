@@ -12,7 +12,7 @@ interface Cargo {
 export interface Ship {
   id: string;
   operationMode?: 'direct' | 'scheduled';
-  scheduledDestinationPortId?: string;
+  currentPortId?: string;
   name: string;
   crew: number;
   cargo: Cargo[];
