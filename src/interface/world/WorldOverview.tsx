@@ -364,7 +364,7 @@ export default function WorldOverview() {
         </div>
       </div>
       <WorldNewsTicker />
-      <div ref={mapViewportRef} className="min-h-0 flex-1 overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]">
+      <div ref={mapViewportRef} className={`min-h-0 ${selectedPort ? "min-h-[120px] flex-[3]" : "flex-1"} overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]`}>
         <div className="relative" style={{ width: `${zoom * 100}%` }}>
         <canvas
           ref={mapCanvasRef}
@@ -395,6 +395,7 @@ export default function WorldOverview() {
         })}
         </div>
       </div>
+      <div className={selectedPort ? 'mt-2 min-h-0 flex-[2] overflow-y-auto' : 'mt-2 shrink-0'}>
       <div className="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold">
         <span>城市小點：點選查看城市資訊</span>
         <span>船隻圖示：目前航行位置</span>
@@ -533,6 +534,7 @@ export default function WorldOverview() {
           {state.fleets['1'].ships[voyage.shipNumber]?.name ?? '船隻'}：派船返航
         </button>
       ))}
+      </div>
     </div>
   );
 }
