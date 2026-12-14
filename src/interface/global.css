@@ -239,6 +239,14 @@
   #game .mobile-left-panel { left: 0 !important; transform: translateX(-105%); }
   #game .mobile-right-panel { right: 0 !important; transform: translateX(105%); }
 
+  /* Company report uses the original dark-brown text palette. Keep its drawer
+     on a parchment surface so labels and financial figures remain readable. */
+  #game .mobile-right-panel {
+    background: #ead7a5 !important;
+    color: #34271d !important;
+    border-left: 3px solid #8a7048;
+  }
+
   #game .mobile-panels-status .mobile-left-panel { transform: translateX(0); }
   #game .mobile-panels-company .mobile-right-panel { transform: translateX(0); }
 
