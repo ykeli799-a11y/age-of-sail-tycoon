@@ -347,7 +347,8 @@ const loadSavedState = (): SavedState => {
           ships: Array.isArray(savedPlayerFleet?.ships)
             ? savedPlayerFleet.ships.map((ship, index) => ({
                 ...ship,
-                operationMode: ship.operationMode ?? (index < 3 ? 'direct' : 'scheduled'),
+                operationMode: 'direct',
+                currentPortId: typeof ship.currentPortId === 'string' ? ship.currentPortId : (candidate.tradeBasePortId ?? '1'),
               }))
             : [],
         },
