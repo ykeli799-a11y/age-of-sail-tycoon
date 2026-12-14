@@ -13,6 +13,7 @@ import { t } from '../../i18n/zhHant';
 import { getPassengerDemand, getPassengerFareQuote } from '../../state/passengerFares';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getFreightTransportQuote } from '../../state/freightTransport';
+import { dispatchTradeReturn, dispatchTradeShip, getLastTradeDispatchError } from '../../state/actionsPort';
 import WorldNewsTicker from './WorldNewsTicker';
 
 const WORLD_MAP_ROWS = 1080;
@@ -24,6 +25,9 @@ export default function WorldOverview() {
   const mapViewportRef = useRef<HTMLDivElement>(null);
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
+  const [selectedShipNumber, setSelectedShipNumber] = useState(0);
+  const [passengerCount, setPassengerCount] = useState(0);
+  const [dispatchMessage, setDispatchMessage] = useState('');
   // On phones, open directly on the Northern Europe–Mediterranean trade area.
   const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 3.2 : 1);
   const [, setRefresh] = useState(0);
@@ -373,6 +377,64 @@ export default function WorldOverview() {
           )}
         </div>
       )}
+      {selectedPort && activePortId !== '1' && routeLength > 0 && (
+        <div className="mt-2 shrink-0 border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
+          <div className="mb-2 font-bold">派遣船隻｜本回合出發</div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-1 text-xs">
+              船隻
+              <select
+                className="min-w-0 border border-[#8a7048] bg-[#fff9e9] p-2"
+                value={selectedShipNumber}
+                onChange={(event) => setSelectedShipNumber(Number(event.target.value))}
+              >
+                {state.fleets['1'].ships.map((ship, index) => (
+                  <option key={index} value={index}>{ship.name}｜{t(shipData[ship.id]?.name ?? ship.id)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs">
+              載客人數
+              <input
+                className="min-w-0 border border-[#8a7048] bg-[#fff9e9] p-2"
+                type="number"
+                min="0"
+                max={passengerDemand?.demand ?? 0}
+                value={passengerCount}
+                onChange={(event) => setPassengerCount(Math.max(0, Number(event.target.value) || 0))}
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            disabled={!state.fleets['1'].ships.length || state.tradeVoyages.some((voyage) => voyage.shipNumber === selectedShipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber))}
+            className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold disabled:opacity-50"
+            onClick={() => {
+              const ok = dispatchTradeShip(selectedShipNumber, activePortId, passengerCount);
+              setDispatchMessage(ok ? '船隻已派出；航程將在季度結算時計算。' : getLastTradeDispatchError());
+              if (ok) setPassengerCount(0);
+              setRefresh((value) => value + 1);
+            }}
+          >
+            派遣至 {t(selectedPort.name)}
+          </button>
+          {dispatchMessage && <div className="mt-1 text-xs">{dispatchMessage}</div>}
+        </div>
+      )}
+      {state.tradeVoyages.filter((voyage) => voyage.status === 'atDestination' && voyage.destinationPortId === activePortId).map((voyage) => (
+        <button
+          type="button"
+          key={voyage.shipNumber}
+          className="mt-2 shrink-0 border-2 border-[#6b4b2b] bg-[#d9bd80] p-2 text-xs font-bold"
+          onClick={() => {
+            const ok = dispatchTradeReturn(voyage.shipNumber);
+            setDispatchMessage(ok ? '已下達返航命令；將於季度結算時計算。' : '返航命令未能執行。');
+            setRefresh((value) => value + 1);
+          }}
+        >
+          {state.fleets['1'].ships[voyage.shipNumber]?.name ?? '船隻'}：派船返航
+        </button>
+      ))}
     </div>
   );
 }
