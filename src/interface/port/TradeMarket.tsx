@@ -23,6 +23,8 @@ import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
 import { getShipCapabilities } from '../../game/world/shipCapabilities';
+import { getPassengerRouteDistance } from '../../state/passengerRoutes';
+import { getFreightTransportQuote } from '../../state/freightTransport';
 
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
@@ -91,6 +93,10 @@ export default function TradeMarket() {
   const destinationPort = getPortData(
     atDestination ? TRADE_HOME_PORT_ID : effectiveDestinationPortId,
   );
+  const freightRouteLength = !atDestination ? getPassengerRouteDistance(basePortId, effectiveDestinationPortId) : undefined;
+  const freightQuote = selectedShip && freightRouteLength
+    ? getFreightTransportQuote({ originPortId: basePortId, destinationPortId: effectiveDestinationPortId, routeLength: freightRouteLength, shipId: selectedShip.id })
+    : undefined;
   const passengerQuote = selectedShip && !atDestination
     ? getPassengerServiceQuote(shipNumber, destinationPortId)
     : null;
@@ -143,7 +149,7 @@ export default function TradeMarket() {
       refresh();
     } else {
       setDispatchError(atDestination
-        ? '返航派遣失敗：請確認船上有返航商品，且船隻仍停泊在目的港。'
+        ? '返航派遣失敗：請確認船隻仍停泊在目的港。'
         : (getLastTradeDispatchError() || '派遣失敗，未能建立航程。'));
     }
   };
@@ -448,12 +454,13 @@ export default function TradeMarket() {
                       className={buttonClass}
                       disabled={selectedShip.operationMode === 'scheduled' || (activeConvoy
                         ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady))
-                        : (atDestination ? (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || (!selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerCount <= 0) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
+                        : (atDestination ? ((activeVoyage?.returnFreightUnits ?? 0) <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || (freightQuote?.carriedUnits ?? 0) <= 0 && passengerCount <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
                       onClick={dispatch}
                     >
-                      {atDestination ? (selectedShip.cargo.some((item) => item.type in tradeGoods) ? '裝貨完成，派船返航' : '空船返航') : '派遣前往目的港'}
+                      {atDestination ? '承接回程貨運，派船返航' : '承接貨運／客運，派遣船隻'}
                     </button>
                     {!atBase && !atDestination && <div className="text-red-700">船隻尚未抵達目的港，暫時不能派遣返航。</div>}
+                    {!atDestination && freightQuote && <div className="mt-2 text-sm">城市貨運需求 {freightQuote.demandUnits} 單位｜本船可承運 {freightQuote.carriedUnits} 單位｜預估貨運收入 {freightQuote.revenue.toLocaleString()} 金幣</div>}
                     {(activeVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'outbound') && <div>{activeConvoy ? '整支編隊正以最慢船速度共用航線前往目的港。' : '船隻正在前往目的港。'}</div>}
                     {(activeVoyage?.status === 'returning' || activeConvoyVoyage?.status === 'returning') && <div>{activeConvoy ? '整支編隊正在共用航線載貨返航。' : '船隻正在載貨返航。'}</div>}
                   </div>
