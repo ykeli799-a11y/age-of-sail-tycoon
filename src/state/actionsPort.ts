@@ -774,7 +774,6 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
   if (!basePortId || state.portId !== basePortId) { lastTradeDispatchError = `出發港狀態不符（目前港口 ${state.portId ?? '無'}，根據地 ${basePortId ?? '無'}）。`; return false; }
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
-  const goods = ship.cargo.filter((item) => item.type in tradeGoods);
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
   if (!getPassengerRouteDistance(basePortId, destinationPortId)) { lastTradeDispatchError = '本版本僅開放北歐與地中海航線。'; return false; }
@@ -805,15 +804,12 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
     freightQuote?.demandUnits ?? 0,
     shipData[ship.id]?.capacity - passengerSpace || 0,
   ));
-  if (passengerCount <= 0 && freightUnits <= 0 && !goods.length) {
+  if (passengerCount <= 0 && freightUnits <= 0) {
     lastTradeDispatchError = '這條航線目前沒有可承接的運輸需求。';
     return false;
   }
   const freightRevenue = freightUnits * (freightQuote?.farePerUnit ?? 0);
-  const purchaseCost = goods.reduce((total, item) => {
-    const id = item.type as TradeGoodId;
-    return total + getMarketQuote(from.id, id).price * item.quantity;
-  }, 0);
+  const purchaseCost = 0;
 
   const voyage: TradeVoyage = {
     shipNumber,
