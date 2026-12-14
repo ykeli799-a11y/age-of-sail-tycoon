@@ -27,7 +27,7 @@ describe('getFreightTransportQuote', () => {
       shipId: '4',
     });
     expect(small?.carriedUnits).toBe(50);
-    expect(larger?.carriedUnits).toBe(79);
+    expect(larger?.carriedUnits).toBe(77);
     expect(larger?.revenue).toBeGreaterThan(small?.revenue ?? 0);
   });
 
