@@ -4,12 +4,16 @@
   "description": "Browser-based remake of Uncharted Waters: New Horizons (大航海時代II)",
   "scripts": {
     "start": "vite",
+    "prestart": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "build": "vite build",
+    "prebuild": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "preview": "vite preview",
     "typecheck": "tsc",
+    "pretypecheck": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "lint": "eslint .",
     "prettier": "prettier --write src/ tests/",
     "test": "vitest",
+    "pretest": "pnpm exec jiti scripts/generate-regional-route-matrix.ts",
     "test:e2e": "playwright test --project=chromium --project=firefox",
     "test:e2e-ui": "playwright test --ui",
     "prepare": "husky"
@@ -20,6 +24,7 @@
   "engines": {
     "node": ">=24.15.0"
   },
+  "packageManager": "pnpm@12.8.1+sha512.f64ba907507f5ceafe06c8d38e6052d0179444580ec1279ddd5bfc11cb48aa8a2644b66598e07e761da84872a9fc57d5f902b87fa49d024198d558612aabbe45",
   "dependencies": {
     "@headlessui/react": "^1.7.3",
     "@heroicons/react": "^2.0.12",
@@ -59,6 +64,5 @@
       "prettier --write",
       "eslint --fix"
     ]
-  },
-  "packageManager": "pnpm@12.8.1+sha512.f64ba907507f5ceafe06c8d38e6052d0179444580ec1279ddd5bfc11cb48aa8a2644b66598e07e761da84872a9fc57d5f902b87fa49d024198d558612aabbe45"
+  }
 }

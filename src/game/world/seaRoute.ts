@@ -48,15 +48,41 @@ const nearestWater = (
   const originY = Math.round(position.y);
 
   for (let radius = 0; radius <= 48; radius += 1) {
+    let best: Position | undefined;
+    let bestWaterNeighbors = -1;
+
+    // A port can sit beside a tiny inland pond or disconnected harbor pixel.
+    // When several water tiles are equally close, prefer the one connected to
+    // the broader sea instead of whichever tile happens to be visited first.
     for (let dy = -radius; dy <= radius; dy += 1) {
       for (let dx = -radius; dx <= radius; dx += 1) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
         const x = (originX + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
         const y = originY + dy;
-        if (y < 0 || y >= rows) continue;
-        if (!collisionAt({ x, y })) return { x, y };
+        if (y < 0 || y >= rows || collisionAt({ x, y })) continue;
+
+        let waterNeighbors = 0;
+        for (let neighborY = -1; neighborY <= 1; neighborY += 1) {
+          for (let neighborX = -1; neighborX <= 1; neighborX += 1) {
+            if (neighborX === 0 && neighborY === 0) continue;
+            const neighbor = {
+              x: (x + neighborX + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS,
+              y: y + neighborY,
+            };
+            if (neighbor.y >= 0 && neighbor.y < rows && !collisionAt(neighbor)) {
+              waterNeighbors += 1;
+            }
+          }
+        }
+
+        if (waterNeighbors > bestWaterNeighbors) {
+          best = { x, y };
+          bestWaterNeighbors = waterNeighbors;
+        }
       }
     }
+
+    if (best) return best;
   }
   return undefined;
 };
@@ -71,13 +97,15 @@ const heuristic = (x: number, y: number, end: Position) => {
 
 /**
  * Finds a navigable route across the original world tilemap.
- * Land collision is checked for every tile; diagonal corner-cutting is forbidden.
+ * Land collision is checked for every tile; diagonal movement is blocked only when
+ * both adjacent orthogonal tiles are land, preserving narrow navigable channels.
  */
 export const findSeaRoute = (
   start: Position,
   end: Position,
   rows: number,
   collisionAt: (position: Position) => boolean,
+  maxVisitedNodesOverride?: number,
 ): Position[] | undefined => {
   const from = nearestWater(start, rows, collisionAt);
   const to = nearestWater(end, rows, collisionAt);
@@ -93,10 +121,9 @@ export const findSeaRoute = (
   // a navigable connection existed. Scale the budget with route distance,
   // while keeping a hard ceiling for mobile browsers.
   const directDistance = heuristic(from.x, from.y, to);
-  const MAX_VISITED_NODES = Math.min(
-    450000,
-    Math.max(30000, Math.ceil(directDistance * 180)),
-  );
+  const MAX_VISITED_NODES = Number.isFinite(maxVisitedNodesOverride)
+    ? Math.max(30000, Math.min(450000, Math.floor(maxVisitedNodesOverride!)))
+    : Math.min(450000, Math.max(30000, Math.ceil(directDistance * 180)));
   const costs = new Map<number, number>();
   const parents = new Map<number, number>();
   const closed = new Set<number>();
@@ -152,7 +179,7 @@ export const findSeaRoute = (
 
       if (dx !== 0 && dy !== 0) {
         if (
-          collisionAt({ x: (x + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS, y }) ||
+          collisionAt({ x: (x + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS, y }) &&
           collisionAt({ x, y: nextY })
         ) continue;
       }

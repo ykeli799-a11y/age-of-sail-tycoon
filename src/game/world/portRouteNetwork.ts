@@ -4,6 +4,8 @@ import { markets } from '../../data/portExtraData';
 import { regularPorts } from '../../data/portData';
 import { findSeaRoute, getSeaRouteLength } from './seaRoute';
 
+// The first playable trade area follows the original map from Northern Europe
+// through Iberia and the Mediterranean, including North Africa and the Ottoman ports.
 export const ACTIVE_ROUTE_MARKET_IDS = ['1', '2', '3', '4', '5'] as const;
 export type ActiveRouteMarketId = (typeof ACTIVE_ROUTE_MARKET_IDS)[number];
 
@@ -69,9 +71,9 @@ export const getMapDistance = (from: Position, to: Position): number => {
 };
 
 /**
- * Calculates a route-distance matrix from the original world map's sea collision.
- * This is data-only: it does not create or move ships and does not advance game time.
- * Each undirected city pair is searched once; the same sea distance is stored both ways.
+ * Calculates routes from the original world map sea collision.
+ * Data-only: no ships move and game time does not advance.
+ * Each city pair is searched once and stored in both directions.
  */
 export const calculateRegionalRouteMatrix = (
   map: RegionalRouteMap,
@@ -83,11 +85,20 @@ export const calculateRegionalRouteMatrix = (
     const from = ports[fromIndex];
     for (let toIndex = fromIndex + 1; toIndex < ports.length; toIndex += 1) {
       const to = ports[toIndex];
-      const route = findSeaRoute(
+      // Some narrow regional passages require a much larger A* search than
+      // the normal budget. Retry only failed pairs to keep the common case fast.
+      const initialRoute = findSeaRoute(
         from.position,
         to.position,
         map.tilemapRows,
         map.seaCollisionAt,
+      );
+      const route = initialRoute ?? findSeaRoute(
+        from.position,
+        to.position,
+        map.tilemapRows,
+        map.seaCollisionAt,
+        450000,
       );
       const seaDistance = route && route.length > 1
         ? getSeaRouteLength(route)

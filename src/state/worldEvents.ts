@@ -1,5 +1,6 @@
 import { regularPorts } from '../data/portData';
 import { t } from '../i18n/zhHant';
+import { getPassengerRouteDistance } from './passengerRoutes';
 import state from './state';
 import type { WorldEvent, WorldEventType, WorldNewsItem } from './state';
 
@@ -31,9 +32,18 @@ const makeNews = (
   severity,
 });
 
+export const getRegionalEventPortIds = (): string[] =>
+  regularPorts.flatMap((_, index) => {
+    const portId = String(index + 1);
+    return portId === '1' || getPassengerRouteDistance('1', portId) !== undefined
+      ? [portId]
+      : [];
+  });
+
 const createEvent = (day: number): WorldEvent => {
-  const port = randomItem(regularPorts);
-  const portId = String(regularPorts.indexOf(port) + 1);
+  const eligiblePortIds = getRegionalEventPortIds();
+  const portId = randomItem(eligiblePortIds);
+  const port = regularPorts[Number(portId) - 1];
   const regionId = port.regionId;
   const roll = Math.random();
   let type: WorldEventType;

@@ -1,49 +1,136 @@
 import { describe, expect, it } from 'vitest';
 import { planAIFleetRoutes } from './aiRoutePlanner';
 
-describe('planAIFleetRoutes', () => {
-  it('scales the shared fleet with company capital without a fixed route ceiling', () => {
-    const candidates = Array.from({ length: 12 }, (_, index) => ({
-      destinationPortId: String(index + 1),
-      expectedProfit: 1000 - index,
-    }));
-    const smaller = planAIFleetRoutes(90000, candidates, []);
-    const larger = planAIFleetRoutes(600000, candidates, []);
-    expect(smaller.fleetCapacityShips).toBeGreaterThan(0);
-    expect(larger.fleetCapacityShips).toBeGreaterThan(smaller.fleetCapacityShips);
-    expect(larger.activeRoutes).toHaveLength(candidates.length);
-  });
+const shipyard = [
+  { shipId: '7', industryRequirement: 200 },
+  { shipId: '9', industryRequirement: 500 },
+  { shipId: '10', industryRequirement: 600 },
+  { shipId: '11', industryRequirement: 800 },
+];
 
-  it('keeps profitable routes and replaces routes that are no longer profitable', () => {
+describe('planAIFleetRoutes', () => {
+  it('buys real ship models using their prices and cargo capacities', () => {
     const plan = planAIFleetRoutes(
       180000,
       [
-        { destinationPortId: '1', expectedProfit: -50 },
-        { destinationPortId: '2', expectedProfit: 800 },
-        { destinationPortId: '3', expectedProfit: 700 },
+        { destinationPortId: '1', expectedProfit: 5000, routeLength: 700 },
+        { destinationPortId: '2', expectedProfit: 4000, routeLength: 700 },
+        { destinationPortId: '3', expectedProfit: 3000, routeLength: 700 },
       ],
-      ['1'],
+      [],
+      [],
+      shipyard,
+      900,
     );
-    expect(plan.activeRoutes).toEqual(['2', '3']);
-    expect(plan.routesAdded).toBe(2);
-    expect(plan.routesSuspended).toBe(1);
+
+    expect(plan.purchasedShipIds).toEqual(['11', '11', '7']);
+    expect(plan.fleetCapacityShips).toBe(3);
+    expect(plan.fleetCargoCapacity).toBe(1720);
+    expect(plan.assignments.map((item) => item.shipId)).toEqual(['11', '11', '7']);
+    expect(plan.assignments.map((item) => item.shipIndex)).toEqual([0, 1, 2]);
+    expect(plan.purchaseCost).toBe(122400);
   });
 
-  it('does not allocate ships when cash cannot fund the reserve and a vessel', () => {
-    const plan = planAIFleetRoutes(10000, [
-      { destinationPortId: '1', expectedProfit: 100 },
-    ], ['1']);
-    expect(plan.fleetCapacityShips).toBe(0);
+  it('keeps two ships of the same model as separate assignable vessels', () => {
+    const plan = planAIFleetRoutes(
+      10000,
+      [
+        { destinationPortId: '2', expectedProfit: 800, routeLength: 700 },
+        { destinationPortId: '3', expectedProfit: 700, routeLength: 700 },
+      ],
+      [],
+      ['11', '11'],
+      [],
+      900,
+    );
+
+    expect(plan.assignments.map((item) => item.shipIndex)).toEqual([0, 1]);
+    expect(plan.fleetShipIds).toEqual(['11', '11']);
+  });
+
+  it('does not reassign a vessel that is already at sea', () => {
+    const plan = planAIFleetRoutes(
+      10000,
+      [{ destinationPortId: '2', expectedProfit: 800, routeLength: 700 }],
+      [],
+      ['10', '10'],
+      [],
+      900,
+      [0],
+    );
+
+    expect(plan.assignments).toEqual([
+      { destinationPortId: '2', shipId: '10', shipIndex: 1 },
+    ]);
+  });
+
+  it('uses owned vessels before purchasing new ones', () => {
+    const plan = planAIFleetRoutes(
+      10000,
+      [{ destinationPortId: '2', expectedProfit: 800, routeLength: 700 }],
+      [],
+      ['10'],
+      shipyard,
+      900,
+    );
+
+    expect(plan.purchasedShipIds).toEqual([]);
+    expect(plan.assignments).toEqual([
+      { destinationPortId: '2', shipId: '10', shipIndex: 0 },
+    ]);
+    expect(plan.fleetCargoCapacity).toBe(600);
+  });
+
+  it('respects ship range and does not assign a coastal ship to a long route', () => {
+    const plan = planAIFleetRoutes(
+      10000,
+      [{ destinationPortId: '2', expectedProfit: 800, routeLength: 700 }],
+      [],
+      ['19'],
+      [{ shipId: '19', industryRequirement: 100 }],
+      900,
+    );
+
     expect(plan.activeRoutes).toEqual([]);
-    expect(plan.routesSuspended).toBe(1);
+    expect(plan.fleetShipIds).toEqual(['19']);
   });
 
-  it('allocates at most one ship to each destination route', () => {
-    const plan = planAIFleetRoutes(300000, [
-      { destinationPortId: '8', expectedProfit: 1000 },
-      { destinationPortId: '8', expectedProfit: 900 },
-      { destinationPortId: '9', expectedProfit: 800 },
-    ], []);
-    expect(plan.activeRoutes.filter((id) => id === '8')).toHaveLength(1);
+  it('requires shipyard industry and sufficient reserve before buying', () => {
+    const unavailable = planAIFleetRoutes(
+      180000,
+      [{ destinationPortId: '1', expectedProfit: 5000, routeLength: 700 }],
+      [],
+      [],
+      [{ shipId: '11', industryRequirement: 1000 }],
+      800,
+    );
+    const unaffordable = planAIFleetRoutes(
+      10000,
+      [{ destinationPortId: '1', expectedProfit: 5000, routeLength: 700 }],
+      [],
+      [],
+      shipyard,
+      900,
+    );
+
+    expect(unavailable.activeRoutes).toEqual([]);
+    expect(unaffordable.activeRoutes).toEqual([]);
+  });
+
+  it('does not impose a fixed three-route ceiling', () => {
+    const plan = planAIFleetRoutes(
+      500000,
+      Array.from({ length: 8 }, (_, index) => ({
+        destinationPortId: String(index + 1),
+        expectedProfit: 10000 - index,
+        routeLength: 700,
+      })),
+      [],
+      [],
+      shipyard,
+      900,
+    );
+
+    expect(plan.activeRoutes.length).toBeGreaterThan(3);
   });
 });

@@ -1,4 +1,5 @@
 import { SAVED_STATE_KEY, START_TIME_PASSED } from '../constants';
+import type { TradeGoodId } from '../data/tradeGoods';
 import { Provisions, fleets, Fleets } from '../game/world/fleets';
 import type { Port } from '../game/port/port';
 import type { World } from '../game/world/world';
@@ -51,6 +52,15 @@ export interface TradeVoyage {
   passengerRevenue?: number;
   passengersDelivered?: boolean;
   passengerDeliveredAt?: number;
+  freightUnits?: number;
+  freightRevenue?: number;
+  freightFare?: number;
+  returnFreightUnits?: number;
+  returnFreightRevenue?: number;
+  returnFreightFare?: number;
+  outboundRevenue?: number;
+  outboundSettledAt?: number;
+  outboundFreightUnits?: number;
 }
 
 export interface TradeReport {
@@ -64,6 +74,11 @@ export interface TradeReport {
   passengerCount?: number;
   passengerRevenue?: number;
   passengerDeliveredAt?: number;
+  freightUnits?: number;
+  outboundRevenue?: number;
+  outboundSettledAt?: number;
+  outboundFreightUnits?: number;
+  returnFreightUnits?: number;
 }
 
 export interface TradeConvoy {
@@ -91,6 +106,38 @@ export interface TradeConvoyVoyage {
   position?: Position;
   distanceTravelled?: number;
   routeLength?: number;
+  freightUnits?: number;
+  freightRevenue?: number;
+  returnFreightUnits?: number;
+  returnFreightRevenue?: number;
+  outboundRevenue?: number;
+  outboundSettledAt?: number;
+  outboundFreightUnits?: number;
+}
+
+export interface AICompanyVoyage {
+  shipIndex: number;
+  shipId: string;
+  destinationPortId: string;
+  status: 'outbound' | 'returning';
+  remainingDays: number;
+  returnDays: number;
+  passengerCount: number;
+  passengerFare: number;
+  passengerCost: number;
+  cargo: Array<{ goodId: TradeGoodId; quantity: number }>;
+  cargoPurchaseCost: number;
+  returnPassengerCount: number;
+  returnPassengerFare: number;
+  returnPassengerCost: number;
+  returnCargo: Array<{ goodId: TradeGoodId; quantity: number }>;
+  returnCargoPurchaseCost: number;
+  freightUnits?: number;
+  freightRevenue?: number;
+  freightFare?: number;
+  returnFreightUnits?: number;
+  returnFreightRevenue?: number;
+  returnFreightFare?: number;
 }
 
 export interface AICompany {
@@ -110,6 +157,8 @@ export interface AICompany {
   activePassengerRoutes: string[];
   activeFreightRoutes: string[];
   passengerRouteProfit: Record<string, number>;
+  fleetShipIds: string[];
+  fleetVoyages: AICompanyVoyage[];
 }
 
 export interface AICompanyQuarterlyReport {
@@ -124,12 +173,18 @@ export interface AICompanyQuarterlyReport {
   passengerCount: number;
   passengerRevenue: number;
   passengerCost: number;
+  passengersDispatched: number;
   passengerVoyages: number;
   activeRoutes: number;
   activePassengerRoutes: number;
   activeFreightRoutes: number;
   fleetCapacityShips: number;
   passengerCapacity: number;
+  fleetCargoCapacity: number;
+  fleetPurchaseCost: number;
+  shipsAtSea: number;
+  voyagesArrived: number;
+  passengersInTransit: number;
   cargoUnits: number;
   routesAdded: number;
   routesSuspended: number;
@@ -171,6 +226,7 @@ export interface QuarterlyTradeReport {
   shipsAtSea: number;
   passengerCount: number;
   passengerRevenue: number;
+  freightUnits: number;
 }
 
 export interface State {
@@ -315,6 +371,7 @@ const loadSavedState = (): SavedState => {
             ...report,
             passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
             passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
+            freightUnits: Number.isFinite(report.freightUnits) ? report.freightUnits : 0,
           }))
         : [],
       tradeMarketStocks:
@@ -337,6 +394,35 @@ const loadSavedState = (): SavedState => {
             Number.isFinite(company.cash)).map((company) => ({
               ...company,
               passengersCarried: Number.isFinite(company.passengersCarried) ? company.passengersCarried : 0,
+              fleetShipIds: Array.isArray(company.fleetShipIds) ? company.fleetShipIds.filter((shipId) => typeof shipId === 'string') : [],
+              fleetVoyages: Array.isArray(company.fleetVoyages)
+                ? company.fleetVoyages.filter((voyage) =>
+                    voyage && typeof voyage.shipId === 'string' &&
+                    Number.isInteger(voyage.shipIndex) && voyage.shipIndex >= 0 &&
+                    typeof voyage.destinationPortId === 'string' &&
+                    (voyage.status === 'outbound' || voyage.status === 'returning') &&
+                    Number.isFinite(voyage.remainingDays) && voyage.remainingDays >= 0 &&
+                    Number.isFinite(voyage.returnDays) && voyage.returnDays > 0,
+                  ).map((voyage) => ({
+                    ...voyage,
+                    passengerCount: Number.isFinite(voyage.passengerCount) ? voyage.passengerCount : 0,
+                    passengerFare: Number.isFinite(voyage.passengerFare) ? voyage.passengerFare : 0,
+                    passengerCost: Number.isFinite(voyage.passengerCost) ? voyage.passengerCost : 0,
+                    cargo: Array.isArray(voyage.cargo) ? voyage.cargo.filter((item) =>
+                      item && typeof item.goodId === 'string' &&
+                      Number.isFinite(item.quantity) && item.quantity > 0,
+                    ).map((item) => ({ ...item, goodId: item.goodId as TradeGoodId })) : [],
+                    cargoPurchaseCost: Number.isFinite(voyage.cargoPurchaseCost) ? voyage.cargoPurchaseCost : 0,
+                    returnPassengerCount: Number.isFinite(voyage.returnPassengerCount) ? voyage.returnPassengerCount : 0,
+                    returnPassengerFare: Number.isFinite(voyage.returnPassengerFare) ? voyage.returnPassengerFare : 0,
+                    returnPassengerCost: Number.isFinite(voyage.returnPassengerCost) ? voyage.returnPassengerCost : 0,
+                    returnCargo: Array.isArray(voyage.returnCargo) ? voyage.returnCargo.filter((item) =>
+                      item && typeof item.goodId === 'string' &&
+                      Number.isFinite(item.quantity) && item.quantity > 0,
+                    ).map((item) => ({ ...item, goodId: item.goodId as TradeGoodId })) : [],
+                    returnCargoPurchaseCost: Number.isFinite(voyage.returnCargoPurchaseCost) ? voyage.returnCargoPurchaseCost : 0,
+                  }))
+                : [],
               passengerRevenue: Number.isFinite(company.passengerRevenue) ? company.passengerRevenue : 0,
               lastQuarterPassengerCount: Number.isFinite(company.lastQuarterPassengerCount) ? company.lastQuarterPassengerCount : 0,
               lastQuarterPassengerRevenue: Number.isFinite(company.lastQuarterPassengerRevenue) ? company.lastQuarterPassengerRevenue : 0,
@@ -354,6 +440,7 @@ const loadSavedState = (): SavedState => {
               passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
               passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
               passengerCost: Number.isFinite(report.passengerCost) ? report.passengerCost : 0,
+              passengersDispatched: Number.isFinite(report.passengersDispatched) ? report.passengersDispatched : 0,
               passengerVoyages: Number.isFinite(report.passengerVoyages) ? report.passengerVoyages : 0,
               activeRoutes: Number.isFinite(report.activeRoutes) ? report.activeRoutes : 0,
               activePassengerRoutes: Number.isFinite(report.activePassengerRoutes) ? report.activePassengerRoutes : 0,
@@ -361,6 +448,11 @@ const loadSavedState = (): SavedState => {
               fleetCapacityShips: Number.isFinite(report.fleetCapacityShips) ? report.fleetCapacityShips : 0,
               cargoUnits: Number.isFinite(report.cargoUnits) ? report.cargoUnits : 0,
               passengerCapacity: Number.isFinite(report.passengerCapacity) ? report.passengerCapacity : 0,
+              fleetCargoCapacity: Number.isFinite(report.fleetCargoCapacity) ? report.fleetCargoCapacity : 0,
+              fleetPurchaseCost: Number.isFinite(report.fleetPurchaseCost) ? report.fleetPurchaseCost : 0,
+              shipsAtSea: Number.isFinite(report.shipsAtSea) ? report.shipsAtSea : 0,
+              voyagesArrived: Number.isFinite(report.voyagesArrived) ? report.voyagesArrived : 0,
+              passengersInTransit: Number.isFinite(report.passengersInTransit) ? report.passengersInTransit : 0,
               routesAdded: Number.isFinite(report.routesAdded) ? report.routesAdded : 0,
               routesSuspended: Number.isFinite(report.routesSuspended) ? report.routesSuspended : 0,
             }))
@@ -383,10 +475,10 @@ const loadSavedState = (): SavedState => {
 };
 
 const defaultAICompanies = (): AICompany[] => [
-  { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
-  { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
-  { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
-  { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {} },
+  { id: 'iberia', name: '伊比利亞商會', homePortId: '2', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {}, fleetShipIds: [], fleetVoyages: [] },
+  { id: 'levant', name: '黎凡特商會', homePortId: '3', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {}, fleetShipIds: [], fleetVoyages: [] },
+  { id: 'italia', name: '義大利商會', homePortId: '14', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {}, fleetShipIds: [], fleetVoyages: [] },
+  { id: 'albion', name: '英格蘭商會', homePortId: '30', cash: 180000, completedVoyages: 0, totalRevenue: 0, totalProfit: 0, lastQuarterProfit: 0, passengersCarried: 0, passengerRevenue: 0, lastQuarterPassengerCount: 0, lastQuarterPassengerRevenue: 0, activeRoutes: [], activePassengerRoutes: [], activeFreightRoutes: [], passengerRouteProfit: {}, fleetShipIds: [], fleetVoyages: [] },
 ];
 
 const savedState = loadSavedState();

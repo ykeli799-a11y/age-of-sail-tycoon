@@ -27,3 +27,266 @@
     opacity: 0;
   }
 }
+
+
+/* Mobile layout: reserve more width for the company report so its figures
+   remain readable after the original 1640x800 game viewport is fitted to a phone. */
+@media (max-width: 900px) {
+  .mobile-right-panel [class~="text-[10px]"] {
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+  }
+
+  .mobile-right-panel .text-xs {
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+  }
+
+  .mobile-right-panel .text-sm {
+    font-size: 20px !important;
+    line-height: 1.35 !important;
+  }
+
+  .mobile-right-panel .text-lg {
+    font-size: 24px !important;
+    line-height: 1.3 !important;
+  }
+
+  .mobile-right-panel .text-2xl {
+    font-size: 28px !important;
+    line-height: 1.25 !important;
+  }
+}
+
+
+/* Fit the original fixed-resolution game into a landscape phone viewport. */
+@media (max-width: 900px) {
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .game-shell {
+    width: 100vw;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0 !important;
+    overflow: hidden;
+  }
+
+  .game-frame {
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  #game > div {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+  }
+
+  .mobile-left-panel {
+    width: 104px !important;
+    min-width: 104px;
+    max-width: 104px;
+    height: 100%;
+    font-size: 11px;
+  }
+
+  .mobile-left-panel .p-5 { padding: 6px !important; }
+  .mobile-left-panel .text-2xl { font-size: 13px !important; line-height: 1.25 !important; }
+  .mobile-left-panel .text-xl { font-size: 13px !important; }
+  .mobile-left-panel .text-sm { font-size: 11px !important; }
+  .mobile-left-panel .mb-20 { margin-bottom: 8px !important; }
+  .mobile-left-panel .mb-4 { margin-bottom: 5px !important; }
+
+  .mobile-right-panel {
+    width: 176px !important;
+    min-width: 176px;
+    max-width: 176px;
+    height: 100%;
+    font-size: 11px;
+  }
+
+  .mobile-right-panel [class~="text-[10px]"] { font-size: 10px !important; line-height: 1.25 !important; }
+  .mobile-right-panel .text-xs { font-size: 11px !important; line-height: 1.25 !important; }
+  .mobile-right-panel .text-sm { font-size: 11px !important; line-height: 1.25 !important; }
+  .mobile-right-panel .text-lg { font-size: 13px !important; line-height: 1.2 !important; }
+  .mobile-right-panel .text-2xl { font-size: 15px !important; line-height: 1.2 !important; }
+
+  .mobile-right-panel .p-5 { padding: 6px !important; }
+}
+
+
+/* Establish a definite full-height flex chain in mobile browsers. */
+@media (max-width: 900px) {
+  #game > div {
+    display: block !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game > div > div {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  #game .mobile-left-panel {
+    flex: 0 0 104px !important;
+    width: 104px !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game .game-frame,
+  #game > div > div > div:nth-child(2) {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game .mobile-right-panel {
+    flex: 0 0 176px !important;
+    width: 176px !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game .game-frame > div {
+    height: 100% !important;
+    min-height: 100% !important;
+  }
+
+  #game .game-frame > div > div {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+}
+
+
+/* Mobile: remove the desktop centering flex wrapper so the game root cannot shrink. */
+@media (max-width: 900px) {
+  .game-shell {
+    display: block !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+  }
+
+  #game.game-frame {
+    display: block !important;
+    position: relative !important;
+    flex: 0 0 100vw !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+
+  #game > div,
+  #game > div > div {
+    box-sizing: border-box !important;
+  }
+}
+
+
+/* Phone landscape: side information becomes readable slide-over drawers. */
+@media (max-width: 900px) {
+  #game > div > div {
+    position: relative !important;
+    width: 100vw !important;
+    overflow: hidden !important;
+  }
+
+  #game > div > div > div:nth-child(2) {
+    flex: 1 1 100% !important;
+    width: 100vw !important;
+    min-width: 100vw !important;
+  }
+
+  #game .mobile-left-panel,
+  #game .mobile-right-panel {
+    position: absolute !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    z-index: 80 !important;
+    width: min(42vw, 300px) !important;
+    min-width: min(42vw, 300px) !important;
+    max-width: min(42vw, 300px) !important;
+    height: 100dvh !important;
+    overflow-y: auto !important;
+    background: #17120d !important;
+    box-shadow: 0 0 18px rgba(0,0,0,.55);
+    transition: transform .18s ease;
+  }
+
+  #game .mobile-left-panel { left: 0 !important; transform: translateX(-105%); }
+  #game .mobile-right-panel { right: 0 !important; transform: translateX(105%); }
+
+  /* Company report uses the original dark-brown text palette. Keep its drawer
+     on a parchment surface so labels and financial figures remain readable. */
+  #game .mobile-right-panel {
+    background: #ead7a5 !important;
+    color: #34271d !important;
+    border-left: 3px solid #8a7048;
+  }
+
+  #game .mobile-panels-status .mobile-left-panel { transform: translateX(0); }
+  #game .mobile-panels-company .mobile-right-panel { transform: translateX(0); }
+
+  #game .mobile-left-panel .p-5,
+  #game .mobile-right-panel .p-5 { padding: 12px !important; }
+
+  #game .mobile-left-panel .text-2xl { font-size: 19px !important; }
+  #game .mobile-left-panel .text-xl { font-size: 18px !important; }
+  #game .mobile-left-panel .text-sm { font-size: 15px !important; }
+  #game .mobile-left-panel { font-size: 15px !important; }
+
+  #game .mobile-right-panel [class~="text-[10px]"],
+  #game .mobile-right-panel .text-xs { font-size: 14px !important; line-height: 1.4 !important; }
+  #game .mobile-right-panel .text-sm { font-size: 15px !important; line-height: 1.4 !important; }
+  #game .mobile-right-panel .text-lg { font-size: 19px !important; }
+  #game .mobile-right-panel .text-2xl { font-size: 22px !important; }
+
+  .mobile-panel-switcher {
+    display: flex !important;
+    position: absolute !important;
+    z-index: 70 !important;
+    top: 6px !important;
+    left: 6px !important;
+    right: 6px !important;
+    justify-content: space-between !important;
+    pointer-events: none;
+  }
+
+  .mobile-panel-switcher button {
+    pointer-events: auto;
+    border: 2px solid #6b4b2b;
+    background: #ead7a5;
+    color: #34271d;
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 2px 5px rgba(0,0,0,.35);
+  }
+}
+
+@media (min-width: 901px) {
+  .mobile-panel-switcher { display: none; }
+}

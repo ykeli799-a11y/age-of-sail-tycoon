@@ -1,11 +1,13 @@
 import { WORLD_MAP_COLUMNS } from '../constants';
 import { regularPorts } from '../data/portData';
-import { getPortData } from '../game/port/portUtils';
-import { findSeaRoute, getSeaRouteLength } from '../game/world/seaRoute';
-import createMap from '../map';
+import { regionalSeaRouteDistances } from '../data/regionalSeaRouteDistances.generated';
 
-let routeMap: ReturnType<typeof createMap> | undefined;
-const routeLengths = new Map<string, number | null>();
+const routeLengths = new Map<string, number>(
+  regionalSeaRouteDistances.map(({ fromPortId, toPortId, seaDistance }) => [
+    `${fromPortId}:${toPortId}`,
+    seaDistance,
+  ]),
+);
 
 export const getPassengerRouteDistance = (
   originPortId: string,
@@ -14,18 +16,7 @@ export const getPassengerRouteDistance = (
   if (!originPortId || !destinationPortId || originPortId === destinationPortId) {
     return undefined;
   }
-  const key = `${originPortId}:${destinationPortId}`;
-  if (!routeLengths.has(key)) {
-    routeMap = routeMap || createMap([0, 0]);
-    const route = findSeaRoute(
-      getPortData(originPortId).position,
-      getPortData(destinationPortId).position,
-      routeMap.tilemapRows,
-      routeMap.seaCollisionAt,
-    );
-    routeLengths.set(key, route && route.length > 1 ? getSeaRouteLength(route) : null);
-  }
-  return routeLengths.get(key) ?? undefined;
+  return routeLengths.get(`${originPortId}:${destinationPortId}`);
 };
 
 export const getApproximatePassengerPortDistance = (

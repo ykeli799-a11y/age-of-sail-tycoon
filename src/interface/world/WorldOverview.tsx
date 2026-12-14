@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import Assets from '../../assets';
 import { WORLD_MAP_COLUMNS } from '../../constants';
 import { regularPorts, supplyPorts } from '../../data/portData';
+import { shipData } from '../../data/shipData';
 import state from '../../state/state';
 import { getStartFrame } from '../../game/world/worldCharacters';
+import type { Ship } from '../../game/world/fleets';
+import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
-import { investInPortTrade } from '../../state/actionsPort';
-import { getPortSpecialties, getTradeInvestmentInfo, getMarketQuote, TRADE_INVESTMENT_STEP } from '../../state/tradeMarket';
-import { tradeGoods } from '../../data/tradeGoods';
+import { getPassengerDemand, getPassengerFareQuote } from '../../state/passengerFares';
+import { getPassengerRouteDistance } from '../../state/passengerRoutes';
+import { getFreightTransportQuote } from '../../state/freightTransport';
 import WorldNewsTicker from './WorldNewsTicker';
 
 const WORLD_MAP_ROWS = 1080;
@@ -18,9 +21,11 @@ const PARCHMENT = { red: 226, green: 207, blue: 166 };
 
 export default function WorldOverview() {
   const mapCanvasRef = useRef<HTMLCanvasElement>(null);
+  const mapViewportRef = useRef<HTMLDivElement>(null);
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
+  // On phones, open directly on the Northern Europe–Mediterranean trade area.
+  const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 3.2 : 1);
   const [, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -99,6 +104,18 @@ export default function WorldOverview() {
 
     mapContext.putImageData(overview, 0, 0);
 
+    if (window.innerWidth <= 900) {
+      // Center the enlarged original map on the cities included in this game.
+      // Coordinates are measured in the source map's 2160x1080 tile space.
+      window.requestAnimationFrame(() => {
+        const viewport = mapViewportRef.current;
+        if (!viewport) return;
+        const mapScale = (viewport.clientWidth / WORLD_MAP_COLUMNS) * 3.2;
+        viewport.scrollLeft = 1080 * mapScale - viewport.clientWidth / 2;
+        viewport.scrollTop = 350 * mapScale - viewport.clientHeight / 2;
+      });
+    }
+
     const shipSprites = Assets.images('worldShips');
 
     const drawMarkers = (blinkOn: boolean) => {
@@ -168,6 +185,58 @@ export default function WorldOverview() {
 
       });
 
+      state.aiCompanies.forEach((company, companyIndex) => {
+        company.fleetVoyages.forEach((voyage) => {
+          const design = shipData[voyage.shipId];
+          if (!design) return;
+
+          const origin = getPortData(company.homePortId);
+          const destination = getPortData(voyage.destinationPortId);
+          const start = voyage.status === 'outbound' ? origin.position : destination.position;
+          const end = voyage.status === 'outbound' ? destination.position : origin.position;
+          const elapsedQuarterDays =
+            (state.timePassed % (AI_QUARTER_DAYS * 1440)) / 1440;
+          const remainingDays = Math.max(0, voyage.remainingDays - elapsedQuarterDays);
+          const progress = Math.max(
+            0,
+            Math.min(1, 1 - remainingDays / Math.max(1, voyage.returnDays)),
+          );
+          let deltaX = end.x - start.x;
+          if (deltaX > WORLD_MAP_COLUMNS / 2) deltaX -= WORLD_MAP_COLUMNS;
+          if (deltaX < -WORLD_MAP_COLUMNS / 2) deltaX += WORLD_MAP_COLUMNS;
+          const currentX =
+            ((start.x + deltaX * progress) % WORLD_MAP_COLUMNS + WORLD_MAP_COLUMNS) %
+            WORLD_MAP_COLUMNS;
+          const currentY = start.y + (end.y - start.y) * progress;
+
+          markerContext.beginPath();
+          markerContext.strokeStyle = companyIndex % 2 === 0 ? '#9a542b' : '#526d78';
+          markerContext.lineWidth = 2;
+          markerContext.arc(end.x, end.y, 7, 0, Math.PI * 2);
+          markerContext.stroke();
+
+          const aiShip: Ship = {
+            id: voyage.shipId,
+            name: design.name,
+            crew: 0,
+            cargo: [],
+            durability: design.durability,
+          };
+          const frame = getStartFrame(aiShip);
+          markerContext.drawImage(
+            shipSprites,
+            frame * 64,
+            0,
+            64,
+            64,
+            currentX - 9,
+            currentY - 9,
+            18,
+            18,
+          );
+        });
+      });
+
       state.tradeConvoyVoyages.forEach((voyage) => {
         const convoy = state.tradeConvoys.find((item) => item.id === voyage.convoyId);
         const leadShipNumber = convoy?.shipNumbers[0];
@@ -197,20 +266,43 @@ export default function WorldOverview() {
 
   const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
   const activePortId = selectedPortId ?? '1';
-  const selectedPortData = getPortData(activePortId);
-  const investment = getTradeInvestmentInfo(activePortId);
-  const localGoods = Array.from(getPortSpecialties(activePortId));
-  const importedGoods = investment.unlockedGoods;
-  const investAmount = Math.min(TRADE_INVESTMENT_STEP, Math.max(0, investment.target - investment.invested));
-  const canInvest = !!selectedPort && !selectedPortData.isSupplyPort &&
-    investment.progress < 100 && state.gold >= investAmount && investAmount > 0;
+  const routeLength = activePortId === '1'
+    ? 0
+    : getPassengerRouteDistance('1', activePortId) ?? 0;
+  const passengerDemand = routeLength > 0
+    ? getPassengerDemand(regularPorts[0].economy, selectedPort?.economy ?? 0)
+    : undefined;
+  const passengerFare = routeLength > 0
+    ? getPassengerFareQuote({
+        companyHomePortId: '1',
+        destinationPortId: activePortId,
+        seaRouteDistance: routeLength,
+        demandMultiplier: passengerDemand?.demandMultiplier ?? 1,
+      })
+    : undefined;
+  const outboundFreight = routeLength > 0
+    ? getFreightTransportQuote({
+        originPortId: '1',
+        destinationPortId: activePortId,
+        routeLength,
+        shipId: '1',
+      })
+    : undefined;
+  const returnFreight = routeLength > 0
+    ? getFreightTransportQuote({
+        originPortId: activePortId,
+        destinationPortId: '1',
+        routeLength,
+        shipId: '1',
+      })
+    : undefined;
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
-          <div className="text-xs">航運公司總覽｜點選港口查看城市資料與市場</div>
+          <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.max(1, value - 1))}>−</button>
@@ -219,7 +311,7 @@ export default function WorldOverview() {
         </div>
       </div>
       <WorldNewsTicker />
-      <div className="min-h-0 flex-1 overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]">
+      <div ref={mapViewportRef} className="min-h-0 flex-1 overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]">
         <div className="relative" style={{ width: `${zoom * 100}%` }}>
         <canvas
           ref={mapCanvasRef}
@@ -255,54 +347,30 @@ export default function WorldOverview() {
       {selectedPort && (
         <div className="mt-2 max-h-[190px] shrink-0 overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="text-base">{t(selectedPort.name)}｜城市市場</strong>
+            <strong className="text-base">{t(selectedPort.name)}｜城市運輸資料</strong>
             <span>現金：{state.gold.toLocaleString()} 金幣</span>
           </div>
           <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
             <span>商業度：{selectedPort.economy}/1000</span>
             <span>工業度：{selectedPort.industry}/1000</span>
-            <span>商業度影響投資成本</span>
-            <span>工業度影響庫存與補貨</span>
           </div>
-          <div className="mt-2">
-            <strong>當地供應：</strong>
-            {localGoods.length ? localGoods.map((id) => tradeGoods[id].name).join('、') : '尚無主要商品'}
-          </div>
-          <div className="mt-1">
-            <strong>投資引進：</strong>
-            {importedGoods.length ? importedGoods.map((id) => tradeGoods[id].name).join('、') : '尚未引進外地商品'}
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span>商業投資進度：{Math.floor(investment.progress)}%（{investment.invested.toLocaleString()} / {investment.target.toLocaleString()}）</span>
-            <span>{investment.nextGood ? `下一項：${tradeGoods[investment.nextGood].name}` : '已達最高貿易等級'}</span>
-          </div>
-          <div className="mt-1 h-2 overflow-hidden border border-[#8a7048] bg-[#d7c49a]">
-            <div className="h-full bg-[#8b6b32]" style={{ width: `${investment.progress}%` }} />
-          </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-[#76552d]">
-              {investment.nextGood
-                ? `再投資至 ${Math.ceil(investment.nextUnlockPercent || 100)}% 可解鎖 ${tradeGoods[investment.nextGood].name}；投入資金依城市商業度調整。`
-                : '此城市已解鎖所有可引進商品。'}
-            </span>
-            <button
-              type="button"
-              disabled={!canInvest}
-              onClick={() => {
-                if (investInPortTrade(activePortId)) setRefresh((value) => value + 1);
-              }}
-              className="shrink-0 border-2 border-[#6b4b2b] bg-[#ead7a5] px-3 py-2 font-bold disabled:opacity-40"
-            >
-              {investment.progress >= 100 ? '投資已完成' : `投資 ${investAmount.toLocaleString()} 金幣`}
-            </button>
-          </div>
-          {selectedPortData.isSupplyPort && <div className="mt-1 text-red-800">補給港不能投資貿易市場。</div>}
-          {!canInvest && investment.progress < 100 && !selectedPortData.isSupplyPort && state.gold < investAmount && (
-            <div className="mt-1 text-red-800">金幣不足，無法投資。</div>
+          {activePortId === '1' ? (
+            <div className="mt-2">里斯本是航運根據地。選擇其他城市可查看海路距離與客貨運需求。</div>
+          ) : routeLength > 0 ? (
+            <>
+              <div className="mt-2 font-bold">里斯本往返航運參考</div>
+              <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
+                <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
+                <span>旅客需求：{passengerDemand?.demand ?? 0} 人</span>
+                <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
+                <span>去程貨運需求：{outboundFreight?.demandUnits ?? 0} 單位</span>
+                <span>回程貨運需求：{returnFreight?.demandUnits ?? 0} 單位</span>
+                <span>參考船型：{shipData['1'].name}</span>
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 text-red-800">此城市目前沒有可用的區域海路資料。</div>
           )}
-          <div className="mt-1 text-xs text-[#76552d]">
-            {Object.values(tradeGoods).filter((good) => getMarketQuote(activePortId, good.id).accepts).length} 種商品可交易；◆ 為投資引進商品。
-          </div>
         </div>
       )}
     </div>

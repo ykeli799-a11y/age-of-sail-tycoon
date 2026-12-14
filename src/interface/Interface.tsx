@@ -33,6 +33,7 @@ function Interface({ resolve }: Props) {
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [timePassed, setTimePassed] = useState(0);
   const [gold, setGold] = useState(0);
+  const [mobilePanel, setMobilePanel] = useState<'none' | 'status' | 'company'>('none');
   useEffect(() => {
     resolve();
   }, []);
@@ -50,7 +51,7 @@ function Interface({ resolve }: Props) {
 
   return (
     <div className="[image-rendering:pixelated]">
-      <div className="flex items-stretch">
+      <div className={`relative flex items-stretch mobile-panels-${mobilePanel}`}>
         <Left
           portId={portId}
           buildingId={buildingId}
@@ -61,7 +62,7 @@ function Interface({ resolve }: Props) {
         </Left>
         <div
           className={classNames(
-            'w-[1280px] h-[800px] relative select-none',
+            'w-[1280px] max-[900px]:w-auto max-[900px]:min-w-0 max-[900px]:flex-1 h-[800px] max-[900px]:h-screen relative select-none',
             fade ? 'fade-out' : '',
           )}
           onAnimationEnd={onAnimationEnd}
@@ -72,6 +73,10 @@ function Interface({ resolve }: Props) {
             <Camera />
           </div>
           <WorldOverview />
+          <div className="mobile-panel-switcher">
+            <button type="button" onClick={() => setMobilePanel(mobilePanel === 'status' ? 'none' : 'status')}>船隊／資源</button>
+            <button type="button" onClick={() => setMobilePanel(mobilePanel === 'company' ? 'none' : 'company')}>公司／報告</button>
+          </div>
         </div>
         <Right>
           {inPort && <PortInfo portId={portId} />}
