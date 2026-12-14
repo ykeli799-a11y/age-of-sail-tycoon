@@ -13,7 +13,8 @@ import { t } from '../../i18n/zhHant';
 import { getPassengerDemand, getPassengerFareQuote } from '../../state/passengerFares';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getFreightTransportQuote } from '../../state/freightTransport';
-import { dispatchTradeReturn, dispatchTradeShip, getLastTradeDispatchError } from '../../state/actionsPort';
+import { dispatchTradeReturn, dispatchTradeShip, getLastTradeDispatchError, purchaseTransportShip } from '../../state/actionsPort';
+import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 
 const WORLD_MAP_ROWS = 1080;
@@ -28,6 +29,8 @@ export default function WorldOverview() {
   const [selectedShipNumber, setSelectedShipNumber] = useState(0);
   const [passengerCount, setPassengerCount] = useState(0);
   const [dispatchMessage, setDispatchMessage] = useState('');
+  const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
+  const [shipyardMessage, setShipyardMessage] = useState('');
   // On phones, open directly on the Northern Europe–Mediterranean trade area.
   const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 3.2 : 1);
   const [, setRefresh] = useState(0);
@@ -271,6 +274,12 @@ export default function WorldOverview() {
   const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
   const activePortId = selectedPortId ?? '1';
   const selectedShip = state.fleets['1'].ships[selectedShipNumber];
+  const selectedShipDesign = shipData[selectedShipDesignId];
+  const selectedShipRequirements = getShipyardRequirements(selectedShipDesignId);
+  const canPurchaseSelectedShip = Boolean(selectedPort && selectedShipDesign &&
+    selectedPort.industry >= selectedShipRequirements.industry &&
+    selectedPort.economy >= selectedShipRequirements.economy &&
+    state.gold >= selectedShipDesign.basePrice);
   const activeOriginPortId = selectedShip?.portId ?? '1';
   const routeLength = activePortId === activeOriginPortId
     ? 0
@@ -421,6 +430,53 @@ export default function WorldOverview() {
             派遣至 {t(selectedPort.name)}
           </button>
           {dispatchMessage && <div className="mt-1 text-xs">{dispatchMessage}</div>}
+        </div>
+      )}
+      {selectedPort && (
+        <div className="mt-2 max-h-[170px] shrink-0 overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <strong>城市造船廠｜{t(selectedPort.name)}</strong>
+            <span className="text-xs">船隊 {state.fleets['1'].ships.length} 艘</span>
+          </div>
+          <select
+            className="w-full border border-[#8a7048] bg-[#fff9e9] p-2 text-xs"
+            value={selectedShipDesignId}
+            onChange={(event) => setSelectedShipDesignId(event.target.value)}
+          >
+            {Object.entries(shipData).map(([id, design]) => (
+              <option key={id} value={id}>
+                {t(design.name)}｜{design.basePrice.toLocaleString()} 金幣｜容量 {design.capacity}
+              </option>
+            ))}
+          </select>
+          {selectedShipDesign && (
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              <span>船艙容量：{selectedShipDesign.capacity}</span>
+              <span>最低船員：{selectedShipDesign.minimumCrew}</span>
+              <span>動力：{selectedShipDesign.power}</span>
+              <span>操帆：{selectedShipDesign.tacking}</span>
+              <span>耐久：{selectedShipDesign.durability}</span>
+              <span>價格：{selectedShipDesign.basePrice.toLocaleString()}</span>
+            </div>
+          )}
+          <button
+            type="button"
+            disabled={!canPurchaseSelectedShip}
+            className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 text-xs font-bold disabled:opacity-50"
+            onClick={() => {
+              const ok = purchaseTransportShip(selectedShipDesignId, activePortId);
+              setShipyardMessage(ok
+                ? `已購買 ${t(selectedShipDesign?.name ?? selectedShipDesignId)}，新船停泊於 ${t(selectedPort.name)}。`
+                : '資金不足，或此城市的工業／商業條件未達造船要求。');
+              setRefresh((value) => value + 1);
+            }}
+          >
+            在此港購買船隻
+          </button>
+          {shipyardMessage && <div className="mt-1 text-xs">{shipyardMessage}</div>}
+          <div className="mt-1 text-[10px] text-[#806d50]">
+            造船條件：工業度 {selectedShipRequirements.industry}／商業度 {selectedShipRequirements.economy}
+          </div>
         </div>
       )}
       {state.tradeVoyages.filter((voyage) => voyage.status === 'atDestination' && voyage.destinationPortId === activePortId).map((voyage) => (
