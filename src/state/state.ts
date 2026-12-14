@@ -492,11 +492,30 @@ const defaultAICompanies = (): AICompany[] => [
 
 const savedState = loadSavedState();
 
+const starterFleets: Fleets = {
+  ...fleets,
+  '1': {
+    position: undefined,
+    ships: [{
+      id: '6',
+      operationMode: 'direct',
+      portId: '1',
+      name: '探索者',
+      crew: 10,
+      cargo: [],
+      durability: 30,
+    }],
+  },
+};
+const needsStarterSetup =
+  !savedState.fleets?.['1']?.ships?.length &&
+  (!savedState.gold || savedState.gold <= 0);
+
 const state = {
   timePassed: START_TIME_PASSED,
-  fleets,
+  fleets: starterFleets,
   dayAtSea: 0,
-  gold: 0,
+  gold: 180000,
   quests: [] as QuestId[],
   usedShipsAtPort: {},
   savings: 0,
@@ -517,11 +536,16 @@ const state = {
   mates: [
     {
       sailorId: '1',
-      role: null,
+      role: 0,
     },
   ] as Mate[],
   ...savedState,
-  // The world map is the permanent main screen; the company is based in Lisbon.
+  ...(needsStarterSetup ? {
+    fleets: starterFleets,
+    gold: 180000,
+    mates: [{ sailorId: '1', role: 0 }],
+  } : {}),
+  // The world map is the permanent main screen; the player's starting port is Lisbon.
   // Ignore saved port scenes from the original character adventure.
   portId: null,
   tradeBasePortId: '1',
