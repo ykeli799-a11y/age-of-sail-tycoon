@@ -4,7 +4,6 @@ import {
   classNames,
   getCoins,
   getDate,
-  getHoursMinutes,
   getIngots,
   hudClass,
 } from './interfaceUtils';
@@ -53,7 +52,7 @@ export default function Left({
           {getDate(timePassed)}
         </div>
         <div className="mb-20">
-          {inPort ? getHoursMinutes(timePassed) : `第 ${dayAtSea} 天`}
+          {`第 ${Math.floor(timePassed / (90 * 1440)) + 1} 季｜每季三個月`}
         </div>
         <div className="text-sm">{t('Ingots')}</div>
         <div className="mb-4 text-right text-xl">{getIngots(gold)}</div>
