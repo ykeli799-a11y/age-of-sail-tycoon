@@ -15,6 +15,7 @@ import state, {
 } from './state';
 import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
 import { planAIFleetRoutes } from './aiRoutePlanner';
+import { calculateAICompanyQuarterProfit } from './aiCompanyAccounting';
 
 const AI_PASSENGER_CARGO_UNITS = 4;
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
@@ -548,7 +549,12 @@ export const runAICompanyQuarter = (quarter: number): void => {
     );
     company.cash -= overhead;
     const quarterRevenue = arrivals.revenue;
-    const profit = quarterRevenue - purchaseCost - overhead;
+    const profit = calculateAICompanyQuarterProfit(
+      quarterRevenue,
+      purchaseCost,
+      fleetPurchaseCost,
+      overhead,
+    );
 
     company.completedVoyages += arrivals.completedVoyages;
     company.totalRevenue += quarterRevenue;
