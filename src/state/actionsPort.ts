@@ -948,6 +948,7 @@ const advanceTradeConvoyVoyages = (): boolean => {
           return false;
         });
       });
+      voyage.revenue += voyage.freightRevenue ?? 0;
       state.gold += voyage.revenue;
       voyage.status = 'atDestination';
       voyage.elapsedDays = 0;
@@ -969,6 +970,7 @@ const advanceTradeConvoyVoyages = (): boolean => {
         });
         ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
       });
+      returnRevenue += voyage.returnFreightRevenue ?? 0;
       voyage.revenue += returnRevenue;
       state.gold += returnRevenue;
       completed.push({
@@ -976,6 +978,7 @@ const advanceTradeConvoyVoyages = (): boolean => {
         destinationName: getPortData(voyage.destinationPortId).name,
         purchaseCost: voyage.purchaseCost, revenue: voyage.revenue,
         profit: voyage.revenue - voyage.purchaseCost, completedAt: state.timePassed,
+        freightUnits: (voyage.freightUnits ?? 0) + (voyage.returnFreightUnits ?? 0),
       });
       state.portId = TRADE_HOME_PORT_ID;
       state.buildingId = '1';
