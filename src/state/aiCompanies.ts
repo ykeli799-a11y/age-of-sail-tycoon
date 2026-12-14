@@ -280,7 +280,8 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
       voyageRevenue += freightRevenue;
       result.cargoUnits += current.freightUnits ?? 0;
 
-      // Legacy commodity cargo is ignored; freight is settled as a transport contract.\n      company.passengerRouteProfit[current.destinationPortId] =
+      // Legacy commodity cargo is ignored; freight is settled as a transport contract.
+      company.passengerRouteProfit[current.destinationPortId] =
         (company.passengerRouteProfit[current.destinationPortId] ?? 0) +
         voyageRevenue - current.cargoPurchaseCost - current.passengerCost;
       result.revenue += voyageRevenue;
@@ -328,7 +329,8 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
       returnRevenue += returnFreightRevenue;
       result.cargoUnits += current.returnFreightUnits ?? 0;
 
-      // Legacy return cargo has no resale value in the transport-only ruleset.\n      result.revenue += returnRevenue;
+      // Legacy return cargo has no resale value in the transport-only ruleset.
+      result.revenue += returnRevenue;
       company.passengerRouteProfit[current.destinationPortId] =
         (company.passengerRouteProfit[current.destinationPortId] ?? 0) +
         returnRevenue - current.returnCargoPurchaseCost -
