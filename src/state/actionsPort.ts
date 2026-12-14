@@ -870,12 +870,6 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   });
   voyage.returnFreightUnits = returnQuote?.carriedUnits ?? 0;
   voyage.returnFreightRevenue = returnQuote?.revenue ?? 0;
-  if (
-    voyage.returnFreightUnits <= 0 &&
-    !ship.cargo.some((item) => item.type in tradeGoods) &&
-    !(voyage.passengerCount && voyage.passengerCount > 0)
-  ) return false;
-
   clearMarketPriceSession(voyage.destinationPortId);
 
   // Return voyages always end at Lisbon, even when resuming an older save
@@ -1092,15 +1086,7 @@ export const advanceTradeVoyages = () => {
       const destination = getPortData(voyage.destinationPortId);
       if (destination.isSupplyPort) return;
 
-      ship.cargo = ship.cargo.filter((item) => {
-        if (!(item.type in tradeGoods)) return true;
-        const goodId = item.type as TradeGoodId;
-        const quote = getMarketQuote(destination.id, goodId, true);
-        voyage.revenue += quote.price * item.quantity;
-        sellToMarket(destination.id, goodId, item.quantity);
-        return false;
-      });
-      const passengerRevenue = voyage.passengersDelivered
+      // Legacy cargo is ignored in the transport-only ruleset.\n      ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));\n      const passengerRevenue = voyage.passengersDelivered
         ? 0
         : (voyage.passengerCount ?? 0) * (voyage.passengerFare ?? 0);
       voyage.passengerRevenue = (voyage.passengerRevenue ?? 0) + passengerRevenue;
@@ -1120,23 +1106,9 @@ export const advanceTradeVoyages = () => {
       state.buildingId = '1';
       interfaceNeedsUpdate = true;
     } else {
-      const home = getPortData(voyage.originPortId);
-      let returnRevenue = home.isSupplyPort
-        ? 0
-        : ship.cargo.reduce((total, item) => {
-            if (!(item.type in tradeGoods)) return total;
-            const goodId = item.type as TradeGoodId;
-            const quote = getMarketQuote(home.id, goodId, true);
-            return total + quote.price * item.quantity;
-          }, 0);
-      ship.cargo.forEach((item) => {
-        if (item.type in tradeGoods) {
-          const goodId = item.type as TradeGoodId;
-          sellToMarket(home.id, goodId, item.quantity);
-        }
-      });
+      // Legacy cargo has no resale value in the transport-only ruleset.
       ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
-      returnRevenue += voyage.returnFreightRevenue ?? 0;
+      const returnRevenue = voyage.returnFreightRevenue ?? 0;
       voyage.revenue += returnRevenue;
       state.gold += returnRevenue;
       const destination = getPortData(voyage.destinationPortId);
