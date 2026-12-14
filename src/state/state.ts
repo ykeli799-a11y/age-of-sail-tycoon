@@ -349,7 +349,13 @@ const loadSavedState = (): SavedState => {
                 ...ship,
                 operationMode: 'direct',
                 scheduledDestinationPortId: undefined,
-                portId: typeof ship.portId === 'string' ? ship.portId : '1',
+                portId: typeof ship.portId === 'string'
+                  ? ship.portId
+                  : (activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.status === 'atDestination'
+                      ? activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.destinationPortId ?? '1'
+                      : activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.status === 'returning'
+                        ? activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.destinationPortId ?? '1'
+                        : activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.originPortId ?? '1'),
               }))
             : [],
         },
