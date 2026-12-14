@@ -802,7 +802,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   const passengerSpace = passengerCount * 4;
   const freightUnits = Math.max(0, Math.min(
     freightQuote?.demandUnits ?? 0,
-    shipData[ship.id]?.capacity - passengerSpace || 0,
+    getAvailableSpace(shipNumber) - passengerSpace,
   ));
   if (passengerCount <= 0 && freightUnits <= 0) {
     lastTradeDispatchError = '這條航線目前沒有可承接的運輸需求。';
