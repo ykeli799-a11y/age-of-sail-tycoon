@@ -61,20 +61,21 @@ const getPassengerEventMultiplier = (portId: string): number =>
 
 export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: string) => {
   const ship = state.fleets['1'].ships[shipNumber];
-  if (!ship || !destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return null;
-  const origin = getPortData(TRADE_HOME_PORT_ID);
+  const originPortId = ship?.portId ?? TRADE_HOME_PORT_ID;
+  if (!ship || !destinationPortId || destinationPortId === originPortId) return null;
+  const origin = getPortData(originPortId);
   const destination = getPortData(destinationPortId);
   if (origin.isSupplyPort || destination.isSupplyPort) return null;
-  const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, destinationPortId);
+  const route = getTradeSeaRoute(originPortId, destinationPortId);
   if (!route || route.length < 2) return null;
   const routeLength = getSeaRouteLength(route);
   const demandEventMultiplier = Math.sqrt(
-    getPassengerEventMultiplier(TRADE_HOME_PORT_ID) *
+    getPassengerEventMultiplier(originPortId) *
     getPassengerEventMultiplier(destinationPortId),
   );
   const demand = getPassengerDemand(origin.economy, destination.economy, demandEventMultiplier);
   const fare = getPassengerFareQuote({
-    companyHomePortId: TRADE_HOME_PORT_ID,
+    companyHomePortId: originPortId,
     destinationPortId,
     seaRouteDistance: routeLength,
     demandMultiplier: demand.demandMultiplier,
@@ -131,6 +132,7 @@ export const addShip = (ship: Omit<Ship, 'sailorId'>) => {
   }
 
   ship.operationMode = 'direct';
+  ship.portId = ship.portId ?? state.portId ?? TRADE_HOME_PORT_ID;
   fleet.push(ship);
 
   for (let i = 0; i < state.mates.length; i += 1) {
@@ -762,9 +764,8 @@ export const getLastTradeDispatchError = () => lastTradeDispatchError;
 export const dispatchTradeShip = (shipNumber: number, destinationPortId: string, passengerCount = 0) => {
   lastTradeDispatchError = '';
   const ship = state.fleets['1'].ships[shipNumber];
-  const basePortId = TRADE_HOME_PORT_ID;
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
-  if (state.portId !== null && state.portId !== basePortId) { lastTradeDispatchError = '請先回到世界地圖決策頁再派船。'; return false; }
+  const basePortId = ship.portId ?? TRADE_HOME_PORT_ID;
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
@@ -810,7 +811,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
     status: 'outbound',
     elapsedDays: 0,
     // Kept positive for compatibility with older save validators; never used as an ETA.
-    travelDays: Math.max(1, Math.ceil(routeLength)),
+    travelDays: getAISeaTravelDays(routeLength, ship.id),
     position: route[0],
     distanceTravelled: 0,
     routeLength,
@@ -851,7 +852,7 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship) return false;
 
-  const homePortId = TRADE_HOME_PORT_ID;
+  const homePortId = voyage.originPortId;
   const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
   if (!route || route.length < 2 || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
   const returnQuote = getFreightTransportQuote({
@@ -943,6 +944,7 @@ export const advanceTradeVoyagesQuarter = (quarter: number): void => {
       voyage.revenue += voyage.outboundRevenue;
       state.gold += voyage.outboundRevenue;
       voyage.status = 'atDestination';
+      ship.portId = voyage.destinationPortId;
       voyage.elapsedDays = 0;
       voyage.distanceTravelled = 0;
       voyage.position = getPortData(voyage.destinationPortId).position;
@@ -952,6 +954,7 @@ export const advanceTradeVoyagesQuarter = (quarter: number): void => {
     }
 
     const returnRevenue = voyage.returnFreightRevenue ?? 0;
+    ship.portId = voyage.originPortId;
     voyage.revenue += returnRevenue;
     state.gold += returnRevenue;
     completed.push({
