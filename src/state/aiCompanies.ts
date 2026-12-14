@@ -164,7 +164,8 @@ const getReturnLoad = (
   voyage: AICompanyVoyage,
 ): Pick<AICompanyVoyage,
   'returnPassengerCount' | 'returnPassengerFare' | 'returnPassengerCost' |
-  'returnCargo' | 'returnCargoPurchaseCost'
+  'returnCargo' | 'returnCargoPurchaseCost' | 'returnFreightUnits' |
+  'returnFreightRevenue' | 'returnFreightFare'
 > => {
   const destination = getPortData(voyage.destinationPortId);
   const home = getPortData(company.homePortId);
@@ -180,6 +181,9 @@ const getReturnLoad = (
       returnPassengerCost: 0,
       returnCargo: [],
       returnCargoPurchaseCost: 0,
+      returnFreightUnits: 0,
+      returnFreightRevenue: 0,
+      returnFreightFare: 0,
     };
   }
 
@@ -212,52 +216,27 @@ const getReturnLoad = (
     routeLength * returnPassengerCount *
     AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
   );
-
-  let remainingCapacity = capacity -
-    returnPassengerCount * AI_PASSENGER_CARGO_UNITS;
-  let remainingCash = Math.max(0, company.cash - returnPassengerCost);
-  let returnCargoPurchaseCost = 0;
-  const returnCargo: Array<{ goodId: TradeGoodId; quantity: number }> = [];
-  const profitableGoods = (Object.keys(tradeGoods) as TradeGoodId[])
-    .flatMap((goodId) => {
-      const buy = getMarketQuote(voyage.destinationPortId, goodId);
-      if (!buy.available || buy.stock <= 0 || buy.price <= 0) return [];
-      const sell = getMarketQuote(company.homePortId, goodId, true);
-      const margin = sell.price - buy.price;
-      return margin > 0
-        ? [{ goodId, buyPrice: buy.price, margin }]
-        : [];
-    })
-    .sort((left, right) => right.margin - left.margin);
-
-  for (const good of profitableGoods) {
-    if (remainingCapacity <= 0 || remainingCash < good.buyPrice) break;
-    const currentBuy = getMarketQuote(voyage.destinationPortId, good.goodId);
-    const quantity = Math.min(
-      currentBuy.stock,
-      remainingCapacity,
-      Math.floor(remainingCash / Math.max(1, currentBuy.price)),
-    );
-    if (quantity <= 0) continue;
-    const purchase = buyMarketBatch(
-      voyage.destinationPortId,
-      good.goodId,
-      quantity,
-      remainingCash,
-    );
-    if (!purchase) continue;
-    returnCargo.push({ goodId: good.goodId, quantity });
-    returnCargoPurchaseCost += purchase.total;
-    remainingCash -= purchase.total;
-    remainingCapacity -= quantity;
-  }
+  const quote = getFreightTransportQuote({
+    originPortId: voyage.destinationPortId,
+    destinationPortId: company.homePortId,
+    routeLength,
+    shipId: voyage.shipId,
+  });
+  const returnFreightUnits = Math.max(0, Math.min(
+    quote?.demandUnits ?? 0,
+    capacity - returnPassengerCount * AI_PASSENGER_CARGO_UNITS,
+  ));
+  const returnFreightFare = quote?.farePerUnit ?? 0;
 
   return {
     returnPassengerCount,
     returnPassengerFare: fare.farePerPassenger,
     returnPassengerCost,
-    returnCargo,
-    returnCargoPurchaseCost,
+    returnCargo: [],
+    returnCargoPurchaseCost: 0,
+    returnFreightUnits,
+    returnFreightFare,
+    returnFreightRevenue: returnFreightUnits * returnFreightFare,
   };
 };
 
