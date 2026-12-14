@@ -371,6 +371,7 @@ const loadSavedState = (): SavedState => {
             ...report,
             passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
             passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
+            freightUnits: Number.isFinite(report.freightUnits) ? report.freightUnits : 0,
           }))
         : [],
       tradeMarketStocks:
