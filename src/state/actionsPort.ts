@@ -775,25 +775,6 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
     lastTradeDispatchError = '這艘船目前屬於編隊，無法單獨派遣。';
     return false;
   }
-  if (existingVoyage) {
-    state.tradeReports.unshift({
-      shipName: ship.name,
-      operationMode: 'direct',
-      destinationName: getPortData(existingVoyage.destinationPortId).name,
-      purchaseCost: existingVoyage.purchaseCost,
-      revenue: existingVoyage.revenue,
-      profit: existingVoyage.revenue - existingVoyage.purchaseCost,
-      completedAt: existingVoyage.outboundSettledAt ?? state.timePassed,
-      passengerCount: existingVoyage.passengerCount ?? 0,
-      passengerRevenue: existingVoyage.passengerRevenue ?? 0,
-      passengerDeliveredAt: existingVoyage.passengerDeliveredAt,
-      freightUnits: existingVoyage.freightUnits ?? 0,
-      outboundRevenue: existingVoyage.outboundRevenue ?? 0,
-      outboundSettledAt: existingVoyage.outboundSettledAt,
-      outboundFreightUnits: existingVoyage.outboundFreightUnits ?? 0,
-    });
-    state.tradeVoyages = state.tradeVoyages.filter((voyage) => voyage.shipNumber !== shipNumber);
-  }
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
   if (!getPassengerRouteDistance(basePortId, destinationPortId)) { lastTradeDispatchError = '本版本僅開放北歐與地中海航線。'; return false; }
@@ -830,6 +811,25 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   }
   const freightRevenue = freightUnits * (freightQuote?.farePerUnit ?? 0);
   const purchaseCost = 0;
+  if (existingVoyage) {
+    state.tradeReports.unshift({
+      shipName: ship.name,
+      operationMode: 'direct',
+      destinationName: getPortData(existingVoyage.destinationPortId).name,
+      purchaseCost: existingVoyage.purchaseCost,
+      revenue: existingVoyage.revenue,
+      profit: existingVoyage.revenue - existingVoyage.purchaseCost,
+      completedAt: existingVoyage.outboundSettledAt ?? state.timePassed,
+      passengerCount: existingVoyage.passengerCount ?? 0,
+      passengerRevenue: existingVoyage.passengerRevenue ?? 0,
+      passengerDeliveredAt: existingVoyage.passengerDeliveredAt,
+      freightUnits: existingVoyage.freightUnits ?? 0,
+      outboundRevenue: existingVoyage.outboundRevenue ?? 0,
+      outboundSettledAt: existingVoyage.outboundSettledAt,
+      outboundFreightUnits: existingVoyage.outboundFreightUnits ?? 0,
+    });
+    state.tradeVoyages = state.tradeVoyages.filter((voyage) => voyage.shipNumber !== shipNumber);
+  }
 
   const voyage: TradeVoyage = {
     shipNumber,
