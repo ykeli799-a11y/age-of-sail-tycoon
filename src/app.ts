@@ -54,8 +54,8 @@ const start = async () => {
         state.port.update();
         state.port.draw();
       } else {
-        // Building screens do not run the port scene update, so advance the
-        // shared clock here to keep dispatched ships moving at the same rate.
+        // Building screens do not run the port scene update, so keep character
+        // movement animation progressing while the player is indoors.
         PercentNextMove.update();
       }
 
