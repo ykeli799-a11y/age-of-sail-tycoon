@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import Assets from '../../assets';
 import { WORLD_MAP_COLUMNS } from '../../constants';
-import { regularPorts, supplyPorts } from '../../data/portData';
+import { regularPorts } from '../../data/portData';
+import { getRegionalPorts } from '../../game/world/portRouteNetwork';
 import { shipData } from '../../data/shipData';
 import state from '../../state/state';
 import { getStartFrame } from '../../game/world/worldCharacters';
@@ -20,6 +21,7 @@ import WorldNewsTicker from './WorldNewsTicker';
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
 const PARCHMENT = { red: 226, green: 207, blue: 166 };
+const regionalPorts = getRegionalPorts();
 
 export default function WorldOverview() {
   const mapCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -128,8 +130,10 @@ export default function WorldOverview() {
     const drawMarkers = (blinkOn: boolean) => {
       markerContext.clearRect(0, 0, WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
 
-      regularPorts.forEach((port, index) => {
-        const isHomePort = index === 0;
+      regionalPorts.forEach((regionalPort) => {
+        const port = regularPorts[Number(regionalPort.id) - 1];
+        if (!port) return;
+        const isHomePort = regionalPort.id === '1';
         markerContext.beginPath();
         markerContext.fillStyle = blinkOn ? '#ffef45' : '#d52b22';
         markerContext.strokeStyle = '#2c160d';
@@ -146,16 +150,6 @@ export default function WorldOverview() {
         markerContext.fill();
         markerContext.stroke();
         markerContext.shadowBlur = 0;
-      });
-
-      supplyPorts.forEach((port) => {
-        markerContext.beginPath();
-        markerContext.fillStyle = '#9bd6e8';
-        markerContext.strokeStyle = '#183b4a';
-        markerContext.lineWidth = 0.6;
-        markerContext.arc(port.position.x, port.position.y, 1.5, 0, Math.PI * 2);
-        markerContext.fill();
-        markerContext.stroke();
       });
 
       state.fleets['1'].ships.forEach((ship, shipIndex) => {
@@ -382,8 +376,10 @@ export default function WorldOverview() {
           className="pointer-events-none absolute inset-0 h-full w-full"
           aria-hidden="true"
         />
-        {regularPorts.map((port, index) => {
-          const portId = String(index + 1);
+        {regionalPorts.map((regionalPort) => {
+          const portId = regionalPort.id;
+          const port = regularPorts[Number(portId) - 1];
+          if (!port) return null;
           const isSelected = portId === selectedPortId;
           return (
             <button
