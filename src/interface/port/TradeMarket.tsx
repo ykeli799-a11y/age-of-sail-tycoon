@@ -14,7 +14,6 @@ import {
   TRADE_HOME_PORT_ID,
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
-import { tradeGoods } from '../../data/tradeGoods';
 import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
@@ -71,7 +70,6 @@ export default function TradeMarket() {
   const activeConvoyMembersReady = !!activeConvoy && activeConvoy.shipNumbers.every((number) => !!fleet[number]);
   const currentPort = getPortData(currentPortId);
   const basePortId = currentPortId;
-  const atBase = currentPortId === basePortId;
   const effectiveDestinationPortId = destinationPortId || basePortId;
   const destinationPort = getPortData(effectiveDestinationPortId);
   const freightRouteLength = getPassengerRouteDistance(basePortId, effectiveDestinationPortId);
@@ -85,7 +83,6 @@ export default function TradeMarket() {
   const passengerQuote = selectedShip
     ? getPassengerServiceQuote(shipNumber, destinationPortId)
     : null;
-  const passengerManifest = activeVoyage?.passengerCount ?? 0;
 
   const refresh = () => setRefresh((value) => value + 1);
 
@@ -176,7 +173,7 @@ export default function TradeMarket() {
                         {fleet.map((ship, index) => {
                           const alreadyGrouped = state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(index));
                           const busy = state.tradeVoyages.some((voyage) => voyage.shipNumber === index);
-                          const eligible = (ship.operationMode ?? 'direct') === 'direct' && !alreadyGrouped && !busy;
+                          const eligible = !alreadyGrouped && !busy;
                           return (
                             <label key={ship.name + index} className={`flex items-center gap-1 ${eligible ? '' : 'opacity-40'}`}>
                               <input
@@ -335,7 +332,7 @@ export default function TradeMarket() {
                       const ship = fleet[voyage.shipNumber];
                       return (
                         <div className="border-b border-[#9a825b] py-2" key={voyage.shipNumber}>
-                          {ship?.name || '船隻'}：{voyage.status === 'outbound' ? '航向' : '返航'} {t(destination.name)}，
+                          {ship?.name || '船隻'}：{voyage.status === 'outbound' ? '航向' : voyage.status === 'atDestination' ? '停泊於' : '返航'} {t(destination.name)}，
                           {voyage.elapsedDays}/{voyage.travelDays} 天；貨運 {voyage.freightUnits ?? 0} 單位；旅客 {voyage.passengerCount ?? 0} 人；目前運輸收入 {voyage.revenue.toLocaleString()}
                         </div>
                       );
