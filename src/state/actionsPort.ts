@@ -865,8 +865,7 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   voyage.returnFreightRevenue = returnQuote?.revenue ?? 0;
   clearMarketPriceSession(voyage.destinationPortId);
 
-  // Return voyages always end at Lisbon, even when resuming an older save
-  // whose previous base-port setting pointed at Seville.
+  // The ship returns to the same port from which this voyage was dispatched.
   voyage.originPortId = homePortId;
   voyage.status = 'returning';
   voyage.elapsedDays = 0;
