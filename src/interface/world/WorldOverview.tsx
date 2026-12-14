@@ -10,10 +10,11 @@ import type { Ship } from '../../game/world/fleets';
 import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
-import { getPassengerDemand, getPassengerFareQuote } from '../../state/passengerFares';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getFreightTransportQuote } from '../../state/freightTransport';
 import WorldNewsTicker from './WorldNewsTicker';
+import { dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote } from '../../state/actionsPort';
+import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
 
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
@@ -27,6 +28,9 @@ export default function WorldOverview() {
   // On phones, open directly on the Northern Europe–Mediterranean trade area.
   const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 3.2 : 1);
   const [, setRefresh] = useState(0);
+  const [selectedShipNumber, setSelectedShipNumber] = useState(0);
+  const [passengerCount, setPassengerCount] = useState(0);
+  const [dispatchError, setDispatchError] = useState('');
 
   useEffect(() => {
     const mapCanvas = mapCanvasRef.current;
@@ -185,6 +189,26 @@ export default function WorldOverview() {
 
       });
 
+      state.fleets['1'].ships.forEach((ship, shipNumber) => {
+        const hasVoyage = state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) ||
+          state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber));
+        if (hasVoyage) return;
+        const port = getPortData(ship.currentPortId ?? '1');
+        const frame = getStartFrame(ship, true);
+        const offset = (shipNumber % 5) * 3;
+        markerContext.drawImage(
+          shipSprites,
+          frame * 64,
+          0,
+          64,
+          64,
+          port.position.x - 10 + offset,
+          port.position.y - 10 + offset,
+          20,
+          20,
+        );
+      });
+
       state.aiCompanies.forEach((company, companyIndex) => {
         company.fleetVoyages.forEach((voyage) => {
           const design = shipData[voyage.shipId];
@@ -266,43 +290,55 @@ export default function WorldOverview() {
 
   const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
   const activePortId = selectedPortId ?? '1';
-  const routeLength = activePortId === '1'
-    ? 0
-    : getPassengerRouteDistance('1', activePortId) ?? 0;
-  const passengerDemand = routeLength > 0
-    ? getPassengerDemand(regularPorts[0].economy, selectedPort?.economy ?? 0)
-    : undefined;
-  const passengerFare = routeLength > 0
-    ? getPassengerFareQuote({
-        companyHomePortId: '1',
-        destinationPortId: activePortId,
-        seaRouteDistance: routeLength,
-        demandMultiplier: passengerDemand?.demandMultiplier ?? 1,
-      })
-    : undefined;
-  const outboundFreight = routeLength > 0
+  const fleet = getPlayerFleet();
+  const selectedShip = fleet[selectedShipNumber];
+  const originPortId = selectedShip?.currentPortId ?? '1';
+  const routeLength = selectedPort && selectedShip && originPortId !== activePortId
+    ? getPassengerRouteDistance(originPortId, activePortId) ?? 0
+    : 0;
+  const passengerQuote = selectedShip && routeLength > 0
+    ? getPassengerServiceQuote(selectedShipNumber, activePortId)
+    : null;
+  const freightQuote = selectedShip && routeLength > 0
     ? getFreightTransportQuote({
-        originPortId: '1',
+        originPortId,
         destinationPortId: activePortId,
         routeLength,
-        shipId: '1',
+        shipId: selectedShip.id,
       })
     : undefined;
-  const returnFreight = routeLength > 0
-    ? getFreightTransportQuote({
-        originPortId: activePortId,
-        destinationPortId: '1',
-        routeLength,
-        shipId: '1',
-      })
-    : undefined;
+  const availableSpace = selectedShip ? Math.max(0, getAvailableSpace(selectedShipNumber)) : 0;
+  const availableFreightUnits = freightQuote
+    ? Math.max(0, Math.min(freightQuote.demandUnits, availableSpace - passengerCount * 4))
+    : 0;
+  const estimatedFreightRevenue = availableFreightUnits * (freightQuote?.farePerUnit ?? 0);
+  const shipIsBusy = state.tradeVoyages.some((voyage) =>
+    voyage.shipNumber === selectedShipNumber && voyage.status !== 'atDestination',
+  );
+  const shipInConvoy = state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber));
+  const canDispatch = !!selectedPort && !!selectedShip && routeLength > 0 &&
+    !state.quarterAdvanceInProgress && !shipIsBusy && !shipInConvoy && !getPortData(activePortId).isSupplyPort &&
+    !!passengerQuote?.canSail &&
+    (availableFreightUnits > 0 || passengerCount > 0) &&
+    passengerCount <= (passengerQuote?.availableSeats ?? 0);
+  const dispatchSelectedShip = () => {
+    setDispatchError('');
+    if (!canDispatch) return;
+    if (dispatchTradeShip(selectedShipNumber, activePortId, passengerCount)) {
+      setPassengerCount(0);
+      setRefresh((value) => value + 1);
+    } else {
+      setDispatchError(getLastTradeDispatchError() || '派遣失敗，請檢查船隻狀態與航線資料。');
+    }
+  };
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
-          <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
+          <div className="text-xs">航運公司總覽｜選擇城市、查看船隊資料並下達航運命令</div>
+          {state.quarterAdvanceInProgress && <div className="text-xs font-bold text-red-800">本季結算中：暫停接受新命令</div>}
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.max(1, value - 1))}>−</button>
@@ -345,31 +381,83 @@ export default function WorldOverview() {
         <span>船隻圖示：目前航行位置</span>
       </div>
       {selectedPort && (
-        <div className="mt-2 max-h-[190px] shrink-0 overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
+        <div className="mt-2 max-h-[260px] shrink-0 overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="text-base">{t(selectedPort.name)}｜城市運輸資料</strong>
-            <span>現金：{state.gold.toLocaleString()} 金幣</span>
+            <strong className="text-base">{t(selectedPort.name)}｜航運決策</strong>
+            <span>資金：{state.gold.toLocaleString()} 金幣</span>
           </div>
           <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
             <span>商業度：{selectedPort.economy}/1000</span>
             <span>工業度：{selectedPort.industry}/1000</span>
           </div>
-          {activePortId === '1' ? (
-            <div className="mt-2">里斯本是航運根據地。選擇其他城市可查看海路距離與客貨運需求。</div>
-          ) : routeLength > 0 ? (
-            <>
-              <div className="mt-2 font-bold">里斯本往返航運參考</div>
-              <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
-                <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
-                <span>旅客需求：{passengerDemand?.demand ?? 0} 人</span>
-                <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
-                <span>去程貨運需求：{outboundFreight?.demandUnits ?? 0} 單位</span>
-                <span>回程貨運需求：{returnFreight?.demandUnits ?? 0} 單位</span>
-                <span>參考船型：{shipData['1'].name}</span>
-              </div>
-            </>
+          {fleet.length === 0 ? (
+            <div className="mt-2">尚未擁有船隻。取得船隻後即可在世界地圖派遣。</div>
           ) : (
-            <div className="mt-2 text-red-800">此城市目前沒有可用的區域海路資料。</div>
+            <>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <label className="font-bold">
+                  船隻：
+                  <select
+                    className="ml-2 max-w-[220px] border border-[#8a7048] bg-white p-1"
+                    value={selectedShipNumber}
+                    onChange={(event) => {
+                      setSelectedShipNumber(Number(event.target.value));
+                      setPassengerCount(0);
+                      setDispatchError('');
+                    }}
+                  >
+                    {fleet.map((ship, index) => (
+                      <option value={index} key={ship.name + index}>
+                        {ship.name}｜{t(getPortData(ship.currentPortId ?? '1').name)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {selectedShip && <span>目前位置：{t(getPortData(originPortId).name)}</span>}
+              </div>
+              {selectedShip && routeLength > 0 && passengerQuote && freightQuote ? (
+                <>
+                  <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
+                    <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
+                    <span>船艙可用：{availableSpace} 單位</span>
+                    <span>旅客需求：{passengerQuote.demand} 人</span>
+                    <span>客運票價：{passengerQuote.farePerPassenger.toLocaleString()} 金幣／人</span>
+                    <span>貨運需求：{freightQuote.demandUnits} 單位</span>
+                    <span>預估貨運收入：{estimatedFreightRevenue.toLocaleString()} 金幣</span>
+                  </div>
+                  <label className="mt-2 inline-flex items-center gap-2">
+                    載客人數：
+                    <input
+                      className="w-20 border border-[#8a7048] bg-white p-1"
+                      type="number"
+                      min={0}
+                      max={passengerQuote.availableSeats}
+                      value={passengerCount}
+                      onChange={(event) => setPassengerCount(Math.max(0, Math.min(passengerQuote.availableSeats, Math.floor(Number(event.target.value) || 0))))}
+                    />
+                    <span>可載 {passengerQuote.availableSeats} 人</span>
+                  </label>
+                  <button
+                    type="button"
+                    className="ml-2 border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-1 font-bold disabled:opacity-40"
+                    disabled={!canDispatch}
+                    onClick={dispatchSelectedShip}
+                  >
+                    派遣船隻前往此城市
+                  </button>
+                  {shipIsBusy && <div className="mt-1 text-red-800">這艘船仍在航行中，抵達後才能下達下一季命令。</div>}
+                  {shipInConvoy && <div className="mt-1 text-red-800">這艘船目前屬於編隊，請先解除編隊。</div>}
+                  {!passengerQuote.canSail && <div className="mt-1 text-red-800">此船型無法航行這段距離。</div>}
+                </>
+              ) : (
+                <div className="mt-2 text-red-800">
+                  {selectedShip && originPortId === activePortId
+                    ? '船隻已在此城市，請選擇其他目的城市。'
+                    : '目前沒有可用的區域海路資料。'}
+                </div>
+              )}
+              {dispatchError && <div role="alert" className="mt-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
+            </>
           )}
         </div>
       )}

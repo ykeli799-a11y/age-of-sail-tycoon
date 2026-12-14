@@ -160,6 +160,7 @@ let quarterAdvanceInProgress = false;
 export const advanceQuarter = async (): Promise<boolean> => {
   if (quarterAdvanceInProgress) return false;
   quarterAdvanceInProgress = true;
+  state.quarterAdvanceInProgress = true;
 
   try {
     const remainingMinutes = QUARTER_MINUTES - (state.timePassed % QUARTER_MINUTES);
@@ -174,5 +175,6 @@ export const advanceQuarter = async (): Promise<boolean> => {
     return true;
   } finally {
     quarterAdvanceInProgress = false;
+    state.quarterAdvanceInProgress = false;
   }
 };

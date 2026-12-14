@@ -4,15 +4,8 @@
 import { useMemo } from 'react';
 import Assets from '../assets';
 import { TILE_SIZE } from '../constants';
-import { Position } from '../types';
 import { getPlayerFleet } from '../state/selectorsFleet';
 import MessageBox from './common/MessageBox';
-
-const positions: Position[] = [
-  { x: 512, y: 320 },
-  { x: 768, y: 128 },
-  { x: 256, y: 128 },
-];
 
 // number arrived at through visual inspection
 const TILESET_OFFSET = 27;
@@ -43,15 +36,15 @@ export default function Fleet() {
   return (
     <MessageBox>
       <div
-        className="w-[1280px] h-[608px]"
-        style={{ background: `url('${backgroundImage}')` }}
+        className="relative w-[1280px]"
+        style={{ background: `url('${backgroundImage}')`, minHeight: `${Math.max(608, Math.ceil(getPlayerFleet().length / 4) * 144 + 64)}px` }}
       >
-        {getPlayerFleet().filter((ship) => (ship.operationMode ?? 'direct') === 'direct').slice(0, 3).map((ship, i) => (
+        {getPlayerFleet().map((ship, i) => (
           <img
             src={Assets.ships(ship.id)}
             alt=""
             className="absolute w-64 h-48"
-            style={{ top: `${positions[i].y}px`, left: `${positions[i].x}px` }}
+            style={{ top: `${64 + Math.floor(i / 4) * 144}px`, left: `${32 + (i % 4) * 304}px` }}
             key={i}
           />
         ))}

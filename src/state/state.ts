@@ -222,7 +222,6 @@ export interface QuarterlyTradeReport {
   purchaseCost: number;
   revenue: number;
   profit: number;
-  scheduledShipCount: number;
   shipsAtSea: number;
   passengerCount: number;
   passengerRevenue: number;
@@ -233,6 +232,7 @@ export interface State {
   portId: string | null;
   buildingId: string | null;
   timePassed: number;
+  quarterAdvanceInProgress: boolean;
   world: World;
   fleets: Fleets;
   seaArea: number | undefined;
@@ -345,10 +345,16 @@ const loadSavedState = (): SavedState => {
         '1': {
           position: validPosition,
           ships: Array.isArray(savedPlayerFleet?.ships)
-            ? savedPlayerFleet.ships.map((ship, index) => ({
-                ...ship,
-                operationMode: ship.operationMode ?? (index < 3 ? 'direct' : 'scheduled'),
-              }))
+            ? savedPlayerFleet.ships.map((ship, shipNumber) => {
+                const voyage = activeVoyages.find((item) => item.shipNumber === shipNumber);
+                const fallbackPortId = voyage?.status === 'atDestination'
+                  ? voyage.destinationPortId
+                  : (voyage?.originPortId ?? candidate.tradeBasePortId ?? '1');
+                return {
+                  ...ship,
+                  currentPortId: typeof ship.currentPortId === 'string' ? ship.currentPortId : fallbackPortId,
+                };
+              })
             : [],
         },
       },
@@ -485,6 +491,7 @@ const savedState = loadSavedState();
 
 const state = {
   timePassed: START_TIME_PASSED,
+  quarterAdvanceInProgress: false,
   fleets,
   dayAtSea: 0,
   gold: 0,
