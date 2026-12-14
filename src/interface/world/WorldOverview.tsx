@@ -270,15 +270,17 @@ export default function WorldOverview() {
 
   const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
   const activePortId = selectedPortId ?? '1';
-  const routeLength = activePortId === '1'
+  const selectedShip = state.fleets['1'].ships[selectedShipNumber];
+  const activeOriginPortId = selectedShip?.portId ?? '1';
+  const routeLength = activePortId === activeOriginPortId
     ? 0
-    : getPassengerRouteDistance('1', activePortId) ?? 0;
+    : getPassengerRouteDistance(activeOriginPortId, activePortId) ?? 0;
   const passengerDemand = routeLength > 0
-    ? getPassengerDemand(regularPorts[0].economy, selectedPort?.economy ?? 0)
+    ? getPassengerDemand(getPortData(activeOriginPortId).economy, selectedPort?.economy ?? 0)
     : undefined;
   const passengerFare = routeLength > 0
     ? getPassengerFareQuote({
-        companyHomePortId: '1',
+        companyHomePortId: activeOriginPortId,
         destinationPortId: activePortId,
         seaRouteDistance: routeLength,
         demandMultiplier: passengerDemand?.demandMultiplier ?? 1,
@@ -286,16 +288,16 @@ export default function WorldOverview() {
     : undefined;
   const outboundFreight = routeLength > 0
     ? getFreightTransportQuote({
-        originPortId: '1',
+        originPortId: activeOriginPortId,
         destinationPortId: activePortId,
         routeLength,
-        shipId: '1',
+        shipId: selectedShip?.id ?? '1',
       })
     : undefined;
   const returnFreight = routeLength > 0
     ? getFreightTransportQuote({
         originPortId: activePortId,
-        destinationPortId: '1',
+        destinationPortId: activeOriginPortId,
         routeLength,
         shipId: '1',
       })
@@ -359,10 +361,10 @@ export default function WorldOverview() {
             <span>工業度：{selectedPort.industry}/1000</span>
           </div>
           {activePortId === '1' ? (
-            <div className="mt-2">里斯本是航運根據地。選擇其他城市可查看海路距離與客貨運需求。</div>
+            <div className="mt-2">{t(getPortData(activeOriginPortId).name)} 是這艘船目前所在港口。選擇目的城市可查看海路距離與客貨運需求。</div>
           ) : routeLength > 0 ? (
             <>
-              <div className="mt-2 font-bold">里斯本往返航運參考</div>
+              <div className="mt-2 font-bold">{t(getPortData(activeOriginPortId).name)} → {t(selectedPort.name)} 運輸參考</div>
               <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                 <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
                 <span>旅客需求：{passengerDemand?.demand ?? 0} 人</span>
@@ -389,7 +391,7 @@ export default function WorldOverview() {
                 onChange={(event) => setSelectedShipNumber(Number(event.target.value))}
               >
                 {state.fleets['1'].ships.map((ship, index) => (
-                  <option key={index} value={index}>{ship.name}｜{t(shipData[ship.id]?.name ?? ship.id)}</option>
+                  <option key={index} value={index}>{ship.name}｜{t(shipData[ship.id]?.name ?? ship.id)}｜{t(getPortData(ship.portId ?? '1').name)}</option>
                 ))}
               </select>
             </label>
