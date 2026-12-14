@@ -52,6 +52,10 @@ export interface TradeVoyage {
   passengerRevenue?: number;
   passengersDelivered?: boolean;
   passengerDeliveredAt?: number;
+  freightUnits?: number;
+  freightRevenue?: number;
+  returnFreightUnits?: number;
+  returnFreightRevenue?: number;
 }
 
 export interface TradeReport {
@@ -65,6 +69,7 @@ export interface TradeReport {
   passengerCount?: number;
   passengerRevenue?: number;
   passengerDeliveredAt?: number;
+  freightUnits?: number;
 }
 
 export interface TradeConvoy {
