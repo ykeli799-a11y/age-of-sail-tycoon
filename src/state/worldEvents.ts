@@ -33,7 +33,7 @@ const makeNews = (
 });
 
 export const getRegionalEventPortIds = (): string[] =>
-  regularPorts.flatMap((port, index) => {
+  regularPorts.flatMap((_, index) => {
     const portId = String(index + 1);
     return portId === '1' || getPassengerRouteDistance('1', portId) !== undefined
       ? [portId]
