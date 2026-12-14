@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import state from '../../state/state';
 import { getPortData } from '../../game/port/portUtils';
 import { shipData } from '../../data/shipData';
@@ -9,8 +7,6 @@ import { t } from '../../i18n/zhHant';
 const formatMoney = (value: number) => Math.round(value).toLocaleString();
 
 export default function CompanyOverview() {
-  const [, setRefresh] = useState(0);
-
   const activeVoyages = state.tradeVoyages.length + state.tradeConvoyVoyages.length;
   const completedVoyages = state.tradeReports;
   const totalRevenue = completedVoyages.reduce((sum, report) => sum + report.revenue, 0);
