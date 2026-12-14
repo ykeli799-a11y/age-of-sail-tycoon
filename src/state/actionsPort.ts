@@ -938,15 +938,9 @@ const advanceTradeConvoyVoyages = (): boolean => {
     if (voyage.status === 'outbound') {
       const destination = getPortData(voyage.destinationPortId);
       if (destination.isSupplyPort) return;
+      // Convoys carry contracted freight, not purchased commodities.
       members.forEach(({ ship }) => {
-        ship.cargo = ship.cargo.filter((item) => {
-          if (!(item.type in tradeGoods)) return true;
-          const goodId = item.type as TradeGoodId;
-          const quote = getMarketQuote(destination.id, goodId, true);
-          voyage.revenue += quote.price * item.quantity;
-          sellToMarket(destination.id, goodId, item.quantity);
-          return false;
-        });
+        ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
       });
       voyage.revenue += voyage.freightRevenue ?? 0;
       state.gold += voyage.revenue;
@@ -958,19 +952,10 @@ const advanceTradeConvoyVoyages = (): boolean => {
       state.portId = TRADE_HOME_PORT_ID;
       state.buildingId = '1';
     } else {
-      const home = getPortData(TRADE_HOME_PORT_ID);
-      let returnRevenue = 0;
       members.forEach(({ ship }) => {
-        ship.cargo.forEach((item) => {
-          if (!(item.type in tradeGoods) || home.isSupplyPort) return;
-          const goodId = item.type as TradeGoodId;
-          const quote = getMarketQuote(home.id, goodId, true);
-          returnRevenue += quote.price * item.quantity;
-          sellToMarket(home.id, goodId, item.quantity);
-        });
         ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
       });
-      returnRevenue += voyage.returnFreightRevenue ?? 0;
+      const returnRevenue = voyage.returnFreightRevenue ?? 0;
       voyage.revenue += returnRevenue;
       state.gold += returnRevenue;
       completed.push({
@@ -1086,7 +1071,9 @@ export const advanceTradeVoyages = () => {
       const destination = getPortData(voyage.destinationPortId);
       if (destination.isSupplyPort) return;
 
-      // Legacy cargo is ignored in the transport-only ruleset.\n      ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));\n      const passengerRevenue = voyage.passengersDelivered
+      // Legacy cargo is ignored in the transport-only ruleset.
+      ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
+      const passengerRevenue = voyage.passengersDelivered
         ? 0
         : (voyage.passengerCount ?? 0) * (voyage.passengerFare ?? 0);
       voyage.passengerRevenue = (voyage.passengerRevenue ?? 0) + passengerRevenue;
