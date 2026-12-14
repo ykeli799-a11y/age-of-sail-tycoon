@@ -1,7 +1,7 @@
 import { regularPorts } from '../data/portData';
 import { shipyardsToShips } from '../data/portShipyardData';
 import { shipData } from '../data/shipData';
-import { tradeGoods, type TradeGoodId } from '../data/tradeGoods';
+import type { TradeGoodId } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
 import { canShipSailRoute } from '../game/world/shipCapabilities';
 import { advanceAIVoyage, getAISeaTravelDays, AI_QUARTER_DAYS } from './aiVoyagePhysics';
@@ -14,7 +14,7 @@ import state, {
   type AICompanyQuarterlyReport,
   type AICompanyVoyage,
 } from './state';
-import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
+import { getMarketQuote, sellToMarket } from './tradeMarket';
 import { planAIFleetRoutes } from './aiRoutePlanner';
 import { calculateAICompanyQuarterProfit } from './aiCompanyAccounting';
 
