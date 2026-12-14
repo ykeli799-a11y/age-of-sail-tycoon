@@ -768,7 +768,6 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
   const goods = ship.cargo.filter((item) => item.type in tradeGoods);
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
-  if (passengerCount <= 0 && !goods.length) { /* Freight is assigned automatically from city demand below. */ }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
 
   const from = getPortData(basePortId);
