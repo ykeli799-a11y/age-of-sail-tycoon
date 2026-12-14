@@ -551,10 +551,6 @@ export const setShipOperationMode = (
   const ship = getPlayerFleetShip(shipNumber);
   if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) return false;
   if (mode === 'direct') {
-    const directCount = getPlayerFleet().filter(
-      (item, index) => index !== shipNumber && (item.operationMode ?? 'direct') === 'direct',
-    ).length;
-    if (directCount >= 3) return false;
     ship.operationMode = 'direct';
     ship.scheduledDestinationPortId = undefined;
   } else {
