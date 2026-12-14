@@ -185,6 +185,26 @@ export default function WorldOverview() {
 
       });
 
+      state.fleets['1'].ships.forEach((ship, shipNumber) => {
+        const hasVoyage = state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) ||
+          state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber));
+        if (hasVoyage) return;
+        const port = getPortData(ship.currentPortId ?? '1');
+        const frame = getStartFrame(ship, true);
+        const offset = (shipNumber % 5) * 3;
+        markerContext.drawImage(
+          shipSprites,
+          frame * 64,
+          0,
+          64,
+          64,
+          port.position.x - 10 + offset,
+          port.position.y - 10 + offset,
+          20,
+          20,
+        );
+      });
+
       state.aiCompanies.forEach((company, companyIndex) => {
         company.fleetVoyages.forEach((voyage) => {
           const design = shipData[voyage.shipId];
