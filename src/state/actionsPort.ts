@@ -766,7 +766,34 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
   const basePortId = ship.portId ?? TRADE_HOME_PORT_ID;
-  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
+  const existingVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
+  if (existingVoyage && existingVoyage.status !== 'atDestination') {
+    lastTradeDispatchError = '這艘船仍在航行中，請等本季結算抵達後再下達下一段航程。';
+    return false;
+  }
+  if (state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) {
+    lastTradeDispatchError = '這艘船目前屬於編隊，無法單獨派遣。';
+    return false;
+  }
+  if (existingVoyage) {
+    state.tradeReports.unshift({
+      shipName: ship.name,
+      operationMode: 'direct',
+      destinationName: getPortData(existingVoyage.destinationPortId).name,
+      purchaseCost: existingVoyage.purchaseCost,
+      revenue: existingVoyage.revenue,
+      profit: existingVoyage.revenue - existingVoyage.purchaseCost,
+      completedAt: existingVoyage.outboundSettledAt ?? state.timePassed,
+      passengerCount: existingVoyage.passengerCount ?? 0,
+      passengerRevenue: existingVoyage.passengerRevenue ?? 0,
+      passengerDeliveredAt: existingVoyage.passengerDeliveredAt,
+      freightUnits: existingVoyage.freightUnits ?? 0,
+      outboundRevenue: existingVoyage.outboundRevenue ?? 0,
+      outboundSettledAt: existingVoyage.outboundSettledAt,
+      outboundFreightUnits: existingVoyage.outboundFreightUnits ?? 0,
+    });
+    state.tradeVoyages = state.tradeVoyages.filter((voyage) => voyage.shipNumber !== shipNumber);
+  }
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
   if (!getPassengerRouteDistance(basePortId, destinationPortId)) { lastTradeDispatchError = '本版本僅開放北歐與地中海航線。'; return false; }
