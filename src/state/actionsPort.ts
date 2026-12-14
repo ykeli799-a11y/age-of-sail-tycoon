@@ -854,10 +854,7 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   );
   if (!voyage) return false;
   const ship = state.fleets['1'].ships[shipNumber];
-  if (!ship || (
-    !ship.cargo.some((item) => item.type in tradeGoods) &&
-    !(voyage.passengerCount && voyage.passengerCount > 0)
-  )) return false;
+  if (!ship) return false;
 
   const homePortId = TRADE_HOME_PORT_ID;
   const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
@@ -870,6 +867,11 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   });
   voyage.returnFreightUnits = returnQuote?.carriedUnits ?? 0;
   voyage.returnFreightRevenue = returnQuote?.revenue ?? 0;
+  if (
+    voyage.returnFreightUnits <= 0 &&
+    !ship.cargo.some((item) => item.type in tradeGoods) &&
+    !(voyage.passengerCount && voyage.passengerCount > 0)
+  ) return false;
 
   clearMarketPriceSession(voyage.destinationPortId);
 
