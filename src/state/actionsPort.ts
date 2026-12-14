@@ -724,30 +724,6 @@ const runScheduledShipping = () => {
     const voyage = state.tradeVoyages.find((item) => item.shipNumber === shipNumber);
     if (voyage?.status === 'outbound' || voyage?.status === 'returning') return;
 
-    const currentPortId = voyage?.status === 'atDestination'
-      ? voyage.destinationPortId
-      : TRADE_HOME_PORT_ID;
-    const targetPortId = voyage?.status === 'atDestination'
-      ? TRADE_HOME_PORT_ID
-      : ship.scheduledDestinationPortId;
-    const candidates = Object.values(tradeGoods)
-      .map((good) => {
-        const buy = getMarketQuote(currentPortId, good.id);
-        const sell = getMarketQuote(targetPortId, good.id, true);
-        return { id: good.id, price: buy.price, stock: buy.stock, available: buy.available, margin: sell.price - buy.price };
-      })
-      .filter((item) => item.available && item.stock > 0 && item.price > 0 && item.margin > 0)
-      .sort((left, right) => right.margin - left.margin);
-
-    for (const good of candidates) {
-      const space = getAvailableSpace(shipNumber);
-      if (space <= 0 || state.gold <= 0) break;
-      const quantity = Math.min(good.stock, space, Math.floor(state.gold / good.price));
-      if (quantity > 0) buyTradeGood(shipNumber, good.id, quantity);
-    }
-
-    const hasTradeCargo = ship.cargo.some((item) => item.type in tradeGoods);
-    if (!hasTradeCargo) return;
     if (voyage?.status === 'atDestination') {
       dispatchTradeReturn(shipNumber);
     } else if (!voyage) {
