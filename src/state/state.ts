@@ -295,7 +295,7 @@ type SavedState = Partial<
     | 'current'
     | 'playerFleet'
   >
->;
+> & { version?: number };
 
 const loadSavedState = (): SavedState => {
   try {
@@ -508,8 +508,9 @@ const starterFleets: Fleets = {
   },
 };
 const needsStarterSetup =
-  !savedState.fleets?.['1']?.ships?.length &&
-  (!savedState.gold || savedState.gold <= 0);
+  (!savedState.fleets && !savedState.version) ||
+  (savedState.version === 1 && !savedState.fleets?.['1']?.ships?.length &&
+    (!savedState.gold || savedState.gold <= 0));
 
 const state = {
   timePassed: START_TIME_PASSED,
@@ -592,7 +593,7 @@ export const saveState = (): boolean => {
   try {
     window.localStorage.setItem(
       SAVED_STATE_KEY,
-      JSON.stringify({ version: 1, savedAt: Date.now(), ...snapshot }),
+      JSON.stringify({ version: 2, savedAt: Date.now(), ...snapshot }),
     );
     return true;
   } catch {
