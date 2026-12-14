@@ -70,7 +70,7 @@ export default function TradeMarket() {
   const [selectedConvoyShips, setSelectedConvoyShips] = useState<number[]>([]);
   const [destinationPortId, setDestinationPortId] = useState('2');
   const [destinationRegion, setDestinationRegion] = useState<TradeRegion>('地中海');
-  const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
+  const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('dispatch');
   const [dispatchError, setDispatchError] = useState('');
   const [passengerCount, setPassengerCount] = useState(0);
   const fleet = getPlayerFleet();
@@ -159,21 +159,21 @@ export default function TradeMarket() {
       buildingId="1"
       vendorMessageBox={{
         body: atDestination
-          ? '船隻已抵達目的港，旅客已下船並結算票價。可裝載回程貨物，也可以空船返航。'
-          : '先在根據地購買貨物裝船。抵達目的港後會自動出售，接著可在當地購買第二批貨物返航。',
+          ? '船隻已抵達目的港，已完成本航段客貨運送結算。可承接回程城市貨運後返航。'
+          : '選擇目的港後，系統依城市需求與船舶性能自動安排貨運；也可搭載旅客。',
       }}
     >
       <div className="absolute left-[16px] top-[240px] w-[1240px]">
         <MessageBox>
           <div className="h-[min(700px,calc(100vh-250px))] portrait:h-[min(700px,calc(100vh-250px))] landscape:h-[430px] overflow-y-auto overscroll-contain touch-pan-y p-4 text-xl text-black">
             <div className="flex flex-wrap items-center justify-between border-b-2 border-[#8a7048] pb-3 mb-3">
-              <div className="text-2xl font-bold">船隊貿易中心</div>
+              <div className="text-2xl font-bold">航運公司營運中心</div>
               <button
                 type="button"
                 className={buttonClass}
                 onClick={() => exitBuilding()}
               >
-                離開市場
+                離開
               </button>
               <div>現金：{state.gold.toLocaleString()} 金幣</div>
               <div>根據地：{t(getPortData(basePortId).name)}</div>
@@ -185,7 +185,7 @@ export default function TradeMarket() {
               <button className={buttonClass} onClick={() => setTab('reports')}>航行報告（{state.tradeReports.length}）</button>
             </div>
             {fleet.length === 0 ? (
-              <div>目前沒有船隻。請先取得船隻，才能開始貿易。</div>
+              <div>目前沒有船隻。請先取得船隻，才能開始客貨運輸。</div>
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-3 mb-3">
@@ -209,13 +209,13 @@ export default function TradeMarket() {
                       <span>船型：{getShipCapabilities(selectedShip.id).roleLabel}／{getShipCapabilities(selectedShip.id).rangeLabel}</span>
                       <span>經營方式：{(selectedShip.operationMode ?? 'direct') === 'direct' ? '直營船' : '定期船'}</span>
                       {(selectedShip.operationMode ?? 'direct') === 'scheduled' && (
-                        <span>固定航線：里斯本 ⇄ {selectedShip.scheduledDestinationPortId ? t(getPortData(selectedShip.scheduledDestinationPortId).name) : '尚未設定'}</span>
+                        <span>定期航線：里斯本 ⇄ {selectedShip.scheduledDestinationPortId ? t(getPortData(selectedShip.scheduledDestinationPortId).name) : '尚未設定'}</span>
                       )}
                     </>
                   )}
                   {activeVoyage && (
                     <span className="text-red-700">
-                      {activeVoyage.status === 'outbound' ? '前往目的港' : activeVoyage.status === 'atDestination' ? '已抵達，等待返航裝貨' : '返回根據地'}：
+                      {activeVoyage.status === 'outbound' ? '前往目的港' : activeVoyage.status === 'atDestination' ? '已抵達，等待安排回程運輸' : '返回根據地'}：
                       {Math.floor(activeVoyage.elapsedDays)}/{activeVoyage.travelDays} 天
                     </span>
                   )}
