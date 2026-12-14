@@ -23,6 +23,7 @@ import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSea
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
 import { getPassengerRouteDistance } from './passengerRoutes';
 import { getFreightTransportQuote } from './freightTransport';
+import { getAISeaTravelDays } from './aiVoyagePhysics';
 import { getActiveWorldEvents } from './worldEvents';
 
 export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the transport simulation.
@@ -549,6 +550,7 @@ export const setShipOperationMode = (
     ship.operationMode = 'direct';
     ship.scheduledDestinationPortId = undefined;
   } else {
+    return false;
     if (!destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return false;
     const destination = getPortData(destinationPortId);
     if (destination.isSupplyPort) return false;
@@ -633,7 +635,7 @@ export const dispatchTradeConvoy = (convoyId: string): boolean => {
   if (freight.units <= 0) return false;
   const voyage: TradeConvoyVoyage = {
     convoyId, originPortId: TRADE_HOME_PORT_ID, destinationPortId: convoy.destinationPortId,
-    status: 'outbound', elapsedDays: 0, travelDays: Math.max(1, Math.ceil(routeLength)),
+    status: 'outbound', elapsedDays: 0, travelDays: getAISeaTravelDays(routeLength, ship.id),
     purchaseCost: 0, revenue: 0, position: route[0], distanceTravelled: 0, routeLength,
     freightUnits: freight.units, freightRevenue: freight.revenue,
     returnFreightUnits: 0, returnFreightRevenue: 0,
@@ -784,7 +786,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   const ship = state.fleets['1'].ships[shipNumber];
   const basePortId = TRADE_HOME_PORT_ID;
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
-  if (!basePortId || state.portId !== basePortId) { lastTradeDispatchError = `出發港狀態不符（目前港口 ${state.portId ?? '無'}，根據地 ${basePortId ?? '無'}）。`; return false; }
+  if (state.portId !== null && state.portId !== basePortId) { lastTradeDispatchError = '請先回到世界地圖決策頁再派船。'; return false; }
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
@@ -857,7 +859,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   // Keep the player docked at the home port. The voyage is shown in a
   // separate inset map instead of replacing the main port scene.
   state.tradeMapView = true;
-  state.portId = basePortId;
+  state.portId = null;
   state.buildingId = null;
   updateGeneral();
   return true;
@@ -897,6 +899,99 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   updateGeneral();
   return true;
 };
+
+
+/**
+ * Resolve player transport in one discrete quarterly calculation.
+ * No render-frame clock or wall-clock travel simulation is involved.
+ */
+export const advanceTradeVoyagesQuarter = (quarter: number): void => {
+  const remaining: TradeVoyage[] = [];
+  const completed: TradeReport[] = [];
+  const quarterDays = 90;
+  const settlementTime = quarter * quarterDays * 1440;
+
+  state.tradeVoyages.forEach((voyage) => {
+    const ship = state.fleets['1'].ships[voyage.shipNumber];
+    if (!ship || voyage.status === 'atDestination') {
+      remaining.push(voyage);
+      return;
+    }
+
+    const outboundRoute = getTradeSeaRoute(voyage.originPortId, voyage.destinationPortId);
+    if (!outboundRoute || outboundRoute.length < 2) {
+      remaining.push(voyage);
+      return;
+    }
+
+    const route = voyage.status === 'outbound' ? outboundRoute : [...outboundRoute].reverse();
+    const routeLength = getSeaRouteLength(route);
+    const travelDays = getAISeaTravelDays(routeLength, ship.id);
+    if (!Number.isFinite(travelDays) || travelDays <= 0) {
+      remaining.push(voyage);
+      return;
+    }
+
+    voyage.travelDays = travelDays;
+    voyage.routeLength = routeLength;
+    const elapsedDays = Math.min(travelDays, Math.max(0, voyage.elapsedDays) + quarterDays);
+    const progress = Math.min(1, elapsedDays / travelDays);
+    voyage.elapsedDays = elapsedDays;
+    voyage.distanceTravelled = routeLength * progress;
+    voyage.position = getPositionAtSeaRouteDistance(route, voyage.distanceTravelled);
+
+    if (elapsedDays < travelDays) {
+      remaining.push(voyage);
+      return;
+    }
+
+    if (voyage.status === 'outbound') {
+      const passengerRevenue = voyage.passengersDelivered
+        ? 0
+        : (voyage.passengerCount ?? 0) * (voyage.passengerFare ?? 0);
+      voyage.passengerRevenue = (voyage.passengerRevenue ?? 0) + passengerRevenue;
+      voyage.passengersDelivered = true;
+      voyage.passengerDeliveredAt = settlementTime;
+      voyage.outboundRevenue = passengerRevenue + (voyage.freightRevenue ?? 0);
+      voyage.outboundSettledAt = settlementTime;
+      voyage.outboundFreightUnits = voyage.freightUnits ?? 0;
+      voyage.revenue += voyage.outboundRevenue;
+      state.gold += voyage.outboundRevenue;
+      voyage.status = 'atDestination';
+      voyage.elapsedDays = 0;
+      voyage.distanceTravelled = 0;
+      voyage.position = getPortData(voyage.destinationPortId).position;
+      voyage.weatherArea = undefined;
+      remaining.push(voyage);
+      return;
+    }
+
+    const returnRevenue = voyage.returnFreightRevenue ?? 0;
+    voyage.revenue += returnRevenue;
+    state.gold += returnRevenue;
+    completed.push({
+      shipName: ship.name,
+      operationMode: 'direct',
+      destinationName: getPortData(voyage.destinationPortId).name,
+      purchaseCost: voyage.purchaseCost,
+      revenue: voyage.revenue,
+      profit: voyage.revenue - voyage.purchaseCost,
+      completedAt: settlementTime,
+      passengerCount: voyage.passengerCount ?? 0,
+      passengerRevenue: voyage.passengerRevenue ?? 0,
+      passengerDeliveredAt: voyage.passengerDeliveredAt,
+      freightUnits: (voyage.freightUnits ?? 0) + (voyage.returnFreightUnits ?? 0),
+      outboundRevenue: voyage.outboundRevenue ?? 0,
+      outboundSettledAt: voyage.outboundSettledAt,
+      outboundFreightUnits: voyage.outboundFreightUnits ?? 0,
+      returnFreightUnits: voyage.returnFreightUnits ?? 0,
+    });
+  });
+
+  state.tradeVoyages = remaining;
+  if (completed.length) state.tradeReports.unshift(...completed);
+};
+
 
 const advanceTradeConvoyVoyages = (): boolean => {
   let changed = false;
@@ -999,7 +1094,6 @@ export const advanceTradeVoyages = () => {
   const convoyChanged = advanceTradeConvoyVoyages();
   if (!state.tradeVoyages.length) {
     if (convoyChanged) updateGeneral();
-    runScheduledShipping();
     return;
   }
 
@@ -1154,5 +1248,4 @@ export const advanceTradeVoyages = () => {
   state.tradeVoyages = activeVoyages;
 
   if (interfaceNeedsUpdate || convoyChanged) updateGeneral();
-  runScheduledShipping();
 };
