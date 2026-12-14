@@ -615,20 +615,31 @@ export const dispatchTradeConvoy = (convoyId: string): boolean => {
   if (state.portId !== TRADE_HOME_PORT_ID) return false;
   const members = convoy.shipNumbers.map((shipNumber) => ({ shipNumber, ship: getPlayerFleetShip(shipNumber) }));
   if (members.some(({ ship, shipNumber }) => !ship || (ship.operationMode ?? 'direct') !== 'direct' ||
-    state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) ||
-    !ship.cargo.some((item) => item.type in tradeGoods))) return false;
+    state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber))) return false;
   const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, convoy.destinationPortId);
   if (!route || route.length < 2) return false;
+  const routeLength = getSeaRouteLength(route);
   const profileMembers = members.map(({ shipNumber, ship }) => ({ shipNumber, ship: ship! }));
-  if (!canConvoySailRoute(profileMembers, getSeaRouteLength(route))) return false;
-  const purchaseCost = members.reduce((total, { ship }) => total + ship!.cargo.reduce((sum, item) => {
-    if (!(item.type in tradeGoods)) return sum;
-    return sum + getMarketQuote(TRADE_HOME_PORT_ID, item.type as TradeGoodId).price * item.quantity;
-  }, 0), 0);
+  if (!canConvoySailRoute(profileMembers, routeLength)) return false;
+  const freight = members.reduce((total, { ship }) => {
+    const quote = getFreightTransportQuote({
+      originPortId: TRADE_HOME_PORT_ID,
+      destinationPortId: convoy.destinationPortId,
+      routeLength,
+      shipId: ship!.id,
+    });
+    return {
+      units: total.units + (quote?.carriedUnits ?? 0),
+      revenue: total.revenue + (quote?.revenue ?? 0),
+    };
+  }, { units: 0, revenue: 0 });
+  if (freight.units <= 0) return false;
   const voyage: TradeConvoyVoyage = {
     convoyId, originPortId: TRADE_HOME_PORT_ID, destinationPortId: convoy.destinationPortId,
-    status: 'outbound', elapsedDays: 0, travelDays: Math.max(1, Math.ceil(getSeaRouteLength(route))),
-    purchaseCost, revenue: 0, position: route[0], distanceTravelled: 0, routeLength: getSeaRouteLength(route),
+    status: 'outbound', elapsedDays: 0, travelDays: Math.max(1, Math.ceil(routeLength)),
+    purchaseCost: 0, revenue: 0, position: route[0], distanceTravelled: 0, routeLength,
+    freightUnits: freight.units, freightRevenue: freight.revenue,
+    returnFreightUnits: 0, returnFreightRevenue: 0,
   };
   state.tradeConvoyVoyages.push(voyage);
   clearMarketPriceSession(TRADE_HOME_PORT_ID);
@@ -644,12 +655,28 @@ export const dispatchTradeConvoyReturn = (convoyId: string): boolean => {
   const convoy = state.tradeConvoys.find((item) => item.id === convoyId);
   if (!voyage || !convoy) return false;
   const members = convoy.shipNumbers.map((shipNumber) => getPlayerFleetShip(shipNumber));
-  if (members.some((ship) => !ship || !ship.cargo.some((item) => item.type in tradeGoods))) return false;
+  if (members.some((ship) => !ship)) return false;
   const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, voyage.destinationPortId);
   if (!route || route.length < 2) return false;
+  const routeLength = getSeaRouteLength(route);
   const profileMembers = convoy.shipNumbers.map((shipNumber) => ({ shipNumber, ship: getPlayerFleetShip(shipNumber) }))
     .filter((member): member is { shipNumber: number; ship: Ship } => !!member.ship);
-  if (!canConvoySailRoute(profileMembers, getSeaRouteLength(route))) return false;
+  if (!canConvoySailRoute(profileMembers, routeLength)) return false;
+  const freight = members.reduce((total, ship) => {
+    const quote = getFreightTransportQuote({
+      originPortId: voyage.destinationPortId,
+      destinationPortId: TRADE_HOME_PORT_ID,
+      routeLength,
+      shipId: ship!.id,
+    });
+    return {
+      units: total.units + (quote?.carriedUnits ?? 0),
+      revenue: total.revenue + (quote?.revenue ?? 0),
+    };
+  }, { units: 0, revenue: 0 });
+  if (freight.units <= 0) return false;
+  voyage.returnFreightUnits = freight.units;
+  voyage.returnFreightRevenue = freight.revenue;
   clearMarketPriceSession(voyage.destinationPortId);
   voyage.status = 'returning';
   voyage.elapsedDays = 0;
