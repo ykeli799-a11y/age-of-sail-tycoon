@@ -378,7 +378,6 @@ export default function TradeMarket() {
                         {(report.freightUnits ?? 0) > 0 && <div className="text-sm">貨運承載 {report.freightUnits} 單位</div>}
                         {(report.passengerCount ?? 0) > 0 && (
                           <div className="text-sm">客運載客 {report.passengerCount} 人，票價收入 {(report.passengerRevenue ?? 0).toLocaleString()} 金幣</div>
-                      <div className="text-sm">貨運承載 {report.freightUnits ?? 0} 單位</div>
                         )}
                       </div>
                     ))}
