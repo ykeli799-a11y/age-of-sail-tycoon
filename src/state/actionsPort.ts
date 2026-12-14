@@ -627,7 +627,7 @@ export const dispatchTradeConvoy = (convoyId: string): boolean => {
   if (freight.units <= 0) return false;
   const voyage: TradeConvoyVoyage = {
     convoyId, originPortId: TRADE_HOME_PORT_ID, destinationPortId: convoy.destinationPortId,
-    status: 'outbound', elapsedDays: 0, travelDays: getAISeaTravelDays(routeLength, members[0]!.id),
+    status: 'outbound', elapsedDays: 0, travelDays: getAISeaTravelDays(routeLength, members[0]!.ship.id),
     purchaseCost: 0, revenue: 0, position: route[0], distanceTravelled: 0, routeLength,
     freightUnits: freight.units, freightRevenue: freight.revenue,
     returnFreightUnits: 0, returnFreightRevenue: 0,
