@@ -93,7 +93,6 @@ export const updateWorldStatus = () => {
 
 const QUARTER_MINUTES = 90 * 1440;
 const MINUTES_PER_TICK = 20;
-const TICKS_PER_QUARTER = QUARTER_MINUTES / MINUTES_PER_TICK;
 
 export const worldTimeTick = () => {
   const previousQuarter = Math.floor(state.timePassed / QUARTER_MINUTES);
