@@ -678,7 +678,6 @@ export const dispatchTradeConvoyReturn = (convoyId: string): boolean => {
       revenue: total.revenue + (quote?.revenue ?? 0),
     };
   }, { units: 0, revenue: 0 });
-  if (freight.units <= 0) return false;
   voyage.returnFreightUnits = freight.units;
   voyage.returnFreightRevenue = freight.revenue;
   clearMarketPriceSession(voyage.destinationPortId);
