@@ -44,6 +44,19 @@ export const dock = (position: Position) => {
   return true;
 };
 
+const updateProvisions = () => {
+  const provisions = { water: 0, food: 0, lumber: 0, shot: 0 };
+  state.fleets['1'].ships.forEach((ship) => {
+    ship.cargo.forEach((item) => {
+      if (Object.prototype.hasOwnProperty.call(provisions, item.type)) {
+        const provisionType = item.type as keyof typeof provisions;
+        provisions[provisionType] += item.quantity;
+      }
+    });
+  });
+  updateInterface.provisions(provisions);
+};
+
 export const updateWorldStatus = () => {
   const { position } = state.fleets['1'];
 
@@ -98,4 +111,24 @@ export const advanceQuarter = async (): Promise<boolean> => {
   } finally {
     quarterAdvanceInProgress = false;
   }
+};
+
+/** Legacy sailing scenes may call this hook; the turn-based game has no live clock. */
+export const worldTimeTick = (): void => {};
+
+export const setDockedFleetPositions = () => {
+  const playerFleet = state.fleets['1'];
+  if (!playerFleet.position) {
+    const fallbackPortId = state.portId ?? state.tradeBasePortId ?? '1';
+    playerFleet.position = positionAdjacentToPort(fallbackPortId);
+  }
+};
+
+export const setSail = () => {
+  state.portId = null;
+  state.buildingId = null;
+  updateWorldStatus();
+  Input.reset();
+  updateGeneral();
+  updateProvisions();
 };
