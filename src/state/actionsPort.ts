@@ -722,10 +722,17 @@ export const createQuarterlyTradeReport = () => {
         (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt,
     ),
   ];
-  const activeVoyageRevenue = state.tradeVoyages
-    .filter((voyage) => voyage.passengersDelivered &&
-      (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt)
-    .reduce((total, voyage) => total + voyage.revenue, 0);
+  const completedQuarterRevenue = completed.reduce((total, item) => {
+    const outboundWasThisQuarter = (item.outboundSettledAt ?? item.completedAt) > previousGeneratedAt;
+    return total + (outboundWasThisQuarter
+      ? item.revenue
+      : item.revenue - (item.outboundRevenue ?? 0));
+  }, 0);
+  const activeOutboundRevenue = [
+    ...state.tradeVoyages,
+    ...state.tradeConvoyVoyages,
+  ].filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
+    .reduce((total, voyage) => total + (voyage.outboundRevenue ?? 0), 0);
   const activeSeaVoyages = state.tradeVoyages.filter(
     (voyage) => voyage.status === 'outbound' || voyage.status === 'returning',
   ).length;
@@ -738,8 +745,8 @@ export const createQuarterlyTradeReport = () => {
     generatedAt: state.timePassed,
     completedVoyages: completed.length,
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
-    revenue: completed.reduce((sum, item) => sum + item.revenue, 0) + activeVoyageRevenue,
-    profit: completed.reduce((sum, item) => sum + item.profit, 0) + activeVoyageRevenue,
+    revenue: completedQuarterRevenue + activeOutboundRevenue,
+    profit: completedQuarterRevenue + activeOutboundRevenue,
     scheduledShipCount: scheduledShips.length,
     shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
     passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
@@ -942,6 +949,8 @@ const advanceTradeConvoyVoyages = (): boolean => {
         ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
       });
       voyage.revenue += voyage.freightRevenue ?? 0;
+      voyage.outboundRevenue = voyage.revenue;
+      voyage.outboundSettledAt = state.timePassed;
       state.gold += voyage.revenue;
       voyage.status = 'atDestination';
       voyage.elapsedDays = 0;
@@ -963,6 +972,8 @@ const advanceTradeConvoyVoyages = (): boolean => {
         purchaseCost: voyage.purchaseCost, revenue: voyage.revenue,
         profit: voyage.revenue - voyage.purchaseCost, completedAt: state.timePassed,
         freightUnits: (voyage.freightUnits ?? 0) + (voyage.returnFreightUnits ?? 0),
+        outboundRevenue: voyage.outboundRevenue ?? 0,
+        outboundSettledAt: voyage.outboundSettledAt,
       });
       state.portId = TRADE_HOME_PORT_ID;
       state.buildingId = '1';
