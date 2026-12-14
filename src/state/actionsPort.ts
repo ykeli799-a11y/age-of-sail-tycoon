@@ -27,7 +27,7 @@ import { getPassengerRouteDistance } from './passengerRoutes';
 import { getFreightTransportQuote } from './freightTransport';
 import { getActiveWorldEvents } from './worldEvents';
 
-export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the trading simulation.
+export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the transport simulation.
 
 let tradeSeaMap: ReturnType<typeof createMap> | undefined;
 const tradeSeaRoutes = new Map<string, ReturnType<typeof findSeaRoute>>();
@@ -780,7 +780,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
 
   const from = getPortData(basePortId);
   const to = getPortData(destinationPortId);
-  if (from.isSupplyPort || to.isSupplyPort) { lastTradeDispatchError = '補給港不支援船隊貿易。'; return false; }
+  if (from.isSupplyPort || to.isSupplyPort) { lastTradeDispatchError = '補給港不支援船隊運輸。'; return false; }
   const route = getTradeSeaRoute(basePortId, destinationPortId);
   if (!route || route.length < 2) { lastTradeDispatchError = `航線計算失敗：${from.name} 到 ${to.name} 找不到連通的海路。`; return false; }
   const routeLength = getSeaRouteLength(route);
