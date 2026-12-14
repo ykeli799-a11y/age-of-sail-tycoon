@@ -709,7 +709,7 @@ export const createQuarterlyTradeReport = () => {
   const previous = state.quarterlyTradeReports[0];
   const previousGeneratedAt = previous?.generatedAt ?? 0;
   const completed = state.tradeReports.filter(
-    (report) => report.operationMode === 'scheduled' && report.completedAt > previousGeneratedAt,
+    (report) => report.completedAt > previousGeneratedAt,
   );
   const scheduledShips = getPlayerFleet().filter(
     (ship) => ship.operationMode === 'scheduled',
@@ -723,21 +723,26 @@ export const createQuarterlyTradeReport = () => {
         (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt,
     ),
   ];
+  const activeVoyageRevenue = state.tradeVoyages
+    .filter((voyage) => voyage.passengersDelivered &&
+      (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt)
+    .reduce((total, voyage) => total + voyage.revenue, 0);
+  const activeSeaVoyages = state.tradeVoyages.filter(
+    (voyage) => voyage.status === 'outbound' || voyage.status === 'returning',
+  ).length;
+  const activeConvoyVoyages = state.tradeConvoyVoyages.filter(
+    (voyage) => voyage.status === 'outbound' || voyage.status === 'returning',
+  ).length;
   const quarter = Math.floor(state.timePassed / (90 * 1440));
   const report: import('./state').QuarterlyTradeReport = {
     quarter,
     generatedAt: state.timePassed,
     completedVoyages: completed.length,
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
-    revenue: completed.reduce((sum, item) => sum + item.revenue, 0) +
-      passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
-    profit: completed.reduce((sum, item) => sum + item.profit, 0) +
-      passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
+    revenue: completed.reduce((sum, item) => sum + item.revenue, 0) + activeVoyageRevenue,
+    profit: completed.reduce((sum, item) => sum + item.profit, 0) + activeVoyageRevenue,
     scheduledShipCount: scheduledShips.length,
-    shipsAtSea: state.tradeVoyages.filter((voyage) => {
-      const ship = getPlayerFleetShip(voyage.shipNumber);
-      return ship?.operationMode === 'scheduled';
-    }).length,
+    shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
     passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
     passengerRevenue: passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
   };
