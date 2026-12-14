@@ -222,7 +222,6 @@ export interface QuarterlyTradeReport {
   purchaseCost: number;
   revenue: number;
   profit: number;
-  scheduledShipCount: number;
   shipsAtSea: number;
   passengerCount: number;
   passengerRevenue: number;
