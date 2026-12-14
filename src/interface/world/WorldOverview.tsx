@@ -266,13 +266,11 @@ export default function WorldOverview() {
 
   const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
   const activePortId = selectedPortId ?? '1';
-  const selectedPortData = getPortData(activePortId);
-  const homePort = getPortData('1');
   const routeLength = activePortId === '1'
     ? 0
     : getPassengerRouteDistance('1', activePortId) ?? 0;
   const passengerDemand = routeLength > 0
-    ? getPassengerDemand(homePort.economy, selectedPortData.economy)
+    ? getPassengerDemand(regularPorts[0].economy, selectedPort?.economy ?? 0)
     : undefined;
   const passengerFare = routeLength > 0
     ? getPassengerFareQuote({
