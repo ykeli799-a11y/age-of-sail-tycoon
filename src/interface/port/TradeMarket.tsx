@@ -68,7 +68,7 @@ export default function TradeMarket() {
   const [selectedConvoyShips, setSelectedConvoyShips] = useState<number[]>([]);
   const [destinationPortId, setDestinationPortId] = useState('2');
   const [destinationRegion, setDestinationRegion] = useState<TradeRegion>('地中海');
-  const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('dispatch');
+  const [tab, setTab] = useState<'dispatch' | 'reports'>('dispatch');
   const [dispatchError, setDispatchError] = useState('');
   const [passengerCount, setPassengerCount] = useState(0);
   const fleet = getPlayerFleet();
