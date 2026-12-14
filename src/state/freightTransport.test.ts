@@ -11,7 +11,7 @@ describe('getFreightTransportQuote', () => {
       shipId: '1',
     });
     expect(lisbonToSeville?.demandUnits).toBe(77);
-    expect(lisbonToSeville?.carriedUnits).toBe(50);
+    expect(lisbonToSeville?.carriedUnits).toBe(45);
   });
 
   it('limits freight by each ship model capacity', () => {
@@ -27,7 +27,7 @@ describe('getFreightTransportQuote', () => {
       routeLength: 100,
       shipId: '4',
     });
-    expect(small?.carriedUnits).toBe(50);
+    expect(small?.carriedUnits).toBe(45);
     expect(larger?.carriedUnits).toBe(77);
     expect(larger?.revenue).toBeGreaterThan(small?.revenue ?? 0);
   });
@@ -42,8 +42,8 @@ describe('getFreightTransportQuote', () => {
         shipId,
       });
       expect(quote).toBeDefined();
-      expect(quote?.shipCapacity).toBe(ship.capacity);
-      expect(quote?.carriedUnits).toBeLessThanOrEqual(ship.capacity);
+      expect(quote?.shipCapacity).toBe(ship.capacity - ship.minimumCrew);
+      expect(quote?.carriedUnits).toBeLessThanOrEqual(ship.capacity - ship.minimumCrew);
       expect(quote?.revenue).toBe((quote?.carriedUnits ?? 0) * (quote?.farePerUnit ?? 0));
     });
   });
