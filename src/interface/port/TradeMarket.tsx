@@ -97,6 +97,10 @@ export default function TradeMarket() {
   const freightQuote = selectedShip && freightRouteLength
     ? getFreightTransportQuote({ originPortId: basePortId, destinationPortId: effectiveDestinationPortId, routeLength: freightRouteLength, shipId: selectedShip.id })
     : undefined;
+  const availableFreightUnits = freightQuote
+    ? Math.max(0, Math.min(freightQuote.demandUnits, getAvailableSpace(shipNumber) - passengerCount * 4))
+    : 0;
+  const estimatedFreightRevenue = availableFreightUnits * (freightQuote?.farePerUnit ?? 0);
   const passengerQuote = selectedShip && !atDestination
     ? getPassengerServiceQuote(shipNumber, destinationPortId)
     : null;
@@ -454,13 +458,13 @@ export default function TradeMarket() {
                       className={buttonClass}
                       disabled={selectedShip.operationMode === 'scheduled' || (activeConvoy
                         ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady))
-                        : (atDestination ? ((activeVoyage?.returnFreightUnits ?? 0) <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || (freightQuote?.carriedUnits ?? 0) <= 0 && passengerCount <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
+                        : (atDestination ? ((activeVoyage?.returnFreightUnits ?? 0) <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || availableFreightUnits <= 0 && passengerCount <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
                       onClick={dispatch}
                     >
                       {atDestination ? '承接回程貨運，派船返航' : '承接貨運／客運，派遣船隻'}
                     </button>
                     {!atBase && !atDestination && <div className="text-red-700">船隻尚未抵達目的港，暫時不能派遣返航。</div>}
-                    {!atDestination && freightQuote && <div className="mt-2 text-sm">城市貨運需求 {freightQuote.demandUnits} 單位｜本船可承運 {freightQuote.carriedUnits} 單位｜預估貨運收入 {freightQuote.revenue.toLocaleString()} 金幣</div>}
+                    {!atDestination && freightQuote && <div className="mt-2 text-sm">城市貨運需求 {freightQuote.demandUnits} 單位｜本船可承運 {availableFreightUnits} 單位｜預估貨運收入 {estimatedFreightRevenue.toLocaleString()} 金幣</div>}
                     {(activeVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'outbound') && <div>{activeConvoy ? '整支編隊正以最慢船速度共用航線前往目的港。' : '船隻正在前往目的港。'}</div>}
                     {(activeVoyage?.status === 'returning' || activeConvoyVoyage?.status === 'returning') && <div>{activeConvoy ? '整支編隊正在共用航線載貨返航。' : '船隻正在載貨返航。'}</div>}
                   </div>
