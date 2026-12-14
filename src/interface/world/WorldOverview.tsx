@@ -317,7 +317,7 @@ export default function WorldOverview() {
   );
   const shipInConvoy = state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber));
   const canDispatch = !!selectedPort && !!selectedShip && routeLength > 0 &&
-    !shipIsBusy && !shipInConvoy && !getPortData(activePortId).isSupplyPort &&
+    !state.quarterAdvanceInProgress && !shipIsBusy && !shipInConvoy && !getPortData(activePortId).isSupplyPort &&
     !!passengerQuote?.canSail &&
     (availableFreightUnits > 0 || passengerCount > 0) &&
     passengerCount <= (passengerQuote?.availableSeats ?? 0);
@@ -337,7 +337,8 @@ export default function WorldOverview() {
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
-          <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
+          <div className="text-xs">航運公司總覽｜選擇城市、查看船隊資料並下達航運命令</div>
+          {state.quarterAdvanceInProgress && <div className="text-xs font-bold text-red-800">本季結算中：暫停接受新命令</div>}
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.max(1, value - 1))}>−</button>
