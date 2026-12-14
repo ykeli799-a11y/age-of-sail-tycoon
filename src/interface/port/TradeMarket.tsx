@@ -27,37 +27,25 @@ import { getFreightTransportQuote } from '../../state/freightTransport';
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
 
-const tradeRegions = [
-  '北歐',
-  '地中海',
-  '非洲',
-  '新大陸',
-  '中東',
-  '印度',
-  '東南亞',
-  '東方',
-  '澳洲',
-] as const;
+const tradeRegions = ['北歐', '地中海'] as const;
 type TradeRegion = (typeof tradeRegions)[number];
 
-const getTradeRegion = (port: (typeof regularPorts)[number]): TradeRegion => {
-  if (port.marketId === '2') return '北歐';
-  if (port.regionId === '2') return '新大陸';
-  if (port.regionId === '3' || port.regionId === '4' || port.marketId === '4' || port.marketId === '6' || port.marketId === '9') return '非洲';
-  if (port.regionId === '5') return '中東';
-  if (port.regionId === '6') return '印度';
-  if (port.regionId === '7') return '東南亞';
-  if (port.regionId === '8') return '東方';
-  if (port.marketId === '1' || port.marketId === '3' || port.marketId === '5') return '地中海';
-  return '地中海';
-};
+const regionalPortIds = new Set(
+  regularPorts
+    .map((_, index) => String(index + 1))
+    .filter((portId) => portId === TRADE_HOME_PORT_ID ||
+      getPassengerRouteDistance(TRADE_HOME_PORT_ID, portId) !== undefined),
+);
 
 const portsByTradeRegion = Object.fromEntries(
   tradeRegions.map((region) => [
     region,
     regularPorts
       .map((port, index) => ({ port, id: String(index + 1) }))
-      .filter(({ port }) => getTradeRegion(port) === region),
+      .filter(({ port, id }) =>
+        regionalPortIds.has(id) &&
+        (port.marketId === '2' ? '北歐' : '地中海') === region,
+      ),
   ]),
 ) as Record<TradeRegion, { port: (typeof regularPorts)[number]; id: string }[]>;
 
