@@ -16,7 +16,7 @@ import {
   TRADE_HOME_PORT_ID,
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
-import { tradeGoods, TradeGoodId } from '../../data/tradeGoods';
+import { tradeGoods } from '../../data/tradeGoods';
 import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
@@ -311,40 +311,9 @@ export default function TradeMarket() {
                         </div>
                       )}
                     </label>
-                    <div className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
-                      <div className="font-bold mb-2">
-                        {t(currentPort.name)} → {t(destinationPort.name)}：商品物價比較
-                      </div>
-                      <div className="text-sm mb-2">
-                        各港口只供應當地生產或投資引進的商品，但所有港口都會收購所有商品。原產地與本地生產商品較便宜，缺少的商品類別售價較高。
-                      </div>
-                      <div className="max-w-[850px]">
-                        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#9a825b] pb-1 font-bold text-base">
-                          <span>商品／出發港買價</span>
-                          <span>預估價差</span>
-                        </div>
-                        {Object.values(tradeGoods).map((good) => {
-                          const originBuy = getMarketQuote(currentPortId, good.id).price;
-                          const destinationQuote = getMarketQuote(effectiveDestinationPortId, good.id);
-                          const destinationSell = getMarketQuote(effectiveDestinationPortId, good.id, true).price;
-                          const margin = destinationSell - originBuy;
-                          return (
-                            <div key={good.id} className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#c5b18a] py-1 text-base">
-                              <span className="min-w-0">
-                                {good.name}（{getTradeGoodCategory(good.id)}）{destinationQuote.specialty ? ' ★' : destinationQuote.imported ? ' ◆' : ''}
-                                <span className="ml-3 text-sm text-[#76552d]">買價 {originBuy.toLocaleString()}</span>
-                              </span>
-                              <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
-                                {(margin > 0 ? '+' : '') + margin.toLocaleString()}
-                              </strong>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      {destinationPort.isSupplyPort && (
-                        <div className="text-red-700 mt-2">此港口目前不開放船隊運輸。</div>
-                      )}
-                    </div>
+                    {destinationPort.isSupplyPort && (
+                      <div className="text-red-700 mt-2">此港口目前不開放船隊運輸。</div>
+                    )}
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
                     {!atDestination && !activeConvoy && (
                       <section className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
