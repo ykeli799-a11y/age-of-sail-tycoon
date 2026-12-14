@@ -131,7 +131,6 @@ export const addShip = (ship: Omit<Ship, 'sailorId'>) => {
     throw Error('Tried to add a ship to fleet despite no available sailors');
   }
 
-  ship.operationMode = 'direct';
   ship.currentPortId = state.tradeBasePortId ?? TRADE_HOME_PORT_ID;
   fleet.push(ship);
 
@@ -541,30 +540,6 @@ export const sellTradeGood = (
 };
 
 
-export const setShipOperationMode = (
-  shipNumber: number,
-  mode: 'direct' | 'scheduled',
-  destinationPortId?: string,
-): boolean => {
-  const ship = getPlayerFleetShip(shipNumber);
-  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) return false;
-  if (mode === 'direct') {
-    ship.operationMode = 'direct';
-    ship.scheduledDestinationPortId = undefined;
-  } else {
-    if (!destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return false;
-    const destination = getPortData(destinationPortId);
-    if (destination.isSupplyPort) return false;
-    if (!getPassengerRouteDistance(TRADE_HOME_PORT_ID, destinationPortId)) return false;
-    const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, destinationPortId);
-    if (!route || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
-    ship.operationMode = 'scheduled';
-    ship.scheduledDestinationPortId = destinationPortId;
-  }
-  updateGeneral();
-  return true;
-};
-
 
 export const createTradeConvoy = (
   shipNumbers: number[],
@@ -578,7 +553,7 @@ export const createTradeConvoy = (
     shipNumber,
     ship: getPlayerFleetShip(shipNumber),
   }));
-  if (members.some(({ ship }) => !ship || (ship.operationMode ?? 'direct') !== 'direct')) return false;
+  if (members.some(({ ship }) => !ship)) return false;
   if (members.some(({ shipNumber }) =>
     state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) ||
     state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))
@@ -613,7 +588,7 @@ export const dispatchTradeConvoy = (convoyId: string): boolean => {
   if (!convoy || state.tradeConvoyVoyages.some((voyage) => voyage.convoyId === convoyId)) return false;
   if (state.portId !== TRADE_HOME_PORT_ID) return false;
   const members = convoy.shipNumbers.map((shipNumber) => ({ shipNumber, ship: getPlayerFleetShip(shipNumber) }));
-  if (members.some(({ ship, shipNumber }) => !ship || (ship.operationMode ?? 'direct') !== 'direct' ||
+  if (members.some(({ ship, shipNumber }) => !ship ||
     state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber))) return false;
   if (!getPassengerRouteDistance(TRADE_HOME_PORT_ID, convoy.destinationPortId)) return false;
   const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, convoy.destinationPortId);
