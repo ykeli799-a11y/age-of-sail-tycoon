@@ -145,6 +145,30 @@ export const addShip = (ship: Omit<Ship, 'sailorId'>) => {
 
 const USED_SHIP_DURABILITY = 0.85;
 
+
+/** Purchase a transport vessel directly from the selected city's shipyard. */
+export const purchaseTransportShip = (shipId: string, portId: string): boolean => {
+  const design = shipData[shipId];
+  if (!design) return false;
+  const port = getPortData(portId);
+  if (port.isSupplyPort || !canBuildShip(shipId, port) || state.gold < design.basePrice) return false;
+
+  const fleet = getPlayerFleet();
+  fleet.push({
+    id: shipId,
+    name: `${design.name} ${fleet.length + 1}`,
+    crew: design.minimumCrew,
+    cargo: [],
+    durability: design.durability,
+    operationMode: 'direct',
+    portId,
+  });
+  state.gold -= design.basePrice;
+  updateGeneral();
+  return true;
+};
+
+
 export const buildNewShip = (id: string, shipName: string) => {
   const port = state.portId ? getPortData(state.portId) : undefined;
   const ship = shipData[id];
