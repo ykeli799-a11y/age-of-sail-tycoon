@@ -60,7 +60,7 @@ const getPassengerEventMultiplier = (portId: string): number =>
 
 export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: string) => {
   const ship = state.fleets['1'].ships[shipNumber];
-  if (!ship || !destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return null;
+  if (!ship || !destinationPortId) return null;
   const originPortId = ship.currentPortId ?? TRADE_HOME_PORT_ID;
   if (destinationPortId === originPortId) return null;
   const origin = getPortData(originPortId);
@@ -924,8 +924,8 @@ const advanceTradeConvoyVoyages = (): boolean => {
       voyage.distanceTravelled = 0;
       voyage.position = route[route.length - 1];
       voyage.weatherArea = undefined;
-      state.portId = TRADE_HOME_PORT_ID;
-      state.buildingId = '1';
+      state.portId = null;
+      state.buildingId = null;
     } else {
       members.forEach(({ ship }) => {
         ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
@@ -1093,7 +1093,7 @@ export const advanceTradeVoyages = () => {
       // The ship has reached the origin port and is ready for a new order.
       ship.currentPortId = voyage.originPortId;
       state.portId = null;
-      state.buildingId = '1';
+      state.buildingId = null;
       autoSupplyShip(voyage.shipNumber, true);
     }
   });
