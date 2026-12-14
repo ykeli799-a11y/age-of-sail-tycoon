@@ -542,24 +542,13 @@ export const sellTradeGood = (
 export const setShipOperationMode = (
   shipNumber: number,
   mode: 'direct' | 'scheduled',
-  destinationPortId?: string,
 ): boolean => {
   const ship = getPlayerFleetShip(shipNumber);
-  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) return false;
-  if (mode === 'direct') {
-    ship.operationMode = 'direct';
-    ship.scheduledDestinationPortId = undefined;
-  } else {
-    return false;
-    if (!destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return false;
-    const destination = getPortData(destinationPortId);
-    if (destination.isSupplyPort) return false;
-    if (!getPassengerRouteDistance(TRADE_HOME_PORT_ID, destinationPortId)) return false;
-    const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, destinationPortId);
-    if (!route || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
-    ship.operationMode = 'scheduled';
-    ship.scheduledDestinationPortId = destinationPortId;
-  }
+  if (!ship || mode !== 'direct' ||
+    state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) ||
+    state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) return false;
+  ship.operationMode = 'direct';
+  ship.scheduledDestinationPortId = undefined;
   updateGeneral();
   return true;
 };
@@ -764,19 +753,7 @@ export const createQuarterlyTradeReport = () => {
   updateGeneral();
 };
 
-const runScheduledShipping = () => {
-  getPlayerFleet().forEach((ship, shipNumber) => {
-    if (ship.operationMode !== 'scheduled' || !ship.scheduledDestinationPortId) return;
-    const voyage = state.tradeVoyages.find((item) => item.shipNumber === shipNumber);
-    if (voyage?.status === 'outbound' || voyage?.status === 'returning') return;
 
-    if (voyage?.status === 'atDestination') {
-      dispatchTradeReturn(shipNumber);
-    } else if (!voyage) {
-      dispatchTradeShip(shipNumber, ship.scheduledDestinationPortId);
-    }
-  });
-};
 
 let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
@@ -934,11 +911,18 @@ export const advanceTradeVoyagesQuarter = (quarter: number): void => {
 
     voyage.travelDays = travelDays;
     voyage.routeLength = routeLength;
-    const elapsedDays = Math.min(travelDays, Math.max(0, voyage.elapsedDays) + quarterDays);
+    const legacyProgress = voyage.distanceTravelled !== undefined && voyage.elapsedDays >= 0 && voyage.elapsedDays <= 1
+      ? voyage.elapsedDays
+      : undefined;
+    const elapsedBeforeTurn = legacyProgress === undefined
+      ? Math.max(0, voyage.elapsedDays)
+      : legacyProgress * travelDays;
+    const elapsedDays = Math.min(travelDays, elapsedBeforeTurn + quarterDays);
     const progress = Math.min(1, elapsedDays / travelDays);
     voyage.elapsedDays = elapsedDays;
-    voyage.distanceTravelled = routeLength * progress;
-    voyage.position = getPositionAtSeaRouteDistance(route, voyage.distanceTravelled);
+    const travelledDistance = routeLength * progress;
+    voyage.distanceTravelled = travelledDistance;
+    voyage.position = getPositionAtSeaRouteDistance(route, travelledDistance);
 
     if (elapsedDays < travelDays) {
       remaining.push(voyage);
