@@ -134,8 +134,7 @@ export const addShip = (ship: Omit<Ship, 'sailorId'>) => {
     throw Error('Tried to add a ship to fleet despite no available sailors');
   }
 
-  const directShips = fleet.filter((item) => (item.operationMode ?? 'direct') === 'direct').length;
-  ship.operationMode = directShips < 3 ? 'direct' : 'scheduled';
+  ship.operationMode = 'direct';
   fleet.push(ship);
 
   for (let i = 0; i < state.mates.length; i += 1) {
