@@ -345,18 +345,19 @@ const loadSavedState = (): SavedState => {
         '1': {
           position: validPosition,
           ships: Array.isArray(savedPlayerFleet?.ships)
-            ? savedPlayerFleet.ships.map((ship) => ({
-                ...ship,
-                operationMode: 'direct',
-                scheduledDestinationPortId: undefined,
-                portId: typeof ship.portId === 'string'
-                  ? ship.portId
-                  : (activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.status === 'atDestination'
-                      ? activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.destinationPortId ?? '1'
-                      : activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.status === 'returning'
-                        ? activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.destinationPortId ?? '1'
-                        : activeVoyages.find((voyage) => voyage.shipNumber === savedPlayerFleet.ships.indexOf(ship))?.originPortId ?? '1'),
-              }))
+            ? savedPlayerFleet.ships.map((ship, index) => {
+                const savedVoyage = activeVoyages.find((voyage) => voyage.shipNumber === index);
+                const fallbackPortId = savedVoyage &&
+                  (savedVoyage.status === 'atDestination' || savedVoyage.status === 'returning')
+                  ? savedVoyage.destinationPortId
+                  : savedVoyage?.originPortId ?? '1';
+                return {
+                  ...ship,
+                  operationMode: 'direct',
+                  scheduledDestinationPortId: undefined,
+                  portId: typeof ship.portId === 'string' ? ship.portId : fallbackPortId,
+                };
+              })
             : [],
         },
       },
