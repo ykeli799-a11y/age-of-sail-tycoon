@@ -741,6 +741,7 @@ export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
 export const dispatchTradeShip = (shipNumber: number, destinationPortId: string, passengerCount = 0) => {
   lastTradeDispatchError = '';
+  if (state.quarterAdvanceInProgress) { lastTradeDispatchError = '本季正在結算，請等待下一回合再下達命令。'; return false; }
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
   const basePortId = ship.currentPortId ?? TRADE_HOME_PORT_ID;
