@@ -7,6 +7,7 @@ import { canShipSailRoute } from '../game/world/shipCapabilities';
 import { advanceAIVoyage, getAISeaTravelDays, AI_QUARTER_DAYS } from './aiVoyagePhysics';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
 import { getPassengerRouteDistance } from './passengerRoutes';
+import { getFreightTransportQuote } from './freightTransport';
 import { getActiveWorldEvents } from './worldEvents';
 import state, {
   type AICompany,
@@ -33,20 +34,13 @@ const getPassengerEventFactor = (portId: string): number =>
     return factor * (multiplier[event.type] ?? 1);
   }, 1);
 
-interface AIFreightOpportunity {
-  goodId: TradeGoodId;
-  buyPrice: number;
-  stock: number;
-  sellPrice: number;
-  margin: number;
-}
-
 interface AIVoyageOpportunity {
   destinationPortId: string;
   routeLength: number;
   passengerDemand: number;
   passengerFare: number;
-  freight: AIFreightOpportunity[];
+  freightUnits: number;
+  freightFare: number;
   expectedProfit: number;
 }
 
@@ -89,9 +83,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       destinationPortId === company.homePortId ||
       existingDestinations.has(destinationPortId) ||
       getPortData(destinationPortId).isSupplyPort
-    ) {
-      return [];
-    }
+    ) return [];
 
     const routeLength = getPassengerRouteDistance(company.homePortId, destinationPortId);
     if (!routeLength || !Number.isFinite(routeLength)) return [];
@@ -121,45 +113,33 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     const passengerCost = Math.round(
       routeLength * passengerCount * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
     );
+    const quoteShipId = [
+      ...company.fleetShipIds,
+      ...shipyardsToShips[origin.industryId].map((ship) => ship.shipId),
+    ].find((shipId) => canShipSailRoute(shipId, routeLength));
+    if (!quoteShipId) return [];
+    const freightQuote = getFreightTransportQuote({
+      originPortId: company.homePortId,
+      destinationPortId,
+      routeLength,
+      shipId: quoteShipId,
+    });
+    const freightUnits = Math.max(0, Math.min(
+      freightQuote?.demandUnits ?? 0,
+      shipCapacity - passengerCount * AI_PASSENGER_CARGO_UNITS,
+    ));
+    const freightFare = freightQuote?.farePerUnit ?? 0;
+    const freightRevenue = freightUnits * freightFare;
+    const expectedProfit = passengerRevenue + freightRevenue - passengerCost;
 
-    const cargoCapacity = shipCapacity -
-      passengerCount * AI_PASSENGER_CARGO_UNITS;
-    const freight = (Object.keys(tradeGoods) as TradeGoodId[])
-      .flatMap((goodId) => {
-        const buy = getMarketQuote(company.homePortId, goodId);
-        if (!buy.available || buy.stock <= 0 || buy.price <= 0) return [];
-        const sell = getMarketQuote(destinationPortId, goodId, true);
-        const margin = sell.price - buy.price;
-        return margin > 0
-          ? [{ goodId, buyPrice: buy.price, stock: buy.stock, sellPrice: sell.price, margin }]
-          : [];
-      })
-      .sort((left, right) => right.margin - left.margin);
-
-    let remainingCapacity = cargoCapacity;
-    let remainingCash = Math.max(0, company.cash - passengerCost);
-    let expectedCargoProfit = 0;
-    for (const good of freight) {
-      if (remainingCapacity <= 0 || remainingCash < good.buyPrice) break;
-      const quantity = Math.min(
-        good.stock,
-        remainingCapacity,
-        Math.floor(remainingCash / good.buyPrice),
-      );
-      if (quantity <= 0) continue;
-      expectedCargoProfit += quantity * good.margin;
-      remainingCapacity -= quantity;
-      remainingCash -= quantity * good.buyPrice;
-    }
-
-    const expectedProfit = passengerRevenue - passengerCost + expectedCargoProfit;
     return expectedProfit > 0
       ? [{
           destinationPortId,
           routeLength,
           passengerDemand: demand.demand,
           passengerFare: fare.farePerPassenger,
-          freight,
+          freightUnits,
+          freightFare,
           expectedProfit,
         }]
       : [];
