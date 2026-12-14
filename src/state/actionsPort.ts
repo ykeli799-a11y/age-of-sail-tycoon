@@ -733,6 +733,17 @@ export const createQuarterlyTradeReport = () => {
     ...state.tradeConvoyVoyages,
   ].filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
     .reduce((total, voyage) => total + (voyage.outboundRevenue ?? 0), 0);
+  const completedFreightUnits = completed.reduce((total, item) => {
+    const outboundWasThisQuarter = (item.outboundSettledAt ?? item.completedAt) > previousGeneratedAt;
+    return total + (outboundWasThisQuarter
+      ? (item.freightUnits ?? 0)
+      : (item.returnFreightUnits ?? Math.max(0, (item.freightUnits ?? 0) - (item.outboundFreightUnits ?? 0))));
+  }, 0);
+  const activeOutboundFreightUnits = [
+    ...state.tradeVoyages,
+    ...state.tradeConvoyVoyages,
+  ].filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
+    .reduce((total, voyage) => total + (voyage.outboundFreightUnits ?? 0), 0);
   const activeSeaVoyages = state.tradeVoyages.filter(
     (voyage) => voyage.status === 'outbound' || voyage.status === 'returning',
   ).length;
@@ -751,6 +762,7 @@ export const createQuarterlyTradeReport = () => {
     shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
     passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
     passengerRevenue: passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
+    freightUnits: completedFreightUnits + activeOutboundFreightUnits,
   };
   state.quarterlyTradeReports.unshift(report);
   updateGeneral();
@@ -951,6 +963,7 @@ const advanceTradeConvoyVoyages = (): boolean => {
       voyage.revenue += voyage.freightRevenue ?? 0;
       voyage.outboundRevenue = voyage.revenue;
       voyage.outboundSettledAt = state.timePassed;
+      voyage.outboundFreightUnits = voyage.freightUnits ?? 0;
       state.gold += voyage.revenue;
       voyage.status = 'atDestination';
       voyage.elapsedDays = 0;
@@ -974,6 +987,8 @@ const advanceTradeConvoyVoyages = (): boolean => {
         freightUnits: (voyage.freightUnits ?? 0) + (voyage.returnFreightUnits ?? 0),
         outboundRevenue: voyage.outboundRevenue ?? 0,
         outboundSettledAt: voyage.outboundSettledAt,
+        outboundFreightUnits: voyage.outboundFreightUnits ?? 0,
+        returnFreightUnits: voyage.returnFreightUnits ?? 0,
       });
       state.portId = TRADE_HOME_PORT_ID;
       state.buildingId = '1';
