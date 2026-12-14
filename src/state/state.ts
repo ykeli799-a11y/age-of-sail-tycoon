@@ -344,10 +344,16 @@ const loadSavedState = (): SavedState => {
         '1': {
           position: validPosition,
           ships: Array.isArray(savedPlayerFleet?.ships)
-            ? savedPlayerFleet.ships.map((ship) => ({
-                ...ship,
-                currentPortId: typeof ship.currentPortId === 'string' ? ship.currentPortId : (candidate.tradeBasePortId ?? '1'),
-              }))
+            ? savedPlayerFleet.ships.map((ship, shipNumber) => {
+                const voyage = activeVoyages.find((item) => item.shipNumber === shipNumber);
+                const fallbackPortId = voyage?.status === 'atDestination'
+                  ? voyage.destinationPortId
+                  : (voyage?.originPortId ?? candidate.tradeBasePortId ?? '1');
+                return {
+                  ...ship,
+                  currentPortId: typeof ship.currentPortId === 'string' ? ship.currentPortId : fallbackPortId,
+                };
+              })
             : [],
         },
       },
