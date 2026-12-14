@@ -10,9 +10,9 @@ import type { Ship } from '../../game/world/fleets';
 import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
-import { investInPortTrade } from '../../state/actionsPort';
-import { getPortSpecialties, getTradeInvestmentInfo, getMarketQuote, TRADE_INVESTMENT_STEP } from '../../state/tradeMarket';
-import { tradeGoods } from '../../data/tradeGoods';
+import { getPassengerDemand, getPassengerFareQuote } from '../../state/passengerFares';
+import { getPassengerRouteDistance } from '../../state/passengerRoutes';
+import { getFreightTransportQuote } from '../../state/freightTransport';
 import WorldNewsTicker from './WorldNewsTicker';
 
 const WORLD_MAP_ROWS = 1080;
@@ -267,19 +267,44 @@ export default function WorldOverview() {
   const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
   const activePortId = selectedPortId ?? '1';
   const selectedPortData = getPortData(activePortId);
-  const investment = getTradeInvestmentInfo(activePortId);
-  const localGoods = Array.from(getPortSpecialties(activePortId));
-  const importedGoods = investment.unlockedGoods;
-  const investAmount = Math.min(TRADE_INVESTMENT_STEP, Math.max(0, investment.target - investment.invested));
-  const canInvest = !!selectedPort && !selectedPortData.isSupplyPort &&
-    investment.progress < 100 && state.gold >= investAmount && investAmount > 0;
+  const homePort = getPortData('1');
+  const routeLength = activePortId === '1'
+    ? 0
+    : getPassengerRouteDistance('1', activePortId) ?? 0;
+  const passengerDemand = routeLength > 0
+    ? getPassengerDemand(homePort.economy, selectedPortData.economy)
+    : undefined;
+  const passengerFare = routeLength > 0
+    ? getPassengerFareQuote({
+        companyHomePortId: '1',
+        destinationPortId: activePortId,
+        seaRouteDistance: routeLength,
+        demandMultiplier: passengerDemand?.demandMultiplier ?? 1,
+      })
+    : undefined;
+  const outboundFreight = routeLength > 0
+    ? getFreightTransportQuote({
+        originPortId: '1',
+        destinationPortId: activePortId,
+        routeLength,
+        shipId: '1',
+      })
+    : undefined;
+  const returnFreight = routeLength > 0
+    ? getFreightTransportQuote({
+        originPortId: activePortId,
+        destinationPortId: '1',
+        routeLength,
+        shipId: '1',
+      })
+    : undefined;
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
-          <div className="text-xs">航運公司總覽｜點選港口查看城市資料與市場</div>
+          <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.max(1, value - 1))}>−</button>
@@ -324,54 +349,30 @@ export default function WorldOverview() {
       {selectedPort && (
         <div className="mt-2 max-h-[190px] shrink-0 overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="text-base">{t(selectedPort.name)}｜城市市場</strong>
+            <strong className="text-base">{t(selectedPort.name)}｜城市運輸資料</strong>
             <span>現金：{state.gold.toLocaleString()} 金幣</span>
           </div>
           <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
             <span>商業度：{selectedPort.economy}/1000</span>
             <span>工業度：{selectedPort.industry}/1000</span>
-            <span>商業度影響投資成本</span>
-            <span>工業度影響庫存與補貨</span>
           </div>
-          <div className="mt-2">
-            <strong>當地供應：</strong>
-            {localGoods.length ? localGoods.map((id) => tradeGoods[id].name).join('、') : '尚無主要商品'}
-          </div>
-          <div className="mt-1">
-            <strong>投資引進：</strong>
-            {importedGoods.length ? importedGoods.map((id) => tradeGoods[id].name).join('、') : '尚未引進外地商品'}
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span>商業投資進度：{Math.floor(investment.progress)}%（{investment.invested.toLocaleString()} / {investment.target.toLocaleString()}）</span>
-            <span>{investment.nextGood ? `下一項：${tradeGoods[investment.nextGood].name}` : '已達最高貿易等級'}</span>
-          </div>
-          <div className="mt-1 h-2 overflow-hidden border border-[#8a7048] bg-[#d7c49a]">
-            <div className="h-full bg-[#8b6b32]" style={{ width: `${investment.progress}%` }} />
-          </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-[#76552d]">
-              {investment.nextGood
-                ? `再投資至 ${Math.ceil(investment.nextUnlockPercent || 100)}% 可解鎖 ${tradeGoods[investment.nextGood].name}；投入資金依城市商業度調整。`
-                : '此城市已解鎖所有可引進商品。'}
-            </span>
-            <button
-              type="button"
-              disabled={!canInvest}
-              onClick={() => {
-                if (investInPortTrade(activePortId)) setRefresh((value) => value + 1);
-              }}
-              className="shrink-0 border-2 border-[#6b4b2b] bg-[#ead7a5] px-3 py-2 font-bold disabled:opacity-40"
-            >
-              {investment.progress >= 100 ? '投資已完成' : `投資 ${investAmount.toLocaleString()} 金幣`}
-            </button>
-          </div>
-          {selectedPortData.isSupplyPort && <div className="mt-1 text-red-800">補給港不能投資貿易市場。</div>}
-          {!canInvest && investment.progress < 100 && !selectedPortData.isSupplyPort && state.gold < investAmount && (
-            <div className="mt-1 text-red-800">金幣不足，無法投資。</div>
+          {activePortId === '1' ? (
+            <div className="mt-2">里斯本是航運根據地。選擇其他城市可查看海路距離與客貨運需求。</div>
+          ) : routeLength > 0 ? (
+            <>
+              <div className="mt-2 font-bold">里斯本往返航運參考</div>
+              <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
+                <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
+                <span>旅客需求：{passengerDemand?.demand ?? 0} 人</span>
+                <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
+                <span>去程貨運需求：{outboundFreight?.demandUnits ?? 0} 單位</span>
+                <span>回程貨運需求：{returnFreight?.demandUnits ?? 0} 單位</span>
+                <span>參考船型：{shipData['1'].name}</span>
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 text-red-800">此城市目前沒有可用的區域海路資料。</div>
           )}
-          <div className="mt-1 text-xs text-[#76552d]">
-            {Object.values(tradeGoods).filter((good) => getMarketQuote(activePortId, good.id).accepts).length} 種商品可交易；◆ 為投資引進商品。
-          </div>
         </div>
       )}
     </div>
