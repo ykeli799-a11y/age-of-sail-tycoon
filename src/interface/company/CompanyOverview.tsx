@@ -50,6 +50,38 @@ export default function CompanyOverview() {
       </section>
 
       <section className="mb-4 border-b border-[#b99b68] pb-3">
+        <div className="mb-2 text-sm font-bold">玩家船隊｜{state.fleets['1'].ships.length} 艘</div>
+        {state.fleets['1'].ships.length ? (
+          <div className="space-y-2">
+            {state.fleets['1'].ships.map((ship, index) => {
+              const voyage = state.tradeVoyages.find((item) => item.shipNumber === index);
+              const status = !voyage
+                ? `停泊：${t(getPortData(ship.portId ?? '1').name)}`
+                : voyage.status === 'outbound'
+                  ? `航行：${t(getPortData(voyage.originPortId).name)} → ${t(getPortData(voyage.destinationPortId).name)}`
+                  : voyage.status === 'atDestination'
+                    ? `已抵達：${t(getPortData(voyage.destinationPortId).name)}`
+                    : `返航：${t(getPortData(voyage.destinationPortId).name)} → ${t(getPortData(voyage.originPortId).name)}`;
+              const design = shipData[ship.id];
+              return (
+                <div key={index} className="border-b border-[#d0bd98] pb-2 last:border-0">
+                  <div className="flex justify-between gap-2 text-xs font-bold">
+                    <span>{ship.name}｜{t(design?.name ?? ship.id)}</span>
+                    <span>{status}</span>
+                  </div>
+                  <div className="text-[10px] text-[#806d50]">
+                    容量 {design?.capacity ?? 0}｜船員 {ship.crew}｜動力 {design?.power ?? 0}｜操帆 {design?.tacking ?? 0}｜耐久 {ship.durability}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-xs text-[#806d50]">尚未購買船隻，請在世界地圖選擇城市造船。</div>
+        )}
+      </section>
+
+      <section className="mb-4 border-b border-[#b99b68] pb-3">
         <div className="mb-2 text-sm font-bold">電腦商會營運</div>
         <div className="space-y-2">
           {state.aiCompanies.map((company) => {
