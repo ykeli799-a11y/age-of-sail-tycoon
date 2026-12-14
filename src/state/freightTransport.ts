@@ -52,14 +52,15 @@ export const getFreightTransportQuote = ({
     Math.min(1000, Math.round((origin.industry + destination.economy) / 20)),
   );
   const farePerUnit = Math.max(1, Math.round(routeLength * 0.25));
-  const carriedUnits = Math.min(demandUnits, Math.max(0, ship.capacity));
+  const shipCapacity = Math.max(0, ship.capacity - ship.minimumCrew);
+  const carriedUnits = Math.min(demandUnits, shipCapacity);
 
   return {
     originPortId,
     destinationPortId,
     routeLength,
     demandUnits,
-    shipCapacity: ship.capacity,
+    shipCapacity,
     carriedUnits,
     farePerUnit,
     revenue: carriedUnits * farePerUnit,
