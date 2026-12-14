@@ -919,7 +919,6 @@ const advanceTradeConvoyVoyages = (): boolean => {
       voyage.outboundSettledAt = state.timePassed;
       voyage.outboundFreightUnits = voyage.freightUnits ?? 0;
       state.gold += voyage.revenue;
-      ship.currentPortId = voyage.destinationPortId;
       voyage.status = 'atDestination';
       voyage.elapsedDays = 0;
       voyage.distanceTravelled = 0;
@@ -1058,6 +1057,7 @@ export const advanceTradeVoyages = () => {
       voyage.passengerRevenue = (voyage.passengerRevenue ?? 0) + passengerRevenue;
       voyage.passengersDelivered = true;
       voyage.passengerDeliveredAt = state.timePassed;
+      ship.currentPortId = voyage.destinationPortId;
       voyage.revenue += passengerRevenue + (voyage.freightRevenue ?? 0);
       const outboundRevenue = voyage.revenue;
       state.gold += outboundRevenue;
