@@ -60,6 +60,7 @@ export interface TradeVoyage {
   returnFreightFare?: number;
   outboundRevenue?: number;
   outboundSettledAt?: number;
+  outboundFreightUnits?: number;
 }
 
 export interface TradeReport {
@@ -76,6 +77,8 @@ export interface TradeReport {
   freightUnits?: number;
   outboundRevenue?: number;
   outboundSettledAt?: number;
+  outboundFreightUnits?: number;
+  returnFreightUnits?: number;
 }
 
 export interface TradeConvoy {
@@ -109,6 +112,7 @@ export interface TradeConvoyVoyage {
   returnFreightRevenue?: number;
   outboundRevenue?: number;
   outboundSettledAt?: number;
+  outboundFreightUnits?: number;
 }
 
 export interface AICompanyVoyage {
@@ -222,6 +226,7 @@ export interface QuarterlyTradeReport {
   shipsAtSea: number;
   passengerCount: number;
   passengerRevenue: number;
+  freightUnits: number;
 }
 
 export interface State {
