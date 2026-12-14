@@ -116,6 +116,10 @@ export interface AICompanyVoyage {
   returnPassengerCost: number;
   returnCargo: Array<{ goodId: TradeGoodId; quantity: number }>;
   returnCargoPurchaseCost: number;
+  freightUnits?: number;
+  freightRevenue?: number;
+  returnFreightUnits?: number;
+  returnFreightRevenue?: number;
 }
 
 export interface AICompany {
