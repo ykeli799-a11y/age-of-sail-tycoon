@@ -299,7 +299,7 @@ export default function WorldOverview() {
         originPortId: activePortId,
         destinationPortId: activeOriginPortId,
         routeLength,
-        shipId: '1',
+        shipId: selectedShip?.id ?? '1',
       })
     : undefined;
 
@@ -360,7 +360,7 @@ export default function WorldOverview() {
             <span>商業度：{selectedPort.economy}/1000</span>
             <span>工業度：{selectedPort.industry}/1000</span>
           </div>
-          {activePortId === '1' ? (
+          {activePortId === activeOriginPortId ? (
             <div className="mt-2">{t(getPortData(activeOriginPortId).name)} 是這艘船目前所在港口。選擇目的城市可查看海路距離與客貨運需求。</div>
           ) : routeLength > 0 ? (
             <>
@@ -371,7 +371,7 @@ export default function WorldOverview() {
                 <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
                 <span>去程貨運需求：{outboundFreight?.demandUnits ?? 0} 單位</span>
                 <span>回程貨運需求：{returnFreight?.demandUnits ?? 0} 單位</span>
-                <span>參考船型：{shipData['1'].name}</span>
+                <span>參考船型：{selectedShip ? t(shipData[selectedShip.id]?.name ?? selectedShip.id) : '—'}</span>
               </div>
             </>
           ) : (
@@ -379,7 +379,7 @@ export default function WorldOverview() {
           )}
         </div>
       )}
-      {selectedPort && activePortId !== '1' && routeLength > 0 && (
+      {selectedPort && activePortId !== activeOriginPortId && routeLength > 0 && (
         <div className="mt-2 shrink-0 border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
           <div className="mb-2 font-bold">派遣船隻｜本回合出發</div>
           <div className="grid grid-cols-2 gap-2">
