@@ -1,11 +1,9 @@
 import updateInterface from './updateInterface';
-import { sample } from '../utils';
 import state from './state';
 import { getUsedShips, isDay } from './selectors';
 import { shipData } from '../data/shipData';
 import { canBuildShip } from '../data/shipyardRules';
 import { Provisions, Ship } from '../game/world/fleets';
-import { minutesUntilNextMorning } from '../interface/interfaceUtils';
 import type { QuestId } from '../interface/quest/questData';
 import { getAvailableSpace, getPlayerFleet, getPlayerFleetShip } from './selectorsFleet';
 import getSailor from '../data/sailorData';
@@ -106,13 +104,9 @@ export const enterBuilding = (buildingId: string) => {
   updateGeneral();
 };
 
-export const exitBuilding = (sleep = false) => {
-  if (!sleep) {
-    state.timePassed += sample([40, 60, 80]);
-  } else {
-    state.timePassed += minutesUntilNextMorning(state.timePassed);
-  }
-
+export const exitBuilding = (_sleep = false) => {
+  // Building visits no longer advance the calendar. Time moves only when the
+  // player explicitly ends a quarter from the management interface.
   state.buildingId = null;
 
   if (isDay()) {

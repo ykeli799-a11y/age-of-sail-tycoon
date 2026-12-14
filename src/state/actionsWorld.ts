@@ -91,15 +91,23 @@ export const updateWorldStatus = () => {
   });
 };
 
+const QUARTER_MINUTES = 90 * 1440;
+const MINUTES_PER_TICK = 20;
+
 export const worldTimeTick = () => {
-  const previousQuarter = Math.floor(state.timePassed / (90 * 1440));
-  state.timePassed += 20;
-  const currentQuarter = Math.floor(state.timePassed / (90 * 1440));
+  const previousQuarter = Math.floor(state.timePassed / QUARTER_MINUTES);
+  state.timePassed += MINUTES_PER_TICK;
+  const currentQuarter = Math.floor(state.timePassed / QUARTER_MINUTES);
+
+  // A single simulation tick represents 20 in-game minutes. The tick is only
+  // called by the player's explicit "End Quarter" command, never by the
+  // render loop or wall-clock time.
+  advanceTradeVoyages();
+
   if (currentQuarter > previousQuarter) {
     runAICompanyQuarter(currentQuarter);
     createQuarterlyTradeReport();
   }
-  advanceTradeVoyages();
 
   if (shouldUpdateWorldStatus()) {
     updateWorldStatus();
@@ -139,4 +147,32 @@ export const setSail = () => {
 
   updateGeneral();
   updateProvisions();
+};
+
+
+let quarterAdvanceInProgress = false;
+
+/**
+ * Advance one complete 90-day quarter in deterministic 20-minute simulation
+ * steps. Yield periodically so the mobile browser can keep the interface
+ * responsive while ship positions, events, AI fleets and reports update.
+ */
+export const advanceQuarter = async (): Promise<boolean> => {
+  if (quarterAdvanceInProgress) return false;
+  quarterAdvanceInProgress = true;
+
+  try {
+    const remainingMinutes = QUARTER_MINUTES - (state.timePassed % QUARTER_MINUTES);
+    const ticksToAdvance = Math.ceil(remainingMinutes / MINUTES_PER_TICK);
+    for (let tick = 0; tick < ticksToAdvance; tick += 1) {
+      worldTimeTick();
+      if ((tick + 1) % 120 === 0 && tick + 1 < ticksToAdvance) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+      }
+    }
+    updateGeneral();
+    return true;
+  } finally {
+    quarterAdvanceInProgress = false;
+  }
 };
