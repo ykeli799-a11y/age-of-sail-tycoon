@@ -276,7 +276,7 @@ export default function WorldOverview() {
     ? 0
     : getPassengerRouteDistance(activeOriginPortId, activePortId) ?? 0;
   const passengerDemand = routeLength > 0
-    ? getPassengerDemand(getPortData(activeOriginPortId).economy, selectedPort?.economy ?? 0)
+    ? getPassengerDemand(regularPorts[Number(activeOriginPortId) - 1]?.economy ?? 0, selectedPort?.economy ?? 0)
     : undefined;
   const passengerFare = routeLength > 0
     ? getPassengerFareQuote({
