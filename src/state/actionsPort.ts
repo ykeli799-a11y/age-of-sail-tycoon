@@ -23,6 +23,7 @@ import { canConvoySailRoute, getConvoyProfile, getConvoyMovementSpeed } from '..
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
+import { getFreightTransportQuote } from './freightTransport';
 import { getActiveWorldEvents } from './worldEvents';
 
 export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the trading simulation.
@@ -768,7 +769,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
   const goods = ship.cargo.filter((item) => item.type in tradeGoods);
   if (!Number.isInteger(passengerCount) || passengerCount < 0) { lastTradeDispatchError = '載客人數無效。'; return false; }
-  if (!goods.length && passengerCount <= 0) { lastTradeDispatchError = '請先裝載貿易商品或招攬旅客。'; return false; }
+  if (passengerCount <= 0 && !goods.length) { /* Freight is assigned automatically from city demand below. */ }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
 
   const from = getPortData(basePortId);
@@ -786,6 +787,22 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
     lastTradeDispatchError = '旅客數量超過需求或船舶可用客位，或船型不適合此航線。';
     return false;
   }
+  const freightQuote = getFreightTransportQuote({
+    originPortId: basePortId,
+    destinationPortId,
+    routeLength,
+    shipId: ship.id,
+  });
+  const passengerSpace = passengerCount * 4;
+  const freightUnits = Math.max(0, Math.min(
+    freightQuote?.demandUnits ?? 0,
+    shipData[ship.id]?.capacity - passengerSpace || 0,
+  ));
+  if (passengerCount <= 0 && freightUnits <= 0 && !goods.length) {
+    lastTradeDispatchError = '這條航線目前沒有可承接的運輸需求。';
+    return false;
+  }
+  const freightRevenue = freightUnits * (freightQuote?.farePerUnit ?? 0);
   const purchaseCost = goods.reduce((total, item) => {
     const id = item.type as TradeGoodId;
     return total + getMarketQuote(from.id, id).price * item.quantity;
@@ -808,6 +825,10 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
     passengerFare: passengerQuote?.farePerPassenger ?? 0,
     passengerRevenue: 0,
     passengersDelivered: false,
+    freightUnits,
+    freightRevenue,
+    returnFreightUnits: 0,
+    returnFreightRevenue: 0,
     speedFactor: 1,
     windSpeed: 0,
     windDirection: 0,
@@ -841,6 +862,14 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   const homePortId = TRADE_HOME_PORT_ID;
   const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
   if (!route || route.length < 2 || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
+  const returnQuote = getFreightTransportQuote({
+    originPortId: voyage.destinationPortId,
+    destinationPortId: homePortId,
+    routeLength: getSeaRouteLength(route),
+    shipId: ship.id,
+  });
+  voyage.returnFreightUnits = returnQuote?.carriedUnits ?? 0;
+  voyage.returnFreightRevenue = returnQuote?.revenue ?? 0;
 
   clearMarketPriceSession(voyage.destinationPortId);
 
@@ -1069,7 +1098,7 @@ export const advanceTradeVoyages = () => {
       voyage.passengerRevenue = (voyage.passengerRevenue ?? 0) + passengerRevenue;
       voyage.passengersDelivered = true;
       voyage.passengerDeliveredAt = state.timePassed;
-      voyage.revenue += passengerRevenue;
+      voyage.revenue += passengerRevenue + (voyage.freightRevenue ?? 0);
       const outboundRevenue = voyage.revenue;
       state.gold += outboundRevenue;
       voyage.status = 'atDestination';
@@ -1113,6 +1142,7 @@ export const advanceTradeVoyages = () => {
         passengerCount: voyage.passengerCount ?? 0,
         passengerRevenue: voyage.passengerRevenue ?? 0,
         passengerDeliveredAt: voyage.passengerDeliveredAt,
+        freightUnits: (voyage.freightUnits ?? 0) + (voyage.returnFreightUnits ?? 0),
       });
       // The ship has physically returned and sold its second cargo at home.
       state.portId = voyage.originPortId;
