@@ -51,7 +51,7 @@ const getMaximumAvailableShipCapacity = (
   const busyShipIndexes = new Set(company.fleetVoyages.map((voyage) => voyage.shipIndex));
   const ownedCapacity = company.fleetShipIds.flatMap((shipId, shipIndex) =>
     !busyShipIndexes.has(shipIndex) && canShipSailRoute(shipId, routeLength)
-      ? [shipData[shipId]?.capacity ?? 0]
+      ? [Math.max(0, (shipData[shipId]?.capacity ?? 0) - (shipData[shipId]?.minimumCrew ?? 0))]
       : [],
   );
   const reserve = Math.max(20000, Math.round(Math.max(0, company.cash) * 0.2));
@@ -63,7 +63,7 @@ const getMaximumAvailableShipCapacity = (
           canShipSailRoute(ship.shipId, routeLength) &&
           shipData[ship.shipId].basePrice <= Math.max(0, company.cash - reserve),
         )
-        .map((ship) => shipData[ship.shipId].capacity);
+        .map((ship) => Math.max(0, shipData[ship.shipId].capacity - shipData[ship.shipId].minimumCrew));
   return Math.max(0, ...ownedCapacity, ...affordableCapacity);
 };
 
@@ -168,7 +168,7 @@ const getReturnLoad = (
 > => {
   const destination = getPortData(voyage.destinationPortId);
   const home = getPortData(company.homePortId);
-  const capacity = shipData[voyage.shipId]?.capacity ?? 0;
+  const capacity = Math.max(0, (shipData[voyage.shipId]?.capacity ?? 0) - (shipData[voyage.shipId]?.minimumCrew ?? 0));
   const routeLength = getPassengerRouteDistance(
     voyage.destinationPortId,
     company.homePortId,
@@ -404,7 +404,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
 
     selectedOpportunities.forEach((opportunity) => {
       const assignment = assignmentByDestination.get(opportunity.destinationPortId)!;
-      const shipCapacity = shipData[assignment.shipId].capacity;
+      const shipCapacity = Math.max(0, shipData[assignment.shipId].capacity - shipData[assignment.shipId].minimumCrew);
       const actualPassengerCount = Math.min(
         opportunity.passengerDemand,
         Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
@@ -503,7 +503,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
     company.lastQuarterProfit = profit;
 
     const fleetCargoCapacity = company.fleetShipIds.reduce(
-      (total, shipId) => total + shipData[shipId].capacity,
+      (total, shipId) => total + Math.max(0, shipData[shipId].capacity - shipData[shipId].minimumCrew),
       0,
     );
     const routesAdded = company.activeRoutes.filter((id) => !previousRoutes.has(id)).length;
@@ -537,7 +537,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
       fleetCapacityShips: company.fleetShipIds.length,
       passengerCapacity: company.fleetShipIds.reduce(
         (total, shipId) =>
-          total + Math.floor(shipData[shipId].capacity / AI_PASSENGER_CARGO_UNITS),
+          total + Math.floor(Math.max(0, shipData[shipId].capacity - shipData[shipId].minimumCrew) / AI_PASSENGER_CARGO_UNITS),
         0,
       ),
       fleetCargoCapacity,
