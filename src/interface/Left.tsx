@@ -33,7 +33,7 @@ export default function Left({
   gold,
   children = null,
 }: Props) {
-  const [dayAtSea, setDayAtSea] = useState(0);
+  const [, setDayAtSea] = useState(0);
   const [advancingQuarter, setAdvancingQuarter] = useState(false);
 
   updateInterface.dayAtSea = (d) => {
