@@ -99,6 +99,10 @@ export interface TradeConvoyVoyage {
   position?: Position;
   distanceTravelled?: number;
   routeLength?: number;
+  freightUnits?: number;
+  freightRevenue?: number;
+  returnFreightUnits?: number;
+  returnFreightRevenue?: number;
 }
 
 export interface AICompanyVoyage {
