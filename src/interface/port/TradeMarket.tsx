@@ -473,7 +473,7 @@ export default function TradeMarket() {
                       return (
                         <div className="border-b border-[#9a825b] py-2" key={voyage.shipNumber}>
                           {ship?.name || '船隻'}：{voyage.status === 'outbound' ? '航向' : '返航'} {t(destination.name)}，
-                          {voyage.elapsedDays}/{voyage.travelDays} 天；旅客 {voyage.passengerCount ?? 0} 人；客運收入 {(voyage.passengerRevenue ?? 0).toLocaleString()}；目前收入 {voyage.revenue.toLocaleString()}
+                          {voyage.elapsedDays}/{voyage.travelDays} 天；貨運 {voyage.freightUnits ?? 0} 單位；旅客 {voyage.passengerCount ?? 0} 人；目前運輸收入 {voyage.revenue.toLocaleString()}
                         </div>
                       );
                     })}
@@ -486,10 +486,11 @@ export default function TradeMarket() {
                     {state.tradeReports.map((report, index) => (
                       <div className="border-b border-[#9a825b] py-2" key={report.completedAt + report.shipName + index}>
                         {report.shipName} 往返 {t(report.destinationName)}：成本 {report.purchaseCost.toLocaleString()}，
-                        銷售收入 {report.revenue.toLocaleString()}，
+                        客貨運收入 {report.revenue.toLocaleString()}，
                         <strong className={report.profit >= 0 ? 'text-green-800' : 'text-red-700'}>
                           {report.profit >= 0 ? '利潤' : '虧損'} {Math.abs(report.profit).toLocaleString()}
                         </strong>
+                        {(report.freightUnits ?? 0) > 0 && <div className="text-sm">貨運承載 {report.freightUnits} 單位</div>}
                         {(report.passengerCount ?? 0) > 0 && (
                           <div className="text-sm">客運載客 {report.passengerCount} 人，票價收入 {(report.passengerRevenue ?? 0).toLocaleString()} 金幣</div>
                         )}
