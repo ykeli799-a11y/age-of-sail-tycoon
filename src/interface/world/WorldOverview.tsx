@@ -349,7 +349,7 @@ export default function WorldOverview() {
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
-      <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-3">
+      <div className="mobile-world-header mb-2 flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
           <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
