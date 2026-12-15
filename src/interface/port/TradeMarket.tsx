@@ -86,8 +86,8 @@ export default function TradeMarket() {
     ? Math.max(0, Math.min(freightQuote.demandUnits, getAvailableSpace(shipNumber) - passengerCount * 4))
     : 0;
   const estimatedFreightRevenue = availableFreightUnits * (freightQuote?.farePerUnit ?? 0);
-  const passengerQuote = selectedShip && !atDestination
-    ? getPassengerServiceQuote(shipNumber, destinationPortId)
+  const passengerQuote = selectedShip
+    ? getPassengerServiceQuote(shipNumber, atDestination ? basePortId : destinationPortId)
     : null;
   const passengerManifest = activeVoyage?.passengerCount ?? 0;
 
@@ -100,7 +100,7 @@ export default function TradeMarket() {
         ? dispatchTradeConvoyReturn(activeConvoy.id)
         : dispatchTradeConvoy(activeConvoy.id)
       : atDestination
-        ? dispatchTradeReturn(shipNumber)
+        ? dispatchTradeReturn(shipNumber, passengerCount)
         : dispatchTradeShip(shipNumber, destinationPortId, passengerCount);
     if (dispatched) {
       setTab('dispatch');
@@ -118,7 +118,7 @@ export default function TradeMarket() {
       buildingId="1"
       vendorMessageBox={{
         body: atDestination
-          ? '船隻已抵達目的港，已完成本航段客貨運送結算。可承接回程城市貨運後返航。'
+          ? '船隻已抵達目的港，已完成本航段客貨運送結算。可招攬回程旅客及承接回程城市貨運後返航。'
           : '選擇目的港後，系統依城市需求與船舶性能自動安排貨運；也可搭載旅客。',
       }}
     >
@@ -303,11 +303,11 @@ export default function TradeMarket() {
                       <div className="text-red-700 mt-2">此港口目前不開放船隊運輸。</div>
                     )}
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
-                    {!atDestination && !activeConvoy && (
+                    {!activeConvoy && (
                       <section className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
-                        <strong>旅客運輸</strong>
+                        <strong>{atDestination ? '回程旅客運輸' : '旅客運輸'}</strong>
                         <div className="mt-1 text-sm">
-                          本航線依實際海上航程計價；節慶、疫病、戰爭等事件會改變兩端港口的旅客需求。
+                          {atDestination ? '返航時也可招攬目的港旅客返回根據地。' : '本航線依實際海上航程計價；節慶、疫病、戰爭等事件會改變兩端港口的旅客需求。'}
                           每位旅客占用 4 單位船艙空間，與貨運共用載運容量。
                         </div>
                         {passengerQuote ? (
