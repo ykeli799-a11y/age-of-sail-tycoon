@@ -100,7 +100,8 @@ export const advanceQuarter = async (): Promise<boolean> => {
     for (let day = 1; day <= 90; day += 1) {
       state.timePassed = startingTime + day * 1440;
       advanceTradeMarketDay();
-      if (day % 10 === 0) advanceWorldEvents();
+      // Check expirations daily; event creation remains limited to ten-day boundaries.
+      advanceWorldEvents();
     }
 
     advanceTradeVoyagesQuarter(nextQuarter);
