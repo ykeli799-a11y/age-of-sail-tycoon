@@ -227,6 +227,7 @@ export interface QuarterlyTradeReport {
   passengerCount: number;
   passengerRevenue: number;
   freightUnits: number;
+  worldNews: WorldNewsItem[];
 }
 
 export interface State {
