@@ -23,12 +23,35 @@ describe('planAIFleetRoutes', () => {
       900,
     );
 
-    expect(plan.purchasedShipIds).toEqual(['11', '11', '7']);
+    expect(plan.purchasedShipIds).toEqual(['7', '7', '7']);
     expect(plan.fleetCapacityShips).toBe(3);
-    expect(plan.fleetCargoCapacity).toBe(1720);
-    expect(plan.assignments.map((item) => item.shipId)).toEqual(['11', '11', '7']);
+    expect(plan.fleetCargoCapacity).toBe(330);
+    expect(plan.assignments.map((item) => item.shipId)).toEqual(['7', '7', '7']);
     expect(plan.assignments.map((item) => item.shipIndex)).toEqual([0, 1, 2]);
-    expect(plan.purchaseCost).toBe(122400);
+    expect(plan.purchaseCost).toBe(7200);
+  });
+
+
+  it('chooses the smallest affordable ship that can carry the forecast route load', () => {
+    const plan = planAIFleetRoutes(
+      100000,
+      [{
+        destinationPortId: '2',
+        expectedProfit: 5000,
+        routeLength: 700,
+        requiredCapacity: 500,
+      }],
+      [],
+      [],
+      shipyard,
+      900,
+    );
+
+    expect(plan.assignments).toEqual([
+      { destinationPortId: '2', shipId: '10', shipIndex: 0 },
+    ]);
+    expect(plan.purchaseCost).toBe(40000);
+    expect(plan.fleetCargoCapacity).toBe(570);
   });
 
   it('keeps two ships of the same model as separate assignable vessels', () => {
@@ -78,7 +101,7 @@ describe('planAIFleetRoutes', () => {
     expect(plan.assignments).toEqual([
       { destinationPortId: '2', shipId: '10', shipIndex: 0 },
     ]);
-    expect(plan.fleetCargoCapacity).toBe(600);
+    expect(plan.fleetCargoCapacity).toBe(570);
   });
 
   it('respects ship range and does not assign a coastal ship to a long route', () => {
