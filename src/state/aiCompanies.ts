@@ -200,7 +200,8 @@ const getReturnLoad = (
     companyHomePortId: company.homePortId,
     destinationPortId: company.homePortId,
     seaRouteDistance: routeLength,
-    demandMultiplier: demand.demandMultiplier,
+    // Demand already includes event effects; fare pricing applies the event once.
+    demandMultiplier: 1,
     eventMultiplier,
   });
   const passengerOperatingCost = routeLength *
