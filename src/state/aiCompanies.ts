@@ -94,8 +94,8 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       eventMultiplierAtOrigin * getPassengerEventFactor(destinationPortId),
     );
     const demand = getPassengerDemand(
-      origin.economy + origin.industry * 0.25,
-      port.economy + port.industry * 0.25,
+      origin.economy,
+      port.economy,
       eventMultiplier,
     );
     const fare = getPassengerFareQuote({
@@ -192,8 +192,8 @@ const getReturnLoad = (
     getPassengerEventFactor(company.homePortId),
   );
   const demand = getPassengerDemand(
-    destination.economy + destination.industry * 0.25,
-    home.economy + home.industry * 0.25,
+    destination.economy,
+    home.economy,
     eventMultiplier,
   );
   const fare = getPassengerFareQuote({
