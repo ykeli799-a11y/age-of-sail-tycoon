@@ -40,6 +40,7 @@ interface AIVoyageOpportunity {
   passengerFare: number;
   freightUnits: number;
   freightFare: number;
+  requiredCapacity: number;
   expectedProfit: number;
 }
 
@@ -130,7 +131,52 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     ));
     const freightFare = freightQuote?.farePerUnit ?? 0;
     const freightRevenue = freightUnits * freightFare;
-    const expectedProfit = passengerRevenue + freightRevenue - passengerCost;
+
+    // Estimate the return leg as part of the same round trip. A destination
+    // with strong outbound demand but no return demand should not look as
+    // profitable as a balanced two-way route.
+    const returnDemand = getPassengerDemand(
+      port.economy,
+      origin.economy,
+      eventMultiplier,
+    );
+    const returnFare = getPassengerFareQuote({
+      companyHomePortId: company.homePortId,
+      destinationPortId: company.homePortId,
+      seaRouteDistance: routeLength,
+      demandMultiplier: 1,
+      eventMultiplier,
+    });
+    const returnPassengerCount = Math.min(
+      returnDemand.demand,
+      Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
+    );
+    const returnPassengerRevenue =
+      returnPassengerCount * returnFare.farePerPassenger;
+    const returnPassengerCost = Math.round(
+      routeLength * returnPassengerCount *
+        AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    );
+    const returnFreightQuote = getFreightTransportQuote({
+      originPortId: destinationPortId,
+      destinationPortId: company.homePortId,
+      routeLength,
+      shipId: quoteShipId,
+    });
+    const returnFreightUnits = Math.max(0, Math.min(
+      returnFreightQuote?.demandUnits ?? 0,
+      shipCapacity - returnPassengerCount * AI_PASSENGER_CARGO_UNITS,
+    ));
+    const returnFreightRevenue =
+      returnFreightUnits * (returnFreightQuote?.farePerUnit ?? 0);
+
+    const outboundLoad = passengerCount * AI_PASSENGER_CARGO_UNITS + freightUnits;
+    const returnLoad =
+      returnPassengerCount * AI_PASSENGER_CARGO_UNITS + returnFreightUnits;
+    const requiredCapacity = Math.max(outboundLoad, returnLoad);
+    const expectedProfit =
+      passengerRevenue + freightRevenue + returnPassengerRevenue +
+      returnFreightRevenue - passengerCost - returnPassengerCost;
 
     return expectedProfit > 0
       ? [{
@@ -140,6 +186,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
           passengerFare: fare.farePerPassenger,
           freightUnits,
           freightFare,
+          requiredCapacity,
           expectedProfit,
         }]
       : [];
@@ -395,13 +442,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
             destinationPortId: opportunity.destinationPortId,
             expectedProfit: opportunity.expectedProfit,
             routeLength: opportunity.routeLength,
-            requiredCapacity: opportunity.passengerDemand > 0
-              ? Math.min(
-                  Math.max(0, opportunity.passengerDemand) * AI_PASSENGER_CARGO_UNITS +
-                    opportunity.freightUnits,
-                  getMaximumAvailableShipCapacity(company, opportunity.routeLength),
-                )
-              : opportunity.freightUnits,
+            requiredCapacity: opportunity.requiredCapacity,
           })),
           company.activeRoutes,
           company.fleetShipIds,
