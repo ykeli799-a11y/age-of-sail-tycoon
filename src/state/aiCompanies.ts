@@ -420,9 +420,15 @@ export const runAICompanyQuarter = (quarter: number): void => {
     selectedOpportunities.forEach((opportunity) => {
       const assignment = assignmentByDestination.get(opportunity.destinationPortId)!;
       const shipCapacity = Math.max(0, shipData[assignment.shipId].capacity - shipData[assignment.shipId].minimumCrew);
+      const passengerOperatingCostPerPerson =
+        opportunity.routeLength * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE;
+      const affordablePassengerCount = passengerOperatingCostPerPerson > 0
+        ? Math.floor(Math.max(0, company.cash) / passengerOperatingCostPerPerson)
+        : 0;
       const actualPassengerCount = Math.min(
         opportunity.passengerDemand,
         Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
+        affordablePassengerCount,
       );
       const actualPassengerCost = Math.round(
         opportunity.routeLength * actualPassengerCount *
