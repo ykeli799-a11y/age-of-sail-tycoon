@@ -11,10 +11,9 @@ import type { Ship } from '../../game/world/fleets';
 import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
-import { getPassengerDemand, getPassengerFareQuote } from '../../state/passengerFares';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getFreightTransportQuote } from '../../state/freightTransport';
-import { dispatchTradeReturn, dispatchTradeShip, getLastTradeDispatchError, purchaseTransportShip } from '../../state/actionsPort';
+import { dispatchTradeReturn, dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 import QuarterControl from './QuarterControl';
@@ -323,17 +322,14 @@ export default function WorldOverview() {
   const routeLength = activePortId === activeOriginPortId
     ? 0
     : getPassengerRouteDistance(activeOriginPortId, activePortId) ?? 0;
-  const passengerDemand = routeLength > 0
-    ? getPassengerDemand(regularPorts[Number(activeOriginPortId) - 1]?.economy ?? 0, selectedPort?.economy ?? 0)
-    : undefined;
-  const passengerFare = routeLength > 0
-    ? getPassengerFareQuote({
-        companyHomePortId: activeOriginPortId,
-        destinationPortId: activePortId,
-        seaRouteDistance: routeLength,
-        demandMultiplier: passengerDemand?.demandMultiplier ?? 1,
-      })
-    : undefined;
+  // Use the same event-aware, ship-capacity-aware quote as the dispatch
+  // action so the map preview never promises more passengers than the vessel
+  // can actually accept.
+  const passengerQuote = routeLength > 0
+    ? getPassengerServiceQuote(selectedShipNumber, activePortId)
+    : null;
+  const passengerDemand = passengerQuote ?? undefined;
+  const passengerFare = passengerQuote ?? undefined;
   const outboundFreight = routeLength > 0
     ? getFreightTransportQuote({
         originPortId: activeOriginPortId,
@@ -419,8 +415,9 @@ export default function WorldOverview() {
               <div className="mt-2 font-bold">{t(getPortData(activeOriginPortId).name)} → {t(selectedPort.name)} 運輸參考</div>
               <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                 <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
-                <span>旅客需求：{passengerDemand?.demand ?? 0} 人</span>
+                <span>旅客需求：{passengerDemand?.demand ?? 0} 人（本船可載 {passengerQuote?.availableSeats ?? 0} 人）</span>
                 <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
+                <span>事件需求倍率：{(passengerQuote?.demandMultiplier ?? 1).toFixed(2)} 倍</span>
                 <span>去程貨運需求：{outboundFreight?.demandUnits ?? 0} 單位</span>
                 <span>回程貨運需求：{returnFreight?.demandUnits ?? 0} 單位</span>
                 <span>參考船型：{selectedShip ? t(shipData[selectedShip.id]?.name ?? selectedShip.id) : '—'}</span>
@@ -453,7 +450,7 @@ export default function WorldOverview() {
                 className="min-w-0 border border-[#8a7048] bg-[#fff9e9] p-2"
                 type="number"
                 min="0"
-                max={passengerDemand?.demand ?? 0}
+                max={passengerQuote?.availableSeats ?? 0}
                 value={passengerCount}
                 onChange={(event) => setPassengerCount(Math.max(0, Number(event.target.value) || 0))}
               />
