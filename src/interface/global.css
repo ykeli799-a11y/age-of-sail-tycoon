@@ -278,8 +278,9 @@
     z-index: 70 !important;
     top: 6px !important;
     left: 6px !important;
-    right: 6px !important;
-    justify-content: space-between !important;
+    right: auto !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
     pointer-events: none;
   }
 
