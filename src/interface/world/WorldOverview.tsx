@@ -17,6 +17,7 @@ import { getFreightTransportQuote } from '../../state/freightTransport';
 import { dispatchTradeReturn, dispatchTradeShip, getLastTradeDispatchError, purchaseTransportShip } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
+import QuarterControl from './QuarterControl';
 
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
@@ -352,7 +353,7 @@ export default function WorldOverview() {
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
-      <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
+      <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
           <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
@@ -362,6 +363,7 @@ export default function WorldOverview() {
           <span className="text-xs font-bold">{zoom}x</span>
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.min(4, value + 1))}>＋</button>
         </div>
+          <QuarterControl />
       </div>
       <WorldNewsTicker />
       <div ref={mapViewportRef} className={`min-h-0 ${selectedPort ? "min-h-[120px] flex-[3]" : "flex-1"} overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]`}>
