@@ -1,10 +1,12 @@
 import { shipData } from '../data/shipData';
 import { canShipSailRoute } from '../game/world/shipCapabilities';
+import { getAIShipSpeedKnots } from './aiVoyagePhysics';
 
 export interface AIFleetRouteCandidate {
   destinationPortId: string;
   expectedProfit: number;
   routeLength: number;
+  requiredCapacity?: number;
 }
 
 export interface AIFleetShipyardOption {
@@ -30,10 +32,34 @@ export interface AIFleetRoutePlan {
   routesSuspended: number;
 }
 
+const getUsableCapacity = (shipId: string): number => {
+  const design = shipData[shipId];
+  return design ? Math.max(0, design.capacity - design.minimumCrew) : 0;
+};
+
+const compareShipFit = (leftId: string, rightId: string, requiredCapacity: number): number => {
+  const leftCapacity = getUsableCapacity(leftId);
+  const rightCapacity = getUsableCapacity(rightId);
+  const leftFits = leftCapacity >= requiredCapacity;
+  const rightFits = rightCapacity >= requiredCapacity;
+
+  if (leftFits !== rightFits) return leftFits ? -1 : 1;
+  if (leftFits && rightFits && leftCapacity !== rightCapacity) {
+    return leftCapacity - rightCapacity;
+  }
+  if (!leftFits && !rightFits && leftCapacity !== rightCapacity) {
+    return rightCapacity - leftCapacity;
+  }
+
+  const speedDifference = getAIShipSpeedKnots(rightId) - getAIShipSpeedKnots(leftId);
+  if (speedDifference !== 0) return speedDifference;
+  return shipData[leftId].basePrice - shipData[rightId].basePrice;
+};
+
 /**
- * Each active destination receives one real ship from the company's fleet.
- * Repeated ship IDs represent separate vessels; busy ship indexes stay at sea
- * and cannot be assigned again during this quarter.
+ * Assigns one actual vessel to each active destination. Prefer the smallest
+ * vessel that can carry the forecast load; if none can, use the largest
+ * eligible vessel. Speed breaks capacity ties, then purchase price.
  */
 export const planAIFleetRoutes = (
   cash: number,
@@ -76,25 +102,24 @@ export const planAIFleetRoutes = (
   const busyIndexes = new Set(busyShipIndexes);
   const unusedOwnedShips = fleetShipIds
     .map((shipId, shipIndex) => ({ shipId, shipIndex }))
-    .filter(({ shipIndex }) => !busyIndexes.has(shipIndex))
-    .sort((left, right) =>
-      shipData[right.shipId].capacity - shipData[left.shipId].capacity,
-    );
+    .filter(({ shipIndex }) => !busyIndexes.has(shipIndex));
   const purchasedShipIds: string[] = [];
   const assignments: AIFleetRouteAssignment[] = [];
 
   for (const candidate of orderedCandidates) {
-    const ownedIndex = unusedOwnedShips.findIndex(({ shipId }) =>
-      canShipSailRoute(shipId, candidate.routeLength),
-    );
+    const requiredCapacity = Math.max(0, candidate.requiredCapacity ?? 0);
+    const ownedIndex = unusedOwnedShips
+      .map((ship, index) => ({ ...ship, index }))
+      .filter(({ shipId }) => canShipSailRoute(shipId, candidate.routeLength))
+      .sort((left, right) => compareShipFit(left.shipId, right.shipId, requiredCapacity))[0]?.index;
 
-    if (ownedIndex >= 0) {
+    if (ownedIndex !== undefined) {
       const [{ shipId, shipIndex }] = unusedOwnedShips.splice(ownedIndex, 1);
       assignments.push({ destinationPortId: candidate.destinationPortId, shipId, shipIndex });
       continue;
     }
 
-    const affordableShip = shipyardOptions
+    const affordableShips = shipyardOptions
       .filter((option) => option.industryRequirement <= industryLevel)
       .filter((option) => {
         const design = shipData[option.shipId];
@@ -104,13 +129,10 @@ export const planAIFleetRoutes = (
           remainingCash - design.basePrice >= workingReserve,
         );
       })
-      .sort((left, right) => {
-        const leftDesign = shipData[left.shipId];
-        const rightDesign = shipData[right.shipId];
-        return rightDesign.capacity - leftDesign.capacity ||
-          leftDesign.basePrice - rightDesign.basePrice;
-      })[0];
-
+      .sort((left, right) =>
+        compareShipFit(left.shipId, right.shipId, requiredCapacity),
+      );
+    const affordableShip = affordableShips[0];
     if (!affordableShip) continue;
 
     const price = shipData[affordableShip.shipId].basePrice;
@@ -130,7 +152,7 @@ export const planAIFleetRoutes = (
   const previous = new Set(previousRoutes);
   const next = new Set(activeRoutes);
   const fleetCargoCapacity = fleetShipIds.reduce(
-    (total, shipId) => total + shipData[shipId].capacity,
+    (total, shipId) => total + getUsableCapacity(shipId),
     0,
   );
 
