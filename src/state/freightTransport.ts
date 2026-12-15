@@ -1,5 +1,6 @@
 import { regularPorts } from '../data/portData';
 import { shipData } from '../data/shipData';
+import { getActiveWorldEvents } from './worldEvents';
 
 export interface FreightTransportQuote {
   originPortId: string;
@@ -10,6 +11,7 @@ export interface FreightTransportQuote {
   carriedUnits: number;
   farePerUnit: number;
   revenue: number;
+  eventMultiplier: number;
 }
 
 /**
@@ -47,10 +49,27 @@ export const getFreightTransportQuote = ({
 
   // City industry produces outbound freight; destination economy represents
   // its ability to absorb incoming goods and services.
-  const demandUnits = Math.max(
+  const eventDemandFactor = (portId: string): number =>
+    getActiveWorldEvents(portId).reduce((factor, event) => {
+      switch (event.type) {
+        case 'festival': return factor * 1.45;
+        case 'fashion': return factor * 1.12;
+        case 'disease': return factor * 0.55;
+        case 'war': return factor * 0.62;
+        case 'storm': return factor * 0.78;
+        case 'seaMonster': return factor * 0.84;
+        default: return factor;
+      }
+    }, 1);
+  // Apply local and regional events symmetrically at both route endpoints.
+  const eventMultiplier = Math.max(0.25, Math.min(2,
+    Math.sqrt(eventDemandFactor(originPortId) * eventDemandFactor(destinationPortId)),
+  ));
+  const baseDemandUnits = Math.max(
     0,
     Math.min(1000, Math.round((origin.industry + destination.economy) / 20)),
   );
+  const demandUnits = Math.max(0, Math.min(1000, Math.round(baseDemandUnits * eventMultiplier)));
   const farePerUnit = Math.max(1, Math.round(routeLength * 0.25));
   const shipCapacity = Math.max(0, ship.capacity - ship.minimumCrew);
   const carriedUnits = Math.min(demandUnits, shipCapacity);
@@ -64,5 +83,6 @@ export const getFreightTransportQuote = ({
     carriedUnits,
     farePerUnit,
     revenue: carriedUnits * farePerUnit,
+    eventMultiplier,
   };
 };
