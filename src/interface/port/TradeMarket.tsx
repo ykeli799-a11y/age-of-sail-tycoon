@@ -339,7 +339,7 @@ export default function TradeMarket() {
                       className={buttonClass}
                       disabled={selectedShip.operationMode === 'scheduled' || (activeConvoy
                         ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady))
-                        : (atDestination ? ((activeVoyage?.returnFreightUnits ?? 0) <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0) : !atBase || !!activeVoyage || !destinationPortId || availableFreightUnits <= 0 && passengerCount <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
+                        : (atDestination ? ((activeVoyage?.returnFreightUnits ?? 0) <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0 && passengerCount <= 0) : !atBase || !!activeVoyage || !destinationPortId || availableFreightUnits <= 0 && passengerCount <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
                       onClick={dispatch}
                     >
                       {atDestination ? '承接回程貨運，派船返航' : '承接貨運／客運，派遣船隻'}
