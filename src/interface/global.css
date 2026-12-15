@@ -206,6 +206,14 @@
 }
 
 
+/* Phone landscape: reserve a dedicated top strip for the two panel buttons,
+   so they never cover the quarter controls or map zoom. */
+@media (max-width: 900px) {
+  .mobile-world-header {
+    padding-top: 36px !important;
+  }
+}
+
 /* Phone landscape: side information becomes readable slide-over drawers. */
 @media (max-width: 900px) {
   #game > div > div {
