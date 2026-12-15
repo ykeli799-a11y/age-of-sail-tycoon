@@ -58,6 +58,9 @@ export interface TradeVoyage {
   returnFreightUnits?: number;
   returnFreightRevenue?: number;
   returnFreightFare?: number;
+  returnPassengerCount?: number;
+  returnPassengerFare?: number;
+  returnPassengerRevenue?: number;
   outboundRevenue?: number;
   outboundSettledAt?: number;
   outboundFreightUnits?: number;
