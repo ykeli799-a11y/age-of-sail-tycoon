@@ -97,7 +97,10 @@ export default function CompanyOverview() {
               .map(([shipId, count]) => `${t(shipData[shipId]?.name ?? `船型 ${shipId}`)} ×${count}`)
               .join('、');
             const fleetCargoCapacity = company.fleetShipIds.reduce(
-              (total, shipId) => total + (shipData[shipId]?.capacity ?? 0),
+              (total, shipId) => {
+                const design = shipData[shipId];
+                return total + Math.max(0, (design?.capacity ?? 0) - (design?.minimumCrew ?? 0));
+              },
               0,
             );
             const elapsedQuarterDays =
