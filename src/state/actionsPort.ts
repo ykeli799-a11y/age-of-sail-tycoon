@@ -1149,6 +1149,7 @@ const advanceTradeConvoyVoyages = (): boolean => {
       // Convoys carry contracted freight, not purchased commodities.
       members.forEach(({ ship }) => {
         ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
+        ship.portId = voyage.destinationPortId;
       });
       voyage.revenue += voyage.freightRevenue ?? 0;
       voyage.outboundRevenue = voyage.revenue;
@@ -1165,6 +1166,7 @@ const advanceTradeConvoyVoyages = (): boolean => {
     } else {
       members.forEach(({ ship }) => {
         ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
+        ship.portId = TRADE_HOME_PORT_ID;
       });
       const returnFreightRevenue = voyage.returnFreightRevenue ?? 0;
       const returnPassengerRevenue = voyage.returnPassengerRevenue ?? 0;
