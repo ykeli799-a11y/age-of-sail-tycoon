@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { calculateAICompanyQuarterProfit } from './aiCompanyAccounting';
+import {
+  calculateAICompanyQuarterProfit,
+  calculatePlayerQuarterProfit,
+} from './aiCompanyAccounting';
 
 describe('AI company quarterly accounting', () => {
   it('deducts operating costs, ship purchases and overhead from revenue', () => {
