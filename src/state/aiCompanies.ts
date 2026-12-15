@@ -395,6 +395,13 @@ export const runAICompanyQuarter = (quarter: number): void => {
             destinationPortId: opportunity.destinationPortId,
             expectedProfit: opportunity.expectedProfit,
             routeLength: opportunity.routeLength,
+            requiredCapacity: opportunity.passengerDemand > 0
+              ? Math.min(
+                  Math.max(0, opportunity.passengerDemand) * AI_PASSENGER_CARGO_UNITS +
+                    opportunity.freightUnits,
+                  getMaximumAvailableShipCapacity(company, opportunity.routeLength),
+                )
+              : opportunity.freightUnits,
           })),
           company.activeRoutes,
           company.fleetShipIds,
