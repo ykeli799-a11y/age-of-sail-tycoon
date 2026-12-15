@@ -102,7 +102,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       companyHomePortId: company.homePortId,
       destinationPortId,
       seaRouteDistance: routeLength,
-      demandMultiplier: demand.demandMultiplier,
+      demandMultiplier: 1,
       eventMultiplier,
     });
     const passengerCount = Math.min(
