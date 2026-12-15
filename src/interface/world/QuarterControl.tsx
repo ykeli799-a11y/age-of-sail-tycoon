@@ -17,6 +17,7 @@ export default function QuarterControl() {
     ? state.aiCompanyQuarterlyReports.filter((report) => report.quarter === latestReport.quarter)
     : [];
   const rivalProfit = rivalReports.reduce((total, report) => total + report.profit, 0);
+  const rivalExpenses = rivalReports.reduce((total, report) => total + report.purchaseCost + report.fleetPurchaseCost, 0);
 
   const finishQuarter = async () => {
     if (advancing) return;
@@ -65,8 +66,18 @@ export default function QuarterControl() {
       )}
       {latestReport && (
         <div className="w-full text-right text-[10px] text-[#765632]">
-          最近結算：第 {latestReport.quarter} 季｜完成航次 {latestReport.completedVoyages}｜收入 {formatMoney(latestReport.revenue)}｜電腦商會損益 {formatMoney(rivalProfit)}
-        </div>
+          <div>最近結算：第 {latestReport.quarter} 季｜完成航次 {latestReport.completedVoyages}｜運輸收入 {formatMoney(latestReport.revenue)}｜成本 {formatMoney(latestReport.purchaseCost)}｜損益 {formatMoney(latestReport.profit)}</div>
+          <div>電腦商會：收入 {formatMoney(rivalReports.reduce((total, report) => total + report.revenue, 0))}｜總成本 {formatMoney(rivalExpenses)}｜合計損益 {formatMoney(rivalProfit)}</div>
+          {rivalReports.length > 0 && (
+            <div className="mt-1 space-y-1 border-t border-[#b79b6c] pt-1 text-left">
+              {rivalReports.map((report) => (
+                <div key={report.companyId} className="flex flex-wrap justify-between gap-x-2">
+                  <span className="font-bold">{report.companyName}</span>
+                  <span>收入 {formatMoney(report.revenue)}｜成本 {formatMoney(report.purchaseCost + report.fleetPurchaseCost)}｜損益 {formatMoney(report.profit)}｜航行中 {report.shipsAtSea} 艘</span>
+                </div>
+              ))}
+            </div>
+          )}
       )}
     </div>
   );
