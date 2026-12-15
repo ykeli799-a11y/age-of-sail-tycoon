@@ -25,6 +25,7 @@ import { getPassengerRouteDistance } from './passengerRoutes';
 import { getFreightTransportQuote } from './freightTransport';
 import { getAISeaTravelDays } from './aiVoyagePhysics';
 import { getActiveWorldEvents } from './worldEvents';
+import { calculatePlayerQuarterProfit } from './aiCompanyAccounting';
 
 export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the transport simulation.
 
@@ -769,7 +770,10 @@ export const createQuarterlyTradeReport = () => {
     completedVoyages: completed.length,
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
     revenue: completedQuarterRevenue + activeOutboundRevenue,
-    profit: completedQuarterRevenue + activeOutboundRevenue,
+    profit: calculatePlayerQuarterProfit(
+      completedQuarterRevenue + activeOutboundRevenue,
+      completed.reduce((sum, item) => sum + item.purchaseCost, 0),
+    ),
     scheduledShipCount: scheduledShips.length,
     shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
     passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
