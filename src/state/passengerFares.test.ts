@@ -32,6 +32,17 @@ describe('getPassengerFareQuote', () => {
     expect(result.farePerPassenger).toBe(79);
   });
 
+  it('applies a passenger event fare modifier only once', () => {
+    const result = getPassengerFareQuote({
+      companyHomePortId: '14',
+      destinationPortId: '3',
+      seaRouteDistance: 900,
+      demandMultiplier: 1,
+      eventMultiplier: 1.5,
+    });
+    expect(result.farePerPassenger).toBe(66);
+  });
+
   it('rejects missing ports and invalid distances', () => {
     expect(() => getPassengerFareQuote({
       companyHomePortId: '',
