@@ -68,6 +68,17 @@ export default function QuarterControl() {
         <div className="w-full text-right text-[10px] text-[#765632]">
           <div>最近結算：第 {latestReport.quarter} 季｜完成航次 {latestReport.completedVoyages}｜運輸收入 {formatMoney(latestReport.revenue)}｜成本 {formatMoney(latestReport.purchaseCost)}｜損益 {formatMoney(latestReport.profit)}</div>
           <div>電腦商會：收入 {formatMoney(rivalReports.reduce((total, report) => total + report.revenue, 0))}｜總成本 {formatMoney(rivalExpenses)}｜合計損益 {formatMoney(rivalProfit)}</div>
+          {latestReport.worldNews.length > 0 && (
+            <div className="mt-2 border-t border-[#b79b6c] pt-1 text-left">
+              <div className="font-bold">本季世界事件與新聞（{latestReport.worldNews.length} 則）</div>
+              {latestReport.worldNews.slice(0, 6).map((item) => (
+                <div key={item.id} className="mt-1">
+                  <span className="font-bold">第 {item.day} 日｜{item.headline}</span>
+                  <div>{item.detail}</div>
+                </div>
+              ))}
+            </div>
+          )}
           {rivalReports.length > 0 && (
             <div className="mt-1 space-y-1 border-t border-[#b79b6c] pt-1 text-left">
               {rivalReports.map((report) => (
