@@ -79,7 +79,7 @@ export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: 
     companyHomePortId: originPortId,
     destinationPortId,
     seaRouteDistance: routeLength,
-    demandMultiplier: demand.demandMultiplier,
+    demandMultiplier: 1,
     eventMultiplier: demandEventMultiplier,
   });
   const availableBerths = Math.floor(Math.max(0, getAvailableSpace(shipNumber)) / 4);
