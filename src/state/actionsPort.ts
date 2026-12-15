@@ -779,6 +779,11 @@ export const createQuarterlyTradeReport = () => {
     passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
     passengerRevenue: passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
     freightUnits: completedFreightUnits + activeOutboundFreightUnits,
+    // Preserve the quarter's headlines in its report so news does not vanish
+    // when the ticker rotates or the global news list rolls over.
+    worldNews: state.worldNews.filter((item) =>
+      item.day * 1440 > previousGeneratedAt && item.day * 1440 <= state.timePassed,
+    ),
   };
   state.quarterlyTradeReports.unshift(report);
   updateGeneral();
