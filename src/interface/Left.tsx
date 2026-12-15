@@ -48,7 +48,7 @@ export default function Left({
       data-test="left"
     >
       <div className="p-5">
-        <div className="text-2xl font-bold whitespace-nowrap">
+        <div className="pointer-events-none text-2xl font-bold whitespace-nowrap">
           {getDate(timePassed)}
         </div>
         <div className="mb-20">
