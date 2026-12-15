@@ -905,26 +905,43 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   return true;
 };
 
-export const dispatchTradeReturn = (shipNumber: number) => {
+export const dispatchTradeReturn = (shipNumber: number, passengerCount = 0) => {
   const voyage = state.tradeVoyages.find(
     (item) => item.shipNumber === shipNumber && item.status === 'atDestination',
   );
   if (!voyage) return false;
   const ship = state.fleets['1'].ships[shipNumber];
-  if (!ship) return false;
+  if (!ship || !Number.isInteger(passengerCount) || passengerCount < 0) return false;
 
   const homePortId = voyage.originPortId;
-  const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
+  const destinationPortId = voyage.destinationPortId;
+  const route = getTradeSeaRoute(homePortId, destinationPortId);
   if (!route || route.length < 2 || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
-  const returnQuote = getFreightTransportQuote({
-    originPortId: voyage.destinationPortId,
+  const passengerQuote = passengerCount > 0
+    ? getPassengerServiceQuote(shipNumber, homePortId)
+    : null;
+  if (passengerCount > 0 && (
+    !passengerQuote || !passengerQuote.canSail || passengerCount > passengerQuote.availableSeats
+  )) return false;
+
+  const routeLength = getSeaRouteLength(route);
+  const freightQuote = getFreightTransportQuote({
+    originPortId: destinationPortId,
     destinationPortId: homePortId,
-    routeLength: getSeaRouteLength(route),
+    routeLength,
     shipId: ship.id,
   });
-  voyage.returnFreightUnits = returnQuote?.carriedUnits ?? 0;
-  voyage.returnFreightRevenue = returnQuote?.revenue ?? 0;
-  clearMarketPriceSession(voyage.destinationPortId);
+  const passengerSpace = passengerCount * 4;
+  const returnFreightUnits = Math.max(0, Math.min(
+    freightQuote?.demandUnits ?? 0,
+    getAvailableSpace(shipNumber) - passengerSpace,
+  ));
+  voyage.returnPassengerCount = passengerCount;
+  voyage.returnPassengerFare = passengerQuote?.farePerPassenger ?? 0;
+  voyage.returnPassengerRevenue = passengerCount * voyage.returnPassengerFare;
+  voyage.returnFreightUnits = returnFreightUnits;
+  voyage.returnFreightRevenue = returnFreightUnits * (freightQuote?.farePerUnit ?? 0);
+  clearMarketPriceSession(destinationPortId);
 
   // The ship returns to the same port from which this voyage was dispatched.
   voyage.originPortId = homePortId;
@@ -932,7 +949,7 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   voyage.elapsedDays = 0;
   voyage.distanceTravelled = 0;
   voyage.position = route[route.length - 1];
-  voyage.routeLength = getSeaRouteLength(route);
+  voyage.routeLength = routeLength;
   voyage.weatherArea = undefined;
   state.buildingId = null;
   updateGeneral();
@@ -1013,7 +1030,7 @@ export const advanceTradeVoyagesQuarter = (quarter: number): void => {
       return;
     }
 
-    const returnRevenue = voyage.returnFreightRevenue ?? 0;
+    const returnRevenue = (voyage.returnFreightRevenue ?? 0) + (voyage.returnPassengerRevenue ?? 0);
     ship.portId = voyage.originPortId;
     voyage.revenue += returnRevenue;
     state.gold += returnRevenue;
@@ -1025,8 +1042,8 @@ export const advanceTradeVoyagesQuarter = (quarter: number): void => {
       revenue: voyage.revenue,
       profit: voyage.revenue - voyage.purchaseCost,
       completedAt: settlementTime,
-      passengerCount: voyage.passengerCount ?? 0,
-      passengerRevenue: voyage.passengerRevenue ?? 0,
+      passengerCount: (voyage.passengerCount ?? 0) + (voyage.returnPassengerCount ?? 0),
+      passengerRevenue: (voyage.passengerRevenue ?? 0) + (voyage.returnPassengerRevenue ?? 0),
       passengerDeliveredAt: voyage.passengerDeliveredAt,
       freightUnits: (voyage.freightUnits ?? 0) + (voyage.returnFreightUnits ?? 0),
       outboundRevenue: voyage.outboundRevenue ?? 0,
