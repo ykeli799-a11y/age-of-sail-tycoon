@@ -239,7 +239,10 @@ const getReturnLoad = (
   };
 };
 
-const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
+const advanceAIFleetVoyages = (
+  company: AICompany,
+  voyagesToAdvance?: AICompanyVoyage[],
+): AIVoyageQuarterResult => {
   const result: AIVoyageQuarterResult = {
     revenue: 0,
     purchaseCost: 0,
@@ -254,7 +257,8 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
   };
   const remainingVoyages: AICompanyVoyage[] = [];
 
-  company.fleetVoyages.forEach((voyage) => {
+  const selectedVoyages = voyagesToAdvance ?? company.fleetVoyages;
+  selectedVoyages.forEach((voyage) => {
     const current: AICompanyVoyage = {
       ...voyage,
       cargo: [...voyage.cargo],
@@ -344,7 +348,15 @@ const advanceAIFleetVoyages = (company: AICompany): AIVoyageQuarterResult => {
     remainingVoyages.push(current);
   });
 
-  company.fleetVoyages = remainingVoyages;
+  if (voyagesToAdvance) {
+    const selectedSet = new Set(voyagesToAdvance);
+    company.fleetVoyages = [
+      ...company.fleetVoyages.filter((voyage) => !selectedSet.has(voyage)),
+      ...remainingVoyages,
+    ];
+  } else {
+    company.fleetVoyages = remainingVoyages;
+  }
   return result;
 };
 
@@ -402,6 +414,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
       assignmentByDestination.has(opportunity.destinationPortId),
     );
 
+    const newlyDispatchedVoyages: AICompanyVoyage[] = [];
     selectedOpportunities.forEach((opportunity) => {
       const assignment = assignmentByDestination.get(opportunity.destinationPortId)!;
       const shipCapacity = Math.max(0, shipData[assignment.shipId].capacity - shipData[assignment.shipId].minimumCrew);
@@ -435,7 +448,7 @@ export const runAICompanyQuarter = (quarter: number): void => {
       );
       if (!Number.isFinite(outboundDays)) return;
 
-      company.fleetVoyages.push({
+      const newVoyage: AICompanyVoyage = {
         shipIndex: assignment.shipIndex,
         shipId: assignment.shipId,
         destinationPortId: opportunity.destinationPortId,
@@ -458,8 +471,26 @@ export const runAICompanyQuarter = (quarter: number): void => {
         returnFreightUnits: 0,
         returnFreightFare: 0,
         returnFreightRevenue: 0,
-      });
+      };
+      company.fleetVoyages.push(newVoyage);
+      newlyDispatchedVoyages.push(newVoyage);
     });
+
+    // Rival decisions are made at the same turn boundary as the player's.
+    // Newly dispatched ships therefore receive this quarter's 90 travel days,
+    // while ships already at sea are advanced only once.
+    const newlyAdvanced = advanceAIFleetVoyages(company, newlyDispatchedVoyages);
+    arrivals.revenue += newlyAdvanced.revenue;
+    arrivals.passengerCount += newlyAdvanced.passengerCount;
+    arrivals.passengersDispatched += newlyAdvanced.passengersDispatched;
+    arrivals.passengerRevenue += newlyAdvanced.passengerRevenue;
+    arrivals.passengerVoyages += newlyAdvanced.passengerVoyages;
+    arrivals.cargoUnits += newlyAdvanced.cargoUnits;
+    arrivals.voyagesArrived += newlyAdvanced.voyagesArrived;
+    arrivals.completedVoyages += newlyAdvanced.completedVoyages;
+    purchaseCost += newlyAdvanced.purchaseCost;
+    passengerCost += newlyAdvanced.passengerCost;
+    passengersDispatched += newlyAdvanced.passengersDispatched;
 
     const activeVoyages = company.fleetVoyages;
     company.activeRoutes = [...new Set(
