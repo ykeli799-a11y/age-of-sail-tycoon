@@ -86,9 +86,25 @@ export default function TradeMarket() {
     ? Math.max(0, Math.min(freightQuote.demandUnits, getAvailableSpace(shipNumber) - passengerCount * 4))
     : 0;
   const estimatedFreightRevenue = availableFreightUnits * (freightQuote?.farePerUnit ?? 0);
-  const passengerQuote = selectedShip
+  const basePassengerQuote = selectedShip
     ? getPassengerServiceQuote(shipNumber, atDestination ? basePortId : destinationPortId)
     : null;
+  const convoyBerths = activeConvoy
+    ? activeConvoy.shipNumbers.reduce(
+        (total, number) => total + Math.floor(Math.max(0, getAvailableSpace(number)) / 4),
+        0,
+      )
+    : 0;
+  const passengerQuote = basePassengerQuote && activeConvoy
+    ? {
+        ...basePassengerQuote,
+        availableBerths: convoyBerths,
+        availableSeats: Math.min(basePassengerQuote.demand, convoyBerths),
+        canSail: activeConvoy.shipNumbers.every((number) =>
+          !!fleet[number] && !!getPassengerServiceQuote(number, atDestination ? basePortId : destinationPortId)?.canSail
+        ),
+      }
+    : basePassengerQuote;
   const passengerManifest = activeVoyage?.passengerCount ?? 0;
 
   const refresh = () => setRefresh((value) => value + 1);
@@ -97,7 +113,7 @@ export default function TradeMarket() {
     setDispatchError('');
     const dispatched = activeConvoy
       ? atDestination
-        ? dispatchTradeConvoyReturn(activeConvoy.id)
+        ? dispatchTradeConvoyReturn(activeConvoy.id, passengerCount)
         : dispatchTradeConvoy(activeConvoy.id)
       : atDestination
         ? dispatchTradeReturn(shipNumber, passengerCount)
@@ -303,7 +319,7 @@ export default function TradeMarket() {
                       <div className="text-red-700 mt-2">此港口目前不開放船隊運輸。</div>
                     )}
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
-                    {!activeConvoy && (
+                    {(
                       <section className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
                         <strong>{atDestination ? '回程旅客運輸' : '旅客運輸'}</strong>
                         <div className="mt-1 text-sm">
@@ -338,7 +354,7 @@ export default function TradeMarket() {
                     <button
                       className={buttonClass}
                       disabled={selectedShip.operationMode === 'scheduled' || (activeConvoy
-                        ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady))
+                        ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady) || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0))))
                         : (atDestination ? ((activeVoyage?.returnFreightUnits ?? 0) <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) && passengerManifest <= 0 && passengerCount <= 0) : !atBase || !!activeVoyage || !destinationPortId || availableFreightUnits <= 0 && passengerCount <= 0 && !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort || (passengerCount > 0 && (!passengerQuote?.canSail || passengerCount > (passengerQuote?.availableSeats ?? 0)))))}
                       onClick={dispatch}
                     >
