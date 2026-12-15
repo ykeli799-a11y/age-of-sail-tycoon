@@ -116,6 +116,9 @@ export interface TradeConvoyVoyage {
   freightRevenue?: number;
   returnFreightUnits?: number;
   returnFreightRevenue?: number;
+  returnPassengerCount?: number;
+  returnPassengerFare?: number;
+  returnPassengerRevenue?: number;
   outboundRevenue?: number;
   outboundSettledAt?: number;
   outboundFreightUnits?: number;
