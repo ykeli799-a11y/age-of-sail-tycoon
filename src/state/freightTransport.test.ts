@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { shipData } from '../data/shipData';
 import { getFreightTransportQuote } from './freightTransport';
+import state from './state';
 
 describe('getFreightTransportQuote', () => {
   it('uses city industry and destination economy to create freight demand', () => {
@@ -12,6 +13,58 @@ describe('getFreightTransportQuote', () => {
     });
     expect(lisbonToSeville?.demandUnits).toBe(77);
     expect(lisbonToSeville?.carriedUnits).toBe(45);
+  });
+
+
+  it('applies local and regional event effects to freight demand at both ports', () => {
+    const previousEvents = state.worldEvents;
+    const previousTime = state.timePassed;
+    state.timePassed = 0;
+    state.worldEvents = [{
+      id: 'festival-test',
+      type: 'festival',
+      title: 'Festival',
+      description: 'Test event',
+      scope: 'city',
+      portId: '1',
+      startedDay: 0,
+      endsDay: 10,
+      priceMultiplier: 1,
+      stockMultiplier: 1,
+    }];
+
+    const festivalQuote = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: '4',
+    });
+    expect(festivalQuote?.eventMultiplier).toBeCloseTo(Math.sqrt(1.45));
+    expect(festivalQuote?.demandUnits).toBe(93);
+
+    state.worldEvents = [{
+      id: 'disease-test',
+      type: 'disease',
+      title: 'Disease',
+      description: 'Test event',
+      scope: 'city',
+      portId: '2',
+      startedDay: 0,
+      endsDay: 10,
+      priceMultiplier: 1,
+      stockMultiplier: 1,
+    }];
+    const diseaseQuote = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: '4',
+    });
+    expect(diseaseQuote?.eventMultiplier).toBeCloseTo(Math.sqrt(0.55));
+    expect(diseaseQuote?.demandUnits).toBe(57);
+
+    state.worldEvents = previousEvents;
+    state.timePassed = previousTime;
   });
 
   it('limits freight by each ship model capacity', () => {
