@@ -147,9 +147,22 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       demandMultiplier: 1,
       eventMultiplier,
     });
+    // Match the real return-loading rule: passengers consume operating cash
+    // before the ship sails home. Count only the passengers the company could
+    // actually afford after settling the outbound leg.
+    const returnCashAvailable = Math.max(
+      0,
+      company.cash - passengerCost + passengerRevenue + freightRevenue,
+    );
+    const returnPassengerOperatingCost =
+      routeLength * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE;
+    const affordableReturnPassengers = returnPassengerOperatingCost > 0
+      ? Math.floor(returnCashAvailable / returnPassengerOperatingCost)
+      : 0;
     const returnPassengerCount = Math.min(
       returnDemand.demand,
       Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
+      affordableReturnPassengers,
     );
     const returnPassengerRevenue =
       returnPassengerCount * returnFare.farePerPassenger;
