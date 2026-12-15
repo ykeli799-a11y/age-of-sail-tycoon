@@ -77,6 +77,9 @@ export interface TradeReport {
   passengerCount?: number;
   passengerRevenue?: number;
   passengerDeliveredAt?: number;
+  returnPassengerCount?: number;
+  returnPassengerRevenue?: number;
+  returnPassengerDeliveredAt?: number;
   freightUnits?: number;
   outboundRevenue?: number;
   outboundSettledAt?: number;
