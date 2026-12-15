@@ -103,6 +103,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       destinationPortId,
       seaRouteDistance: routeLength,
       demandMultiplier: demand.demandMultiplier,
+      eventMultiplier,
     });
     const passengerCount = Math.min(
       demand.demand,
@@ -200,6 +201,7 @@ const getReturnLoad = (
     destinationPortId: company.homePortId,
     seaRouteDistance: routeLength,
     demandMultiplier: demand.demandMultiplier,
+    eventMultiplier,
   });
   const passengerOperatingCost = routeLength *
     AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE;
