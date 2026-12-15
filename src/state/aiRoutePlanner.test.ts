@@ -54,6 +54,28 @@ describe('planAIFleetRoutes', () => {
     expect(plan.fleetCargoCapacity).toBe(570);
   });
 
+  it('selects a larger vessel when the return leg needs more hold space', () => {
+    const plan = planAIFleetRoutes(
+      100000,
+      [{
+        destinationPortId: '4',
+        expectedProfit: 9000,
+        routeLength: 700,
+        requiredCapacity: 700,
+      }],
+      [],
+      [],
+      shipyard,
+      900,
+    );
+
+    expect(plan.assignments).toEqual([
+      { destinationPortId: '4', shipId: '11', shipIndex: 0 },
+    ]);
+    expect(plan.purchaseCost).toBe(60000);
+    expect(plan.fleetCargoCapacity).toBe(755);
+  });
+
   it('keeps two ships of the same model as separate assignable vessels', () => {
     const plan = planAIFleetRoutes(
       10000,
