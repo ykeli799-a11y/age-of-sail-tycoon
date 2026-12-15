@@ -727,15 +727,16 @@ export const createQuarterlyTradeReport = () => {
   const scheduledShips = getPlayerFleet().filter(
     (ship) => ship.operationMode === 'scheduled',
   );
-  const passengerCompleted = [
-    ...state.tradeReports.filter(
-      (report) => (report.passengerDeliveredAt ?? report.completedAt) > previousGeneratedAt,
-    ),
-    ...state.tradeVoyages.filter(
-      (voyage) => voyage.passengersDelivered &&
-        (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt,
-    ),
-  ];
+  const outboundPassengerReports = state.tradeReports.filter(
+    (report) => (report.passengerDeliveredAt ?? report.completedAt) > previousGeneratedAt,
+  );
+  const returnPassengerReports = state.tradeReports.filter(
+    (report) => (report.returnPassengerDeliveredAt ?? 0) > previousGeneratedAt,
+  );
+  const activeOutboundPassengerVoyages = state.tradeVoyages.filter(
+    (voyage) => voyage.passengersDelivered &&
+      (voyage.passengerDeliveredAt ?? 0) > previousGeneratedAt,
+  );
   const completedQuarterRevenue = completed.reduce((total, item) => {
     const outboundWasThisQuarter = (item.outboundSettledAt ?? item.completedAt) > previousGeneratedAt;
     return total + (outboundWasThisQuarter
@@ -777,8 +778,14 @@ export const createQuarterlyTradeReport = () => {
     ),
     scheduledShipCount: scheduledShips.length,
     shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
-    passengerCount: passengerCompleted.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
-    passengerRevenue: passengerCompleted.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
+    passengerCount:
+      outboundPassengerReports.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0) +
+      returnPassengerReports.reduce((sum, item) => sum + (item.returnPassengerCount ?? 0), 0) +
+      activeOutboundPassengerVoyages.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0),
+    passengerRevenue:
+      outboundPassengerReports.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0) +
+      returnPassengerReports.reduce((sum, item) => sum + (item.returnPassengerRevenue ?? 0), 0) +
+      activeOutboundPassengerVoyages.reduce((sum, item) => sum + (item.passengerRevenue ?? 0), 0),
     freightUnits: completedFreightUnits + activeOutboundFreightUnits,
     // Preserve the quarter's headlines in its report so news does not vanish
     // when the ticker rotates or the global news list rolls over.
@@ -1042,9 +1049,12 @@ export const advanceTradeVoyagesQuarter = (quarter: number): void => {
       revenue: voyage.revenue,
       profit: voyage.revenue - voyage.purchaseCost,
       completedAt: settlementTime,
-      passengerCount: (voyage.passengerCount ?? 0) + (voyage.returnPassengerCount ?? 0),
-      passengerRevenue: (voyage.passengerRevenue ?? 0) + (voyage.returnPassengerRevenue ?? 0),
+      passengerCount: voyage.passengerCount ?? 0,
+      passengerRevenue: voyage.passengerRevenue ?? 0,
       passengerDeliveredAt: voyage.passengerDeliveredAt,
+      returnPassengerCount: voyage.returnPassengerCount ?? 0,
+      returnPassengerRevenue: voyage.returnPassengerRevenue ?? 0,
+      returnPassengerDeliveredAt: settlementTime,
       freightUnits: (voyage.freightUnits ?? 0) + (voyage.returnFreightUnits ?? 0),
       outboundRevenue: voyage.outboundRevenue ?? 0,
       outboundSettledAt: voyage.outboundSettledAt,
