@@ -16,13 +16,14 @@ import {
   simulateTransportQuarter,
   type TransportCompany,
   type TransportCompanyQuarterReport,
+  type TransportCity,
   type TransportShip,
 } from './transportSimulation';
 
 const PASSENGER_OPERATING_COST_PER_MAP_UNIT = 0.03;
 const PLAYER_COMPANY_ID = 'player';
 
-const transportCities = regularPorts.map((port, index) => ({
+const transportCities: TransportCity[] = regularPorts.map((port, index) => ({
   id: String(index + 1),
   passengerDemand: 0,
   freightDemand: 0,
@@ -38,7 +39,7 @@ const getNauticalMiles = (fromCityId: string, toCityId: string): number | undefi
 };
 
 const getTransportOptions = () => ({
-  getRouteDemand: (fromCity: (typeof transportCities)[number], toCity: (typeof transportCities)[number]) => {
+  getRouteDemand: (fromCity: TransportCity, toCity: TransportCity) => {
     const routeLength = getPassengerRouteDistance(fromCity.id, toCity.id);
     if (routeLength === undefined) return { passengers: 0, freight: 0 };
 
@@ -47,8 +48,8 @@ const getTransportOptions = () => ({
       getPassengerEventMultiplier(toCity.id),
     );
     const passengerDemand = getPassengerDemand(
-      fromCity.economy,
-      toCity.economy,
+      fromCity.economy ?? 0,
+      toCity.economy ?? 0,
       eventMultiplier,
     ).demand;
     const freightDemand = getFreightTransportQuote({
@@ -65,8 +66,8 @@ const getTransportOptions = () => ({
   getRouteFares: (
     company: TransportCompany,
     ship: TransportShip,
-    fromCity: (typeof transportCities)[number],
-    toCity: (typeof transportCities)[number],
+    fromCity: TransportCity,
+    toCity: TransportCity,
     distanceNauticalMiles: number,
   ) => {
     const assignedDestinationId = ship.destinationCityId ?? toCity.id;
