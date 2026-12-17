@@ -17,6 +17,7 @@ import {
 } from '../../game/world/seaRoute';
 import { t } from '../../i18n/zhHant';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
+import { getAISeaTravelDays } from '../../state/aiVoyagePhysics';
 import { getFreightTransportQuote } from '../../state/freightTransport';
 import { dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
@@ -405,6 +406,9 @@ export default function WorldOverview() {
   const routeLength = activePortId === activeOriginPortId
     ? 0
     : getPassengerRouteDistance(activeOriginPortId, activePortId) ?? 0;
+  const estimatedTravelDays = selectedShip
+    ? getAISeaTravelDays(routeLength, selectedShip.id)
+    : 0;
   // Use the same event-aware, ship-capacity-aware quote as the dispatch
   // action so the map preview never promises more passengers than the vessel
   // can actually accept.
@@ -498,6 +502,7 @@ export default function WorldOverview() {
               <div className="mt-2 font-bold">{t(getPortData(activeOriginPortId).name)} → {t(selectedPort.name)} 運輸參考</div>
               <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                 <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
+                <span>預估航行時間：{estimatedTravelDays} 天（單程）</span>
                 <span>旅客需求：{passengerDemand?.demand ?? 0} 人（本船可載 {passengerQuote?.availableSeats ?? 0} 人）</span>
                 <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
                 <span>事件需求倍率：{(passengerQuote?.demandMultiplier ?? 1).toFixed(2)} 倍</span>
