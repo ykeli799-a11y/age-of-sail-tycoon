@@ -24,6 +24,33 @@ import {
 const AI_PASSENGER_CARGO_UNITS = 4;
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
 
+const getRouteCompetitionMultiplier = (
+  company: AICompany,
+  originPortId: string,
+  destinationPortId: string,
+): number => {
+  const servesPair = (homePortId: string, routeDestinationId: string): boolean =>
+    (homePortId === originPortId && routeDestinationId === destinationPortId) ||
+    (homePortId === destinationPortId && routeDestinationId === originPortId);
+
+  const playerCompetes = state.tradeVoyages.some((voyage) =>
+    servesPair(
+      state.tradeBasePortId ?? voyage.originPortId ?? '1',
+      voyage.destinationPortId,
+    ),
+  );
+  const rivalCompaniesCompeting = state.aiCompanies.filter((rival) =>
+    rival.id !== company.id &&
+    rival.fleetVoyages.some((voyage) =>
+      servesPair(rival.homePortId, voyage.destinationPortId),
+    ),
+  ).length;
+
+  // Estimate only the share left after currently active competitors. The
+  // simulator remains authoritative and allocates the exact shared demand.
+  return 1 / (1 + rivalCompaniesCompeting + (playerCompetes ? 1 : 0));
+};
+
 const getPassengerEventFactor = (portId: string): number =>
   getActiveWorldEvents(portId).reduce((factor, event) => {
     const multiplier: Record<string, number> = {
@@ -99,11 +126,16 @@ const getVoyageOpportunities = (company: AICompany, quarter = 0): AIVoyageOpport
     const eventMultiplier = Math.sqrt(
       eventMultiplierAtOrigin * getPassengerEventFactor(destinationPortId),
     );
-    const outboundDemandMultiplier = getRouteDemandHistoryMultiplier(
-      state.routeDemandHistory,
-      `${company.homePortId}:${destinationPortId}`,
-      quarter,
-    );
+    const outboundDemandMultiplier =
+      getRouteDemandHistoryMultiplier(
+        state.routeDemandHistory,
+        `${company.homePortId}:${destinationPortId}`,
+        quarter,
+      ) * getRouteCompetitionMultiplier(
+        company,
+        company.homePortId,
+        destinationPortId,
+      );
     const demand = getPassengerDemand(
       origin.economy,
       port.economy,
@@ -155,11 +187,16 @@ const getVoyageOpportunities = (company: AICompany, quarter = 0): AIVoyageOpport
     // Estimate the return leg as part of the same round trip. A destination
     // with strong outbound demand but no return demand should not look as
     // profitable as a balanced two-way route.
-    const returnDemandMultiplier = getRouteDemandHistoryMultiplier(
-      state.routeDemandHistory,
-      `${destinationPortId}:${company.homePortId}`,
-      quarter,
-    );
+    const returnDemandMultiplier =
+      getRouteDemandHistoryMultiplier(
+        state.routeDemandHistory,
+        `${destinationPortId}:${company.homePortId}`,
+        quarter,
+      ) * getRouteCompetitionMultiplier(
+        company,
+        destinationPortId,
+        company.homePortId,
+      );
     const returnDemand = getPassengerDemand(
       port.economy,
       origin.economy,
