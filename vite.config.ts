@@ -8,6 +8,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     outDir: 'build',
+    // Keep source maps in production so mobile startup errors can be traced
+    // to the original TypeScript source instead of a minified bundle line.
+    sourcemap: true,
   },
   test: {
     environment: 'jsdom',
