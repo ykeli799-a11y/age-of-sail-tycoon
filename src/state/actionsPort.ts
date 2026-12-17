@@ -858,8 +858,12 @@ export const setTradeBasePort = (portId: string): boolean => {
         voyage.elapsedDays > 0 &&
         voyage.elapsedDays < voyage.travelDays,
   );
-  if (hasShipsAtSea) {
-    lastTradeDispatchError = '請等所有船隻完成本段航程後，再遷移公司總部。';
+  const currentBasePortId = state.tradeBasePortId ?? '1';
+  const shipsAwayFromBase = state.fleets['1'].ships.some(
+    (ship) => (ship.portId ?? currentBasePortId) !== currentBasePortId,
+  );
+  if (hasShipsAtSea || shipsAwayFromBase) {
+    lastTradeDispatchError = '請等所有船隻返抵目前總部後，再遷移公司總部。';
     return false;
   }
 
