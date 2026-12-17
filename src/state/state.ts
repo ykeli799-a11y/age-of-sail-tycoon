@@ -432,6 +432,7 @@ const loadSavedState = (): SavedState => {
       quarterlyTradeReports: Array.isArray(candidate.quarterlyTradeReports)
         ? candidate.quarterlyTradeReports.map((report) => ({
             ...report,
+            subsidiaryCost: Number.isFinite(report.subsidiaryCost) ? report.subsidiaryCost : 0,
             passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
             passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
             freightUnits: Number.isFinite(report.freightUnits) ? report.freightUnits : 0,
@@ -506,7 +507,6 @@ const loadSavedState = (): SavedState => {
             report && typeof report.companyId === 'string' &&
             Number.isFinite(report.quarter) && Number.isFinite(report.profit)).map((report) => ({
               ...report,
-              subsidiaryCost: Number.isFinite(report.subsidiaryCost) ? report.subsidiaryCost : 0,
              passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
               passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
               passengerCost: Number.isFinite(report.passengerCost) ? report.passengerCost : 0,
