@@ -192,7 +192,16 @@ export const simulateTransportQuarter = (
         demand.freight -= freightUnits;
 
         const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
-        const distanceFactor = 1 + (fareDistance ?? distance ?? 0) / 100;
+        const pricingDistance = fareDistance ?? distance ?? 0;
+        // Keep the established fare bands, but always measure from this
+        // operator's registered home city rather than the ship's current port.
+        const distanceFactor = pricingDistance <= 250
+          ? 1
+          : pricingDistance <= 600
+            ? 1.5
+            : pricingDistance <= 1200
+              ? 2.2
+              : 3;
         const passengerFare = fromCity.passengerFarePerPerson * distanceFactor;
         const freightFare = fromCity.freightFarePerUnit * distanceFactor;
         const revenue = Math.round(passengerCount * passengerFare + freightUnits * freightFare);
