@@ -116,10 +116,10 @@ export const simulateTransportQuarter = (
         safeNonNegative(toCity.demandMultiplier ?? 1),
       );
       remainingRouteDemand[key] = {
-        passengers: Math.floor(
+        passengers: Math.ceil(
           Math.max(0, (safeNonNegative(fromCity.passengerDemand) + safeNonNegative(toCity.passengerDemand)) / 2) * eventMultiplier,
         ),
-        freight: Math.floor(
+        freight: Math.ceil(
           Math.max(0, (safeNonNegative(fromCity.freightDemand) + safeNonNegative(toCity.freightDemand)) / 2) * eventMultiplier,
         ),
       };
