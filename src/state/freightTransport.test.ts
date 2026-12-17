@@ -16,6 +16,25 @@ describe('getFreightTransportQuote', () => {
   });
 
 
+  it('keeps freight demand directional from origin industry to destination economy', () => {
+    const lisbonToSeville = getFreightTransportQuote({
+      originPortId: '1',
+      destinationPortId: '2',
+      routeLength: 100,
+      shipId: '4',
+    });
+    const sevilleToLisbon = getFreightTransportQuote({
+      originPortId: '2',
+      destinationPortId: '1',
+      routeLength: 100,
+      shipId: '4',
+    });
+
+    expect(lisbonToSeville?.demandUnits).toBe(77);
+    expect(sevilleToLisbon?.demandUnits).toBe(79);
+    expect(sevilleToLisbon?.demandUnits).toBeGreaterThan(lisbonToSeville?.demandUnits ?? 0);
+  });
+
   it('applies local and regional event effects to freight demand at both ports', () => {
     const previousEvents = state.worldEvents;
     const previousTime = state.timePassed;
