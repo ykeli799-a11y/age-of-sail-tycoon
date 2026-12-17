@@ -133,9 +133,11 @@ const buildPlayerShips = (): TransportShip[] =>
     const legacyElapsedDays = voyage.elapsedDays >= 0 && voyage.elapsedDays <= 1
       ? voyage.elapsedDays * travelDays
       : voyage.elapsedDays;
-    const daysRemaining = voyage.status === 'atDestination'
-      ? 0
-      : Math.max(0, travelDays - legacyElapsedDays);
+    const daysRemaining = voyage.daysRemaining !== undefined
+      ? Math.max(0, voyage.daysRemaining)
+      : voyage.status === 'atDestination'
+        ? 0
+        : Math.max(0, travelDays - legacyElapsedDays);
 
     return [{
       id: `player:${voyage.shipNumber}`,
