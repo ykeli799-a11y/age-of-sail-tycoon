@@ -206,7 +206,7 @@ export interface AICompanyQuarterlyReport {
   shipsAtSea: number;
   voyagesArrived: number;
   passengersInTransit: number;
-  freightInTransit: number;
+  freightInTransit?: number;
   cargoUnits: number;
   routesAdded: number;
   routesSuspended: number;
