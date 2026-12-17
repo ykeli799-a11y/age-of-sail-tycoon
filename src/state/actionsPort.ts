@@ -27,6 +27,7 @@ import { getFreightTransportQuote } from './freightTransport';
 import { getAISeaTravelDays } from './aiVoyagePhysics';
 import { getActiveWorldEvents } from './worldEvents';
 import { calculatePlayerQuarterProfit } from './aiCompanyAccounting';
+import { getSubsidiaryPassengerDemandMultiplier, getSubsidiaryPassengerFareMultiplier } from './actionsSubsidiaries';
 
 export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the transport simulation.
 
@@ -76,7 +77,9 @@ export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: 
     getPassengerEventMultiplier(originPortId) *
     getPassengerEventMultiplier(destinationPortId),
   );
-  const demand = getPassengerDemand(origin.economy, destination.economy, demandEventMultiplier);
+  const baseDemand = getPassengerDemand(origin.economy, destination.economy, demandEventMultiplier);
+  const hotelDemandMultiplier = getSubsidiaryPassengerDemandMultiplier(destinationPortId);
+  const demand = { ...baseDemand, demand: Math.min(100, Math.round(baseDemand.demand * hotelDemandMultiplier)) };
   // Ticket pricing is based on this operator's own registered base,
   // not the ship's temporary position. A ship can finish a voyage in another
   // city without changing the company's fare-distance policy.
@@ -89,7 +92,7 @@ export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: 
     companyHomePortId,
     destinationPortId,
     seaRouteDistance: pricingDistance,
-    demandMultiplier: 1,
+    demandMultiplier: getSubsidiaryPassengerFareMultiplier(companyHomePortId),
     eventMultiplier: demandEventMultiplier,
   });
   const availableBerths = Math.floor(Math.max(0, getAvailableSpace(shipNumber)) / 4);
