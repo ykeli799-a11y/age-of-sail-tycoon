@@ -52,8 +52,6 @@ export interface TransportLegReport {
   completedRoundTrip: boolean;
   passengers: number;
   freightUnits: number;
-  passengersInTransit: number;
-  freightInTransit: number;
   passengerRevenue: number;
   freightRevenue: number;
   revenue: number;
@@ -68,6 +66,8 @@ export interface TransportCompanyQuarterReport {
   completedLegs: number;
   passengers: number;
   freightUnits: number;
+  passengersInTransit: number;
+  freightInTransit: number;
   passengerRevenue: number;
   freightRevenue: number;
   revenue: number;
