@@ -846,6 +846,47 @@ export const createQuarterlyTradeReport = () => {
 let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
+// Dispatch choices remain proposals until the player ends the quarter.
+const pendingTradeDispatches = new Map<number, string>();
+
+export const getPendingTradeDispatches = (): Array<{ shipNumber: number; destinationPortId: string }> =>
+  Array.from(pendingTradeDispatches, ([shipNumber, destinationPortId]) => ({ shipNumber, destinationPortId }));
+
+export const stageTradeShipDispatch = (shipNumber: number, destinationPortId: string): boolean => {
+  lastTradeDispatchError = '';
+  const ship = state.fleets['1'].ships[shipNumber];
+  if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
+  const basePortId = state.tradeBasePortId ?? ship.portId ?? TRADE_HOME_PORT_ID;
+  const existingVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
+  const isIdleAtCompanyBase = Boolean(existingVoyage &&
+    (existingVoyage.daysRemaining ?? 0) === 0 && existingVoyage.elapsedDays === 0 &&
+    (ship.portId ?? basePortId) === basePortId);
+  if (existingVoyage && existingVoyage.status !== 'atDestination' && !isIdleAtCompanyBase) {
+    lastTradeDispatchError = '這艘船仍在航行中，必須等它完成本季航程後才能重新安排。';
+    return false;
+  }
+  if (state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) {
+    lastTradeDispatchError = '這艘船目前屬於編隊，無法單獨派遣。'; return false;
+  }
+  if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與公司總部相同。'; return false; }
+  const routeLength = getPassengerRouteDistance(basePortId, destinationPortId);
+  if (!routeLength) { lastTradeDispatchError = '本版本僅開放北歐與地中海航線。'; return false; }
+  const route = getTradeSeaRoute(basePortId, destinationPortId);
+  if (!route || route.length < 2 || !canShipSailRoute(ship.id, getSeaRouteLength(route))) {
+    lastTradeDispatchError = '此船型無法執行這段海路，請選擇其他船隻或城市。'; return false;
+  }
+  pendingTradeDispatches.set(shipNumber, destinationPortId);
+  return true;
+};
+
+export const applyPendingTradeShipDispatches = (): boolean => {
+  for (const [shipNumber, destinationPortId] of pendingTradeDispatches) {
+    if (!dispatchTradeShip(shipNumber, destinationPortId)) return false;
+  }
+  pendingTradeDispatches.clear();
+  return true;
+};
+
 export const setTradeBasePort = (portId: string): boolean => {
   const portRecord = regularPorts[Number(portId) - 1];
   const port = getPortData(portId);
