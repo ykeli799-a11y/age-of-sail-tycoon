@@ -79,12 +79,23 @@ jobs:
             await page.waitForTimeout(4000);
             await page.screenshot({ path: item.name, fullPage: false });
             if (item.name === 'game-mobile.png') {
+              const sevilleButton = page.getByRole('button', { name: '選擇港口：塞維亞' });
+              if (await sevilleButton.count() !== 1) {
+                throw new Error('Seville city marker is missing or duplicated');
+              }
+              await sevilleButton.click();
+              const dispatchButton = page.getByRole('button', { name: '派遣至 塞維亞' });
+              await dispatchButton.waitFor({ timeout: 10000 });
+              await dispatchButton.click();
+              await page.getByText(/船隻已派出/).waitFor({ timeout: 5000 });
+
               const quarterButton = page.getByRole('button', { name: /結束本季/ });
               if (await quarterButton.count() !== 1) {
                 throw new Error('Quarter settlement button is missing or duplicated');
               }
               await quarterButton.click();
               await page.getByText(/結算完成/).waitFor({ timeout: 30000 });
+              await page.getByText(/玩家收入 [1-9]/).waitFor({ timeout: 10000 });
               await page.screenshot({ path: 'game-mobile-quarterly-report.png', fullPage: false });
 
               const statusButton = page.getByRole('button', { name: '船隊' });
