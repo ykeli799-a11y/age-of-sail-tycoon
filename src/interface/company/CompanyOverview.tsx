@@ -149,7 +149,7 @@ export default function CompanyOverview() {
                 </div>
                 {report && (
                   <div className="text-[10px] text-[#806d50]">
-                    第 {report.quarter} 季｜總收入 {formatMoney(report.revenue)}｜總成本 {formatMoney(report.purchaseCost + report.fleetPurchaseCost)}｜損益 {formatMoney(report.profit)}｜海上事件損失 {formatMoney(report.eventLoss ?? 0)}
+                    第 {report.quarter} 季｜總收入 {formatMoney(report.revenue)}｜總成本 {formatMoney(report.purchaseCost + report.fleetPurchaseCost)}｜損益 {formatMoney(report.profit)}｜事件預估收入損失 {formatMoney(report.eventLoss ?? 0)}
                     ｜到港客運 {report.passengerCount} 人／收入 {formatMoney(report.passengerRevenue)}｜新派遣 {report.passengersDispatched} 人／成本 {formatMoney(report.passengerCost)}
                     <div>總航線 {report.activeRoutes} 條（客運 {report.activePassengerRoutes}／貨運 {report.activeFreightRoutes}）｜船隊 {report.fleetCapacityShips} 艘｜新增 {report.routesAdded}／停辦 {report.routesSuspended}</div>
                     <div>船隊貨艙 {report.fleetCargoCapacity} 單位｜營運成本 {formatMoney(report.purchaseCost)}｜購船支出 {formatMoney(report.fleetPurchaseCost)}｜在途船隻 {report.shipsAtSea} 艘</div>
@@ -192,7 +192,7 @@ export default function CompanyOverview() {
             <div>營業收入：{formatMoney(latestQuarter.revenue)}</div>
             <div>營運成本：{formatMoney(latestQuarter.purchaseCost)}</div>
             <div>購船支出：{formatMoney(latestQuarter.fleetPurchaseCost ?? 0)}</div>
-            <div>海上事件損失：{formatMoney(latestQuarter.eventLoss ?? 0)}</div>
+            <div>事件預估收入損失：{formatMoney(latestQuarter.eventLoss ?? 0)}</div>
             {latestReport?.eventName && <div>最近遭遇：{latestReport.eventName}</div>}
             <div>客運載客：{latestQuarter.passengerCount} 人</div>
             <div>客運收入：{formatMoney(latestQuarter.passengerRevenue)}</div>
