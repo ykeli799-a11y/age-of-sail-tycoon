@@ -106,8 +106,8 @@ export const advanceQuarter = async (): Promise<boolean> => {
     }
 
     runUnifiedTransportQuarter(nextQuarter);
-    settleSubsidiaryQuarterlyCosts();
-    createQuarterlyTradeReport();
+    const subsidiaryCost = settleSubsidiaryQuarterlyCosts();
+    createQuarterlyTradeReport(subsidiaryCost);
     updateGeneral();
     return true;
   } finally {
