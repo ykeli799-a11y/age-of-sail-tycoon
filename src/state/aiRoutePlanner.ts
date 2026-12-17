@@ -58,8 +58,9 @@ const compareShipFit = (leftId: string, rightId: string, requiredCapacity: numbe
 
 /**
  * Assigns one actual vessel to each active destination. Prefer the smallest
- * vessel that can carry the forecast load; if none can, use the largest
- * eligible vessel. Speed breaks capacity ties, then purchase price.
+ * vessel that can carry the forecast load. If no available vessel can meet
+ * the forecast capacity, the route is skipped rather than under-equipped.
+ * Speed breaks capacity ties, then purchase price.
  */
 export const planAIFleetRoutes = (
   cash: number,
@@ -110,7 +111,10 @@ export const planAIFleetRoutes = (
     const requiredCapacity = Math.max(0, candidate.requiredCapacity ?? 0);
     const ownedIndex = unusedOwnedShips
       .map((ship, index) => ({ ...ship, index }))
-      .filter(({ shipId }) => canShipSailRoute(shipId, candidate.routeLength))
+      .filter(({ shipId }) =>
+        canShipSailRoute(shipId, candidate.routeLength) &&
+        getUsableCapacity(shipId) >= requiredCapacity,
+      )
       .sort((left, right) => compareShipFit(left.shipId, right.shipId, requiredCapacity))[0]?.index;
 
     if (ownedIndex !== undefined) {
@@ -126,6 +130,7 @@ export const planAIFleetRoutes = (
         return Boolean(
           design &&
           canShipSailRoute(option.shipId, candidate.routeLength) &&
+          getUsableCapacity(option.shipId) >= requiredCapacity &&
           remainingCash - design.basePrice >= workingReserve,
         );
       })
