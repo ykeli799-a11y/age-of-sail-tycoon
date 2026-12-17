@@ -16,6 +16,8 @@ import { calculateAICompanyQuarterSettlement } from './aiCompanyAccounting';
 import {
   getTransportTravelDays,
   getTransportOperatingCost,
+  getRouteDemandHistoryMultiplier,
+  updateRouteDemandHistory,
   simulateTransportQuarter,
   type TransportCompany,
   type TransportCompanyQuarterReport,
@@ -41,7 +43,7 @@ const getNauticalMiles = (fromCityId: string, toCityId: string): number | undefi
   return distance === undefined ? undefined : distance * 10;
 };
 
-const getTransportOptions = (): TransportSimulationOptions => ({
+const getTransportOptions = (quarter: number): TransportSimulationOptions => ({
   getRouteDemand: (fromCity: TransportCity, toCity: TransportCity) => {
     const routeLength = getPassengerRouteDistance(fromCity.id, toCity.id);
     if (routeLength === undefined) return { passengers: 0, freight: 0 };
@@ -64,7 +66,15 @@ const getTransportOptions = (): TransportSimulationOptions => ({
       shipId: '1',
     })?.demandUnits ?? 0;
 
-    return { passengers: passengerDemand, freight: freightDemand };
+    const routeMultiplier = getRouteDemandHistoryMultiplier(
+      state.routeDemandHistory,
+      `${fromCity.id}:${toCity.id}`,
+      quarter,
+    );
+    return {
+      passengers: Math.floor(passengerDemand * routeMultiplier),
+      freight: Math.floor(freightDemand * routeMultiplier),
+    };
   },
   getHazard: (_company, _ship, fromCity, toCity) => {
     const activeEvents = [
@@ -495,7 +505,12 @@ export const runUnifiedTransportQuarter = (quarter: number): void => {
     transportCities,
     getNauticalMiles,
     90,
-    getTransportOptions(),
+    getTransportOptions(quarter),
+  );
+  state.routeDemandHistory = updateRouteDemandHistory(
+    state.routeDemandHistory,
+    result.routeDemandServed,
+    quarter,
   );
 
   const playerResult = result.companies.find((company) => company.id === PLAYER_COMPANY_ID);
