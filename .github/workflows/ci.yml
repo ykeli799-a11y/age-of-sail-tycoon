@@ -141,6 +141,15 @@ jobs:
               await page.waitForTimeout(250);
               await page.screenshot({ path: 'game-mobile-company-report-details-bottom.png', fullPage: false });
               console.log('Verified both mobile drawers and AI company reports');
+              await page.reload({ waitUntil: 'networkidle', timeout: 30000 });
+              await page.getByRole('button', { name: '選擇港口：塞維亞' }).waitFor({ timeout: 15000 });
+              await page.waitForTimeout(500);
+              const restoredBody = (await page.locator('body').innerText()).slice(0, 2500);
+              console.log('RESTORED MOBILE SAVE: ' + JSON.stringify({ body: restoredBody, errors: browserErrors }));
+              if (browserErrors.length > 0 || restoredBody.includes('遊戲執行錯誤') || restoredBody.includes('遊戲啟動失敗')) {
+                throw new Error('Saved-state reload failed on mobile: ' + JSON.stringify(browserErrors) + '; body=' + restoredBody);
+              }
+              await page.screenshot({ path: 'game-mobile-restored-save.png', fullPage: false });
             }
             console.log(`Captured ${item.name}; title=${await page.title()}; canvases=${await page.locator('canvas').count()}`);
             await page.close();
