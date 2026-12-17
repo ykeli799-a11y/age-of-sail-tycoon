@@ -143,6 +143,18 @@ export type SeaDistanceLookup = (fromCityId: string, toCityId: string) => number
 const safeNonNegative = (value: number): number =>
   Number.isFinite(value) ? Math.max(0, value) : 0;
 
+/** Operating cost scales with occupied hold space: one passenger uses four freight units. */
+export const getTransportOperatingCost = (
+  distanceNauticalMiles: number,
+  passengers: number,
+  freightUnits: number,
+): number => {
+  const distanceInMapUnits = safeNonNegative(distanceNauticalMiles) / 10;
+  const equivalentPassengerLoad =
+    safeNonNegative(passengers) + safeNonNegative(freightUnits) / PASSENGER_CAPACITY_UNITS;
+  return distanceInMapUnits * equivalentPassengerLoad * 0.03;
+};
+
 export const getTransportTravelDays = (
   distanceNauticalMiles: number,
   speedKnots: number,
