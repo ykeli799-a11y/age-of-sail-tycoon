@@ -166,7 +166,7 @@ export default function WorldOverview() {
     const drawMarkers = (blinkOn: boolean) => {
       markerContext.clearRect(0, 0, WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
 
-      state.tradeVoyages.forEach((voyage, index) => {
+      state.tradeVoyages.forEach((voyage) => {
         const ship = state.fleets['1'].ships[voyage.shipNumber];
         const isReturning = voyage.status === 'returning' || voyage.status === 'atDestination';
         const currentCityId = ship?.portId ?? (
