@@ -212,7 +212,7 @@ export interface AICompanyQuarterlyReport {
   routesSuspended: number;
 }
 
-export type WorldEventType = 'festival' | 'fashion' | 'disease' | 'war' | 'storm' | 'seaMonster';
+export type WorldEventType = 'festival' | 'fashion' | 'disease' | 'war' | 'storm' | 'pirates' | 'seaMonster';
 
 export interface WorldEvent {
   id: string;
