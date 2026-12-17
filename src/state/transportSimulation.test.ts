@@ -73,6 +73,54 @@ describe('shared transport simulation', () => {
     expect(result.remainingRouteDemand['A:B'].passengers).toBe(0);
   });
 
+  it('reserves demand for a voyage that continues into the next quarter', () => {
+    const company = {
+      id: 'player',
+      name: '玩家公司',
+      homeCityId: 'A',
+      destinationCityId: 'B',
+      cash: 0,
+      ships: [{
+        id: 'ship-1',
+        capacity: 4,
+        speedKnots: 10,
+        operatingCostPerNauticalMile: 0,
+        destinationCityId: 'B',
+      }],
+    };
+    const cities = [
+      { id: 'A', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 0, freightFarePerUnit: 0 },
+      { id: 'B', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 0, freightFarePerUnit: 0 },
+    ];
+    const options = {
+      getRouteDemand: () => ({ passengers: 1, freight: 0 }),
+      getRouteFares: () => ({ passengerFarePerPerson: 50, freightFarePerUnit: 0 }),
+      getOperatingCost: () => 0,
+    };
+
+    const firstQuarter = simulateTransportQuarter(
+      [company],
+      cities,
+      () => 2400,
+      5,
+      options,
+    );
+    expect(firstQuarter.reports[0].revenue).toBe(0);
+    expect(firstQuarter.remainingRouteDemand['A:B'].passengers).toBe(0);
+    expect(firstQuarter.companies[0].ships[0].passengersOnboard).toBe(1);
+
+    const secondQuarter = simulateTransportQuarter(
+      firstQuarter.companies,
+      cities,
+      () => 2400,
+      5,
+      options,
+    );
+    expect(secondQuarter.reports[0].passengers).toBe(1);
+    expect(secondQuarter.reports[0].revenue).toBe(50);
+    expect(secondQuarter.companies[0].ships[0].passengersOnboard).toBeUndefined();
+  });
+
   it('uses the same route demand, fare, and cost callbacks for every company', () => {
     const companies = ['player', 'rival'].map((id) => ({
       id,
