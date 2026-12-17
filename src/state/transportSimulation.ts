@@ -46,6 +46,8 @@ export interface TransportLegReport {
   travelDays: number;
   passengers: number;
   freightUnits: number;
+  passengerRevenue: number;
+  freightRevenue: number;
   revenue: number;
   operatingCost: number;
   profit: number;
@@ -58,6 +60,8 @@ export interface TransportCompanyQuarterReport {
   completedLegs: number;
   passengers: number;
   freightUnits: number;
+  passengerRevenue: number;
+  freightRevenue: number;
   revenue: number;
   operatingCost: number;
   profit: number;
@@ -183,6 +187,8 @@ export const simulateTransportQuarter = (
       completedLegs: 0,
       passengers: 0,
       freightUnits: 0,
+      passengerRevenue: 0,
+      freightRevenue: 0,
       revenue: 0,
       operatingCost: 0,
       profit: 0,
@@ -267,7 +273,9 @@ export const simulateTransportQuarter = (
           fromCity.passengerFarePerPerson * distanceFactor;
         const freightFare = fareQuote?.freightFarePerUnit ??
           fromCity.freightFarePerUnit * distanceFactor;
-        const revenue = Math.round(passengerCount * passengerFare + freightUnits * freightFare);
+        const passengerRevenue = Math.round(passengerCount * passengerFare);
+        const freightRevenue = Math.round(freightUnits * freightFare);
+        const revenue = passengerRevenue + freightRevenue;
         const operatingCost = Math.round(safeNonNegative(
           options.getOperatingCost?.(
             company,
@@ -289,6 +297,8 @@ export const simulateTransportQuarter = (
           travelDays: legDays,
           passengers: passengerCount,
           freightUnits,
+          passengerRevenue,
+          freightRevenue,
           revenue,
           operatingCost,
           profit,
@@ -296,6 +306,8 @@ export const simulateTransportQuarter = (
         report.completedLegs += 1;
         report.passengers += passengerCount;
         report.freightUnits += freightUnits;
+        report.passengerRevenue += passengerRevenue;
+        report.freightRevenue += freightRevenue;
         report.revenue += revenue;
         report.operatingCost += operatingCost;
         company.cash += profit;
