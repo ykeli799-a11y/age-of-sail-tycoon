@@ -13,6 +13,7 @@ export default function QuarterControl() {
 
   const currentQuarter = Math.floor(state.timePassed / QUARTER_MINUTES) + 1;
   const latestReport = state.quarterlyTradeReports[0];
+  const latestWorldNews = Array.isArray(latestReport?.worldNews) ? latestReport.worldNews : [];
   const playerRouteReports = latestReport
     ? state.tradeReports.filter((report) => report.completedAt === latestReport.generatedAt)
     : [];
@@ -71,7 +72,7 @@ export default function QuarterControl() {
       {latestReport && (
         <>
           <div className="hidden min-[901px]:block w-full text-right text-[9px] leading-3 text-[#765632]">
-            上季：收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0))}｜玩家損益 {formatMoney(latestReport.profit)}｜商會成本 {formatMoney(rivalExpenses)}／損益 {formatMoney(rivalProfit)}｜事件 {latestReport.worldNews.length} 則
+            上季：收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0))}｜玩家損益 {formatMoney(latestReport.profit)}｜商會成本 {formatMoney(rivalExpenses)}／損益 {formatMoney(rivalProfit)}｜事件 {latestWorldNews.length} 則
           </div>
           <details className="mt-1 w-full border border-[#8a7048] bg-[#f4e8c5] text-left text-[11px]">
             <summary className="cursor-pointer px-2 py-2 font-bold">
@@ -120,7 +121,7 @@ export default function QuarterControl() {
               <section>
                 <div className="mb-1 font-bold">本季世界事件</div>
                 <div className="mb-1 text-[10px] text-[#806d50]">事件預估收入損失代表事件造成的未實現運輸收入，已反映在實際收入中，不會再重複列為成本。</div>
-                {latestReport.worldNews.length ? latestReport.worldNews.map((news) => (
+                {latestWorldNews.length ? latestWorldNews.map((news) => (
                   <div key={news.id} className="border-b border-[#d0bd98] py-0.5">
                     <span className="font-bold">{news.headline}</span>｜{news.detail}
                   </div>
