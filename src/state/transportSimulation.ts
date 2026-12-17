@@ -248,53 +248,68 @@ export const simulateTransportQuarter = (
           ship.freightFareOnboard === undefined ||
           ship.operatingCostOnboard === undefined
         ) {
-          const demand = getRouteDemand(fromCity, toCity);
-          const passengerCount = Math.min(
-            demand.passengers,
-            Math.floor(ship.capacity / PASSENGER_CAPACITY_UNITS),
-          );
-          const freightUnits = Math.min(
-            demand.freight,
-            Math.max(0, ship.capacity - passengerCount * PASSENGER_CAPACITY_UNITS),
-          );
-          demand.passengers -= passengerCount;
-          demand.freight -= freightUnits;
+          const isRepositioning =
+            targetCityId === company.homeCityId &&
+            currentCityId !== assignedDestinationId;
 
-          const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
-          const pricingDistance = fareDistance ?? distance ?? 0;
-          // Keep the established fare bands, but always measure from this
-          // operator's registered home city rather than the ship's current port.
-          const distanceFactor = pricingDistance <= 250
-            ? 1
-            : pricingDistance <= 600
-              ? 1.5
-              : pricingDistance <= 1200
-                ? 2.2
-                : 3;
-          const fareQuote = options.getRouteFares?.(
-            company,
-            ship,
-            fromCity,
-            toCity,
-            distance as number,
-          );
-          ship.passengersOnboard = passengerCount;
-          ship.freightOnboard = freightUnits;
-          ship.passengerFareOnboard = fareQuote?.passengerFarePerPerson ??
-            fromCity.passengerFarePerPerson * distanceFactor;
-          ship.freightFareOnboard = fareQuote?.freightFarePerUnit ??
-            fromCity.freightFarePerUnit * distanceFactor;
-          ship.operatingCostOnboard = safeNonNegative(
-            options.getOperatingCost?.(
+          if (isRepositioning) {
+            // A ship purchased or left in another port must first reach its
+            // company's registered base. It cannot collect route revenue on
+            // this empty positioning leg.
+            ship.passengersOnboard = 0;
+            ship.freightOnboard = 0;
+            ship.passengerFareOnboard = 0;
+            ship.freightFareOnboard = 0;
+            ship.operatingCostOnboard = 0;
+          } else {
+            const demand = getRouteDemand(fromCity, toCity);
+            const passengerCount = Math.min(
+              demand.passengers,
+              Math.floor(ship.capacity / PASSENGER_CAPACITY_UNITS),
+            );
+            const freightUnits = Math.min(
+              demand.freight,
+              Math.max(0, ship.capacity - passengerCount * PASSENGER_CAPACITY_UNITS),
+            );
+            demand.passengers -= passengerCount;
+            demand.freight -= freightUnits;
+
+            const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
+            const pricingDistance = fareDistance ?? distance ?? 0;
+            // Keep the established fare bands, but always measure from this
+            // operator's registered home city rather than the ship's current port.
+            const distanceFactor = pricingDistance <= 250
+              ? 1
+              : pricingDistance <= 600
+                ? 1.5
+                : pricingDistance <= 1200
+                  ? 2.2
+                  : 3;
+            const fareQuote = options.getRouteFares?.(
               company,
               ship,
               fromCity,
               toCity,
               distance as number,
-              passengerCount,
-              freightUnits,
-            ) ?? (distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile),
-          );
+            );
+            ship.passengersOnboard = passengerCount;
+            ship.freightOnboard = freightUnits;
+            ship.passengerFareOnboard = fareQuote?.passengerFarePerPerson ??
+              fromCity.passengerFarePerPerson * distanceFactor;
+            ship.freightFareOnboard = fareQuote?.freightFarePerUnit ??
+              fromCity.freightFarePerUnit * distanceFactor;
+            ship.operatingCostOnboard = safeNonNegative(
+              options.getOperatingCost?.(
+                company,
+                ship,
+                fromCity,
+                toCity,
+                distance as number,
+                passengerCount,
+                freightUnits,
+              ) ?? (distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile),
+            );
+          }
         }
 
         if (legDays > daysAvailable) {
