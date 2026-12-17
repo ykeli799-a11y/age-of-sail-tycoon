@@ -253,6 +253,8 @@ const createPlayerTradeReports = (
     const passengerCount = legs.reduce((total, leg) => total + leg.passengers, 0);
     const passengerRevenue = legs.reduce((total, leg) => total + leg.passengerRevenue, 0);
     const freightUnits = legs.reduce((total, leg) => total + leg.freightUnits, 0);
+    const eventLoss = legs.reduce((total, leg) => total + leg.eventLoss, 0);
+    const eventName = [...new Set(legs.flatMap((leg) => leg.eventName ? [leg.eventName] : []))].join('、');
 
     newReports.push({
       shipName: ship.name,
@@ -263,6 +265,8 @@ const createPlayerTradeReports = (
       profit: revenue - operatingCost,
       completedAt: state.timePassed,
       completedRoundTrips: legs.filter((leg) => leg.completedRoundTrip).length,
+      eventLoss,
+      ...(eventName ? { eventName } : {}),
       passengerCount,
       passengerRevenue,
       passengerDeliveredAt: state.timePassed,
