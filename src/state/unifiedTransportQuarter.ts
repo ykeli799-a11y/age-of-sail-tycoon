@@ -225,6 +225,7 @@ const createPlayerTradeReports = (
       revenue,
       profit: revenue - operatingCost,
       completedAt: state.timePassed,
+      completedRoundTrips: legs.filter((leg) => leg.toCityId === (state.tradeBasePortId ?? voyage.originPortId)).length,
       passengerCount,
       passengerRevenue,
       passengerDeliveredAt: state.timePassed,
