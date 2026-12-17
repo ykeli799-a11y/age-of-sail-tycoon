@@ -52,6 +52,8 @@ export interface TransportLegReport {
   completedRoundTrip: boolean;
   passengers: number;
   freightUnits: number;
+  passengersInTransit: number;
+  freightInTransit: number;
   passengerRevenue: number;
   freightRevenue: number;
   revenue: number;
@@ -193,6 +195,8 @@ export const simulateTransportQuarter = (
       completedLegs: 0,
       passengers: 0,
       freightUnits: 0,
+      passengersInTransit: 0,
+      freightInTransit: 0,
       passengerRevenue: 0,
       freightRevenue: 0,
       revenue: 0,
@@ -378,6 +382,8 @@ export const simulateTransportQuarter = (
       ship.currentCityId = currentCityId;
       ship.targetCityId = targetCityId;
       ship.daysRemaining = daysRemaining;
+      report.passengersInTransit += Math.floor(safeNonNegative(ship.passengersOnboard ?? 0));
+      report.freightInTransit += Math.floor(safeNonNegative(ship.freightOnboard ?? 0));
       if (daysRemaining > 0) report.shipsAtSea += 1;
       // An idle ship remains where its last leg ended; it is not teleported.
     });
