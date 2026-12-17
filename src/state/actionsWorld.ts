@@ -1,5 +1,4 @@
 import state from './state';
-import { advanceTradeMarketDay } from './tradeMarket';
 import { portAdjacentAt } from '../game/port/portUtils';
 import createPort from '../game/port/port';
 import Input from '../input';
@@ -99,7 +98,6 @@ export const advanceQuarter = async (): Promise<boolean> => {
     // connected to animation frames, timers, or elapsed real-world time.
     for (let day = 1; day <= 90; day += 1) {
       state.timePassed = startingTime + day * 1440;
-      advanceTradeMarketDay();
       // Check expirations daily; event creation remains limited to ten-day boundaries.
       advanceWorldEvents();
     }
