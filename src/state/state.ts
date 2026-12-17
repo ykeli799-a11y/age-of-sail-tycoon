@@ -80,6 +80,7 @@ export interface TradeReport {
   revenue: number;
   profit: number;
   completedAt: number;
+  completedRoundTrips?: number;
   passengerCount?: number;
   passengerRevenue?: number;
   passengerDeliveredAt?: number;
