@@ -312,6 +312,7 @@ export interface State {
   worldNews: WorldNewsItem[];
   routeDemandHistory: TransportRouteDemandHistory;
   subsidiaries: CompanySubsidiary[];
+  pendingTradeDispatches: Record<string, string>;
 }
 
 type SavedState = Partial<
@@ -344,6 +345,7 @@ type SavedState = Partial<
     | 'worldNews'
     | 'routeDemandHistory'
     | 'subsidiaries'
+    | 'pendingTradeDispatches'
     | 'seaArea'
     | 'wind'
     | 'current'
@@ -538,6 +540,9 @@ const loadSavedState = (): SavedState => {
             item && typeof item.id === 'string' &&
             typeof item.headline === 'string' && Number.isFinite(item.day))
         : [],
+      pendingTradeDispatches: candidate.pendingTradeDispatches && typeof candidate.pendingTradeDispatches === 'object' && !Array.isArray(candidate.pendingTradeDispatches)
+        ? Object.fromEntries(Object.entries(candidate.pendingTradeDispatches).filter(([shipNumber, destinationPortId]) => /^\\d+$/.test(shipNumber) && typeof destinationPortId === 'string'))
+        : {},
       subsidiaries: Array.isArray(candidate.subsidiaries)
         ? candidate.subsidiaries.filter((asset) =>
             asset && typeof asset.id === 'string' &&
@@ -613,6 +618,7 @@ const state = {
   worldNews: [],
   routeDemandHistory: {},
   subsidiaries: [],
+  pendingTradeDispatches: {},
   mates: [
     {
       sailorId: '1',
@@ -666,6 +672,7 @@ export const saveState = (): boolean => {
     worldNews: state.worldNews,
     routeDemandHistory: state.routeDemandHistory,
     subsidiaries: state.subsidiaries,
+    pendingTradeDispatches: state.pendingTradeDispatches,
     seaArea: state.seaArea,
     wind: state.wind,
     current: state.current,
