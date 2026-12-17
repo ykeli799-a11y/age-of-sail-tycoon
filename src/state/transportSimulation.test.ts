@@ -254,6 +254,48 @@ describe('shared transport simulation', () => {
     expect(secondQuarter.companies[0].ships[0].passengersOnboard).toBeUndefined();
   });
 
+  it('prices the same destination from each company\'s own headquarters', () => {
+    const companies = [
+      { id: 'company-a', name: 'Company A', homeCityId: 'A' },
+      { id: 'company-c', name: 'Company C', homeCityId: 'C' },
+    ].map((company) => ({
+      ...company,
+      destinationCityId: 'B',
+      cash: 0,
+      ships: [{
+        id: `${company.id}-ship`,
+        capacity: 4,
+        speedKnots: 10,
+        operatingCostPerNauticalMile: 0,
+      }],
+    }));
+    const result = simulateTransportQuarter(
+      companies,
+      ['A', 'B', 'C'].map((id) => ({
+        id,
+        passengerDemand: 1,
+        freightDemand: 0,
+        passengerFarePerPerson: 0,
+        freightFarePerUnit: 0,
+      })),
+      () => 240,
+      1,
+      {
+        getRouteDemand: () => ({ passengers: 1, freight: 0 }),
+        getRouteFares: (company) => ({
+          passengerFarePerPerson: company.homeCityId === 'A' ? 20 : 50,
+          freightFarePerUnit: 0,
+        }),
+        getOperatingCost: () => 0,
+      },
+    );
+
+    const companyA = result.reports.find((report) => report.companyId === 'company-a');
+    const companyC = result.reports.find((report) => report.companyId === 'company-c');
+    expect(companyA?.revenue).toBe(20);
+    expect(companyC?.revenue).toBe(50);
+  });
+
   it('uses the same route demand, fare, and cost callbacks for every company', () => {
     const companies = ['player', 'rival'].map((id) => ({
       id,
