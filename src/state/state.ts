@@ -267,6 +267,7 @@ export interface State {
   port: Port;
   dayAtSea: number;
   gold: number;
+  playerFleetPurchaseCostThisQuarter: number;
   quests: QuestId[];
   usedShipsAtPort: UsedShipsAtPort;
   savings: number;
@@ -296,6 +297,7 @@ type SavedState = Partial<
     | 'fleets'
     | 'dayAtSea'
     | 'gold'
+    | 'playerFleetPurchaseCostThisQuarter'
     | 'quests'
     | 'usedShipsAtPort'
     | 'savings'
@@ -542,6 +544,7 @@ const state = {
   fleets: starterFleets,
   dayAtSea: 0,
   gold: 180000,
+  playerFleetPurchaseCostThisQuarter: 0,
   quests: [] as QuestId[],
   usedShipsAtPort: {},
   savings: 0,
