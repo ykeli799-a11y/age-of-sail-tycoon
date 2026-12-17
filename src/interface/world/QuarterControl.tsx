@@ -30,7 +30,15 @@ export default function QuarterControl() {
         return;
       }
       const report = state.quarterlyTradeReports[0];
-      setMessage(report ? `第 ${report.quarter} 季結算完成` : '本季結算完成。');
+      const companies = state.aiCompanyQuarterlyReports.filter(
+        (item) => item.quarter === report?.quarter,
+      );
+      const rivalProfit = companies.reduce((total, item) => total + item.profit, 0);
+      setMessage(
+        report
+          ? `第 ${report.quarter} 季結算完成｜玩家收入 ${formatMoney(report.revenue)}／成本 ${formatMoney(report.purchaseCost + (report.fleetPurchaseCost ?? 0))}／損益 ${formatMoney(report.profit)}｜商會損益 ${formatMoney(rivalProfit)}`
+          : '本季結算完成。',
+      );
     } catch {
       setMessage('季度結算發生錯誤，請重新載入後檢查營運紀錄。');
     } finally {
