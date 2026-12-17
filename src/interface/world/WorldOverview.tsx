@@ -195,7 +195,7 @@ export default function WorldOverview() {
       regionalPorts.forEach((regionalPort) => {
         const port = regularPorts[Number(regionalPort.id) - 1];
         if (!port) return;
-        const isHomePort = regionalPort.id === '1';
+        const isHomePort = regionalPort.id === (state.tradeBasePortId ?? '1');
         markerContext.beginPath();
         markerContext.fillStyle = blinkOn ? '#ffef45' : '#d52b22';
         markerContext.strokeStyle = '#2c160d';
