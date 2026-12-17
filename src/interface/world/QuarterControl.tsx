@@ -66,7 +66,7 @@ export default function QuarterControl() {
       )}
       {latestReport && (
         <div className="w-full text-right text-[10px] text-[#765632]">
-          <div>最近結算：第 {latestReport.quarter} 季｜完成航次 {latestReport.completedVoyages}｜運輸收入 {formatMoney(latestReport.revenue)}｜成本 {formatMoney(latestReport.purchaseCost)}｜損益 {formatMoney(latestReport.profit)}</div>
+          <div>最近結算：第 {latestReport.quarter} 季｜完成航次 {latestReport.completedVoyages}｜運輸收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + latestReport.fleetPurchaseCost)}（營運 {formatMoney(latestReport.purchaseCost)}／購船 {formatMoney(latestReport.fleetPurchaseCost)}）｜損益 {formatMoney(latestReport.profit)}</div>
           <div>玩家客運：{latestReport.passengerCount} 人／收入 {formatMoney(latestReport.passengerRevenue)}｜貨運：{latestReport.freightUnits.toLocaleString()} 單位｜航行中 {latestReport.shipsAtSea} 艘</div>
           <div>電腦商會：收入 {formatMoney(rivalReports.reduce((total, report) => total + report.revenue, 0))}｜總成本 {formatMoney(rivalExpenses)}｜合計損益 {formatMoney(rivalProfit)}</div>
           {latestReport.worldNews.length > 0 && (
