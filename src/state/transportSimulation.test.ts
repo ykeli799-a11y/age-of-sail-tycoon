@@ -102,7 +102,10 @@ describe('shared transport simulation', () => {
 
     expect(result.reports[0].completedLegs).toBe(1);
     expect(result.reports[0].completedRoundTrips).toBe(0);
+    expect(result.reports[0].passengers).toBe(0);
+    expect(result.reports[0].freightUnits).toBe(0);
     expect(result.reports[0].legs[0].completedRoundTrip).toBe(false);
+    expect(result.remainingRouteDemand['C:A']).toBeUndefined();
   });
 
   it('reserves demand for a voyage that continues into the next quarter', () => {
