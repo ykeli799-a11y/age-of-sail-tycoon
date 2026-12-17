@@ -222,7 +222,7 @@ describe('shared transport simulation', () => {
     const options = {
       getRouteDemand: () => ({ passengers: 1, freight: 0 }),
       getRouteFares: () => ({ passengerFarePerPerson: 50, freightFarePerUnit: 0 }),
-      getOperatingCost: () => 0,
+      getOperatingCost: () => 20,
     };
 
     const firstQuarter = simulateTransportQuarter(
@@ -233,6 +233,8 @@ describe('shared transport simulation', () => {
       options,
     );
     expect(firstQuarter.reports[0].revenue).toBe(0);
+    expect(firstQuarter.reports[0].operatingCost).toBe(0);
+    expect(firstQuarter.reports[0].closingCash).toBe(0);
     expect(firstQuarter.remainingRouteDemand['A:B'].passengers).toBe(0);
     expect(firstQuarter.companies[0].ships[0].passengersOnboard).toBe(1);
 
@@ -245,6 +247,10 @@ describe('shared transport simulation', () => {
     );
     expect(secondQuarter.reports[0].passengers).toBe(1);
     expect(secondQuarter.reports[0].revenue).toBe(50);
+    expect(secondQuarter.reports[0].operatingCost).toBe(20);
+    expect(secondQuarter.reports[0].profit).toBe(30);
+    expect(secondQuarter.reports[0].closingCash).toBe(30);
+    expect(secondQuarter.companies[0].cash).toBe(30);
     expect(secondQuarter.companies[0].ships[0].passengersOnboard).toBeUndefined();
   });
 
