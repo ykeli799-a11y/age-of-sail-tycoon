@@ -66,7 +66,7 @@ export interface TransportCompanyQuarterReport {
 export interface TransportQuarterResult {
   companies: TransportCompany[];
   reports: TransportCompanyQuarterReport[];
-  remainingCityDemand: Record<string, { passengers: number; freight: number }>;
+  remainingRouteDemand: Record<string, { passengers: number; freight: number }>;
 }
 
 export type SeaDistanceLookup = (fromCityId: string, toCityId: string) => number | undefined;
@@ -105,14 +105,27 @@ export const simulateTransportQuarter = (
   }
 
   const cityById = new Map(cities.map((city) => [city.id, city]));
-  const remainingCityDemand: TransportQuarterResult['remainingCityDemand'] = {};
-  cities.forEach((city) => {
-    const multiplier = safeNonNegative(city.demandMultiplier ?? 1);
-    remainingCityDemand[city.id] = {
-      passengers: Math.floor(safeNonNegative(city.passengerDemand) * multiplier),
-      freight: Math.floor(safeNonNegative(city.freightDemand) * multiplier),
-    };
-  });
+  // Demand belongs to a directed city pair, not to a whole city. This prevents
+  // a route to one destination from consuming demand for every other destination.
+  const remainingRouteDemand: TransportQuarterResult['remainingRouteDemand'] = {};
+  const getRouteDemand = (fromCity: TransportCity, toCity: TransportCity) => {
+    const key = `${fromCity.id}:${toCity.id}`;
+    if (!remainingRouteDemand[key]) {
+      const eventMultiplier = Math.sqrt(
+        safeNonNegative(fromCity.demandMultiplier ?? 1) *
+        safeNonNegative(toCity.demandMultiplier ?? 1),
+      );
+      remainingRouteDemand[key] = {
+        passengers: Math.floor(
+          Math.max(0, (safeNonNegative(fromCity.passengerDemand) + safeNonNegative(toCity.passengerDemand)) / 2) * eventMultiplier,
+        ),
+        freight: Math.floor(
+          Math.max(0, (safeNonNegative(fromCity.freightDemand) + safeNonNegative(toCity.freightDemand)) / 2) * eventMultiplier,
+        ),
+      };
+    }
+    return remainingRouteDemand[key];
+  };
 
   const nextCompanies = companies.map((company) => ({
     ...company,
@@ -179,7 +192,7 @@ export const simulateTransportQuarter = (
         }
 
         // Load at departure; passengers consume four capacity units each.
-        const demand = remainingCityDemand[currentCityId];
+        const demand = getRouteDemand(fromCity, toCity);
         const passengerCount = Math.min(
           demand.passengers,
           Math.floor(ship.capacity / PASSENGER_CAPACITY_UNITS),
@@ -250,5 +263,5 @@ export const simulateTransportQuarter = (
     reports.push(report);
   });
 
-  return { companies: nextCompanies, reports, remainingCityDemand };
+  return { companies: nextCompanies, reports, remainingRouteDemand };
 };
