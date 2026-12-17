@@ -250,11 +250,13 @@ export const sellTransportShip = (shipNumber: number): boolean => {
     Math.max(0, Math.min(1, ship.durability / Math.max(1, design.durability))),
   );
   fleet.splice(shipNumber, 1);
-  const remainingDrafts = [...pendingTradeDispatches.entries()]
+  const remainingDrafts = Object.entries(state.pendingTradeDispatches ?? {})
+    .map(([number, destination]) => [Number(number), destination] as [number, string])
     .filter(([number]) => number !== shipNumber)
     .map(([number, destination]) => [number > shipNumber ? number - 1 : number, destination] as [number, string]);
-  pendingTradeDispatches.clear();
-  remainingDrafts.forEach(([number, destination]) => pendingTradeDispatches.set(number, destination));
+  state.pendingTradeDispatches = Object.fromEntries(
+    remainingDrafts.map(([number, destination]) => [String(number), destination]),
+  );
 
   state.mates.forEach((mate) => {
     if (mate.role === shipNumber) mate.role = null;
@@ -266,6 +268,7 @@ export const sellTransportShip = (shipNumber: number): boolean => {
 
   state.gold += saleValue;
   updateGeneral();
+  saveState();
   return true;
 };
 
