@@ -24,6 +24,7 @@ import { cancelPendingTradeShipDispatch, canSellTransportShip, getPendingTradeDi
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 import QuarterControl from './QuarterControl';
+import { SUBSIDIARY_CATALOG, getSubsidiaryAtPort, purchaseSubsidiary, sellSubsidiary } from '../../state/actionsSubsidiaries';
 
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
@@ -36,10 +37,12 @@ export default function WorldOverview() {
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedShipNumber, setSelectedShipNumber] = useState(0);
-  const [activePanel, setActivePanel] = useState<'none' | 'routes' | 'ships'>('none');
+  const [activePanel, setActivePanel] = useState<'none' | 'routes' | 'ships' | 'subsidiaries'>('none');
   const [dispatchMessage, setDispatchMessage] = useState('');
   const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
   const [shipyardMessage, setShipyardMessage] = useState('');
+  const [subsidiaryType, setSubsidiaryType] = useState<'hotel' | 'passengerOffice' | 'freightWarehouse'>('hotel');
+  const [subsidiaryMessage, setSubsidiaryMessage] = useState('');
   // On phones, open directly on the Northern Europe–Mediterranean trade area.
   const [zoom, setZoom] = useState(1);
   const [, setRefresh] = useState(0);
@@ -495,6 +498,8 @@ export default function WorldOverview() {
           onClick={() => setActivePanel(activePanel === 'routes' ? 'none' : 'routes')}>航線管理</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#263b4c] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
           onClick={() => setActivePanel(activePanel === 'ships' ? 'none' : 'ships')}>船隻管理</button>
+        <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#344b3d] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
+          onClick={() => setActivePanel(activePanel === 'subsidiaries' ? 'none' : 'subsidiaries')}>子公司</button>
       </div>
       <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
@@ -648,6 +653,69 @@ export default function WorldOverview() {
               </button>
               {shipyardMessage && <div className="mt-2 text-xs text-[#f4d48e]" role="status">{shipyardMessage}</div>}
               <div className="mt-2 text-[10px] text-[#d7c7a4]">出售價格＝船型原價 × 50% × 剩餘耐久比例。航行中、離開總部、載有貨物或編隊中的船隻不可出售。</div>
+            </div>
+          </section>
+        </div>
+      )}
+      {activePanel === 'subsidiaries' && (
+        <div className="pointer-events-none absolute left-2 top-14 z-50 w-[min(94vw,390px)] max-h-[78vh] overflow-y-auto">
+          <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <strong className="text-base">子公司管理｜城市營運據點</strong>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+            </div>
+            <div className="mb-3 rounded border border-[#8d754b] bg-[#314355] p-2 text-xs">
+              <div className="flex justify-between"><span>公司資金</span><strong>{state.gold.toLocaleString()} 金幣</strong></div>
+              <div className="mt-1 flex justify-between"><span>子公司數量</span><strong>{state.subsidiaries.length} 間</strong></div>
+              <div className="mt-1 flex justify-between"><span>每季固定維護費</span><strong>{state.subsidiaries.reduce((sum, asset) => sum + asset.quarterlyCost, 0).toLocaleString()} 金幣</strong></div>
+            </div>
+            <strong>設立新據點</strong>
+            <label className="mt-2 block text-xs text-[#d7c7a4]">設立城市</label>
+            <select className="mt-1 w-full border border-[#8a7048] bg-[#fff9e9] p-2 text-xs text-[#34271d]"
+              value={activePortId} onChange={(event) => setSelectedPortId(event.target.value)}>
+              {regionalPorts.map((port) => <option key={port.id} value={port.id}>{t(regularPorts[Number(port.id) - 1]?.name ?? port.id)}</option>)}
+            </select>
+            <label className="mt-2 block text-xs text-[#d7c7a4]">子公司類型</label>
+            <select className="mt-1 w-full border border-[#8a7048] bg-[#fff9e9] p-2 text-xs text-[#34271d]"
+              value={subsidiaryType} onChange={(event) => setSubsidiaryType(event.target.value as 'hotel' | 'passengerOffice' | 'freightWarehouse')}>
+              {Object.entries(SUBSIDIARY_CATALOG).map(([type, offer]) => (
+                <option key={type} value={type}>{offer.name}｜{offer.purchasePrice.toLocaleString()} 金幣</option>
+              ))}
+            </select>
+            <div className="mt-2 rounded border border-[#8d754b] bg-[#314355] p-2 text-xs">
+              <div>{SUBSIDIARY_CATALOG[subsidiaryType].description}</div>
+              <div className="mt-1 text-[#e5ce9e]">每季維護費：{SUBSIDIARY_CATALOG[subsidiaryType].quarterlyCost.toLocaleString()} 金幣</div>
+            </div>
+            <button type="button" disabled={state.gold < SUBSIDIARY_CATALOG[subsidiaryType].purchasePrice || Boolean(getSubsidiaryAtPort(activePortId, subsidiaryType))}
+              className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 text-xs font-bold text-[#34271d] disabled:opacity-40"
+              onClick={() => {
+                const bought = purchaseSubsidiary(activePortId, subsidiaryType);
+                setSubsidiaryMessage(bought ? '已設立' + SUBSIDIARY_CATALOG[subsidiaryType].name + '，營運效益將套用到後續航線結算。' : '設立失敗：資金不足或該城市已有同類據點。');
+                setRefresh((value) => value + 1);
+              }}>設立子公司</button>
+            {subsidiaryMessage && <div className="mt-2 text-xs text-[#f4d48e]" role="status">{subsidiaryMessage}</div>}
+            <div className="mt-3 border-t border-[#8d754b] pt-3">
+              <strong>現有子公司</strong>
+              <div className="mt-2 space-y-2">
+                {state.subsidiaries.map((asset) => {
+                  const offer = SUBSIDIARY_CATALOG[asset.type];
+                  const city = regularPorts[Number(asset.portId) - 1];
+                  return (
+                    <div key={asset.id} className="rounded border border-[#8d754b] bg-[#314355] p-2">
+                      <div className="flex items-center justify-between gap-2"><strong>{offer.name}</strong><span className="text-[11px] text-[#e5ce9e]">{city ? t(city.name) : asset.portId}</span></div>
+                      <div className="mt-1 text-[11px] text-[#d7c7a4]">{offer.description}</div>
+                      <div className="mt-1 text-[11px]">每季維護費：{asset.quarterlyCost.toLocaleString()} 金幣｜出售可回收：{Math.round(asset.purchasePrice * 0.6).toLocaleString()} 金幣</div>
+                      <button type="button" className="mt-2 w-full border border-[#d8bd83] px-2 py-1.5 text-xs font-bold"
+                        onClick={() => {
+                          const sold = sellSubsidiary(asset.id);
+                          setSubsidiaryMessage(sold ? '已出售子公司，回收款項已入帳。' : '出售失敗。');
+                          setRefresh((value) => value + 1);
+                        }}>出售子公司（原價 60%）</button>
+                    </div>
+                  );
+                })}
+                {!state.subsidiaries.length && <div className="text-xs text-[#d7c7a4]">尚未設立任何子公司。</div>}
+              </div>
             </div>
           </section>
         </div>
