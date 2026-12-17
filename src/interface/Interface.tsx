@@ -3,50 +3,35 @@ import { createRoot } from 'react-dom/client';
 
 import Right from './Right';
 import Left from './Left';
-import PortInfo from './port/PortInfo';
-import Indicators from './world/Indicators';
 import CompanyOverview from './company/CompanyOverview';
-import Camera from './Camera';
 import WorldOverview from './world/WorldOverview';
 import updateInterface from '../state/updateInterface';
-import Building from './port/Building';
 import { classNames } from './interfaceUtils';
 import useFade from './port/hooks/useFade';
 
 import './global.css';
 
 type Props = {
-  /*
-    The state of Interface is updated outside of React. This is made possible
-    by assigning setStates to an outside object. Calls to that object’s methods
-    are delayed until Interface has mounted.
-
-    Using a shared Redux Store could be a solution, but changes don’t happen
-    fast enough.
-   */
   resolve: () => void;
 };
 
 function Interface({ resolve }: Props) {
-  const [portId, setPortId] = useState<string | null>(null);
-  const [buildingId, setBuildingId] = useState<string | null>(null);
   const [timePassed, setTimePassed] = useState(0);
   const [gold, setGold] = useState(0);
   const [mobilePanel, setMobilePanel] = useState<'none' | 'status' | 'company'>('none');
+
   useEffect(() => {
     resolve();
   }, []);
 
+  // The active game is a world-map decision screen. Keep legacy port/building
+  // state in the save model, but never reopen the old real-time port interface.
   updateInterface.general = (general) => {
-    setPortId(general.portId);
-    setBuildingId(general.buildingId);
     setTimePassed(general.timePassed);
     setGold(general.gold);
   };
 
   const { fade, onAnimationEnd } = useFade();
-
-  const inPort = portId !== null;
 
   return (
     <div className="[image-rendering:pixelated]">
@@ -60,10 +45,6 @@ function Interface({ resolve }: Props) {
           onAnimationEnd={onAnimationEnd}
           onContextMenu={(e) => e.preventDefault()}
         >
-          {buildingId !== null && <Building buildingId={buildingId} />}
-          <div className="hidden">
-            <Camera />
-          </div>
           <WorldOverview />
           <div className="mobile-panel-switcher">
             <button type="button" onClick={() => setMobilePanel(mobilePanel === 'status' ? 'none' : 'status')}>船隊</button>
@@ -71,9 +52,7 @@ function Interface({ resolve }: Props) {
           </div>
         </div>
         <Right>
-          {inPort && <PortInfo portId={portId} />}
-          <div className="hidden"><Indicators hidden={true} /></div>
-          {!inPort && <CompanyOverview />}
+          <CompanyOverview />
         </Right>
       </div>
     </div>
