@@ -1,6 +1,7 @@
 import { regularPorts } from '../data/portData';
 import { shipData } from '../data/shipData';
 import { getActiveWorldEvents } from './worldEvents';
+import { getSubsidiaryFreightDemandMultiplier } from './actionsSubsidiaries';
 
 export interface FreightTransportQuote {
   originPortId: string;
@@ -69,7 +70,7 @@ export const getFreightTransportQuote = ({
     0,
     Math.min(1000, Math.round((origin.industry + destination.economy) / 20)),
   );
-  const demandUnits = Math.max(0, Math.min(1000, Math.round(baseDemandUnits * eventMultiplier)));
+  const demandUnits = Math.max(0, Math.min(1000, Math.round(baseDemandUnits * eventMultiplier * getSubsidiaryFreightDemandMultiplier(originPortId))));
   const farePerUnit = Math.max(1, Math.round(routeLength * 0.25));
   const shipCapacity = Math.max(0, ship.capacity - ship.minimumCrew);
   const carriedUnits = Math.min(demandUnits, shipCapacity);
