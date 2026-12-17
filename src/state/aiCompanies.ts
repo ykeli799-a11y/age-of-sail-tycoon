@@ -16,6 +16,7 @@ import state, {
 } from './state';
 import { planAIFleetRoutes } from './aiRoutePlanner';
 import { calculateAICompanyQuarterProfit } from './aiCompanyAccounting';
+import { getTransportOperatingCost } from './transportSimulation';
 
 const AI_PASSENGER_CARGO_UNITS = 4;
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
@@ -112,8 +113,10 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
     );
     const passengerRevenue = passengerCount * fare.farePerPassenger;
-    const passengerCost = Math.round(
-      routeLength * passengerCount * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    const passengerCost = getTransportOperatingCost(
+      routeLength * 10,
+      passengerCount,
+      0,
     );
     const quoteShipId = [
       ...company.fleetShipIds,
@@ -132,8 +135,10 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     ));
     const freightFare = freightQuote?.farePerUnit ?? 0;
     const freightRevenue = freightUnits * freightFare;
-    const freightCost = Math.round(
-      routeLength * (freightUnits / AI_PASSENGER_CARGO_UNITS) * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    const freightCost = getTransportOperatingCost(
+      routeLength * 10,
+      0,
+      freightUnits,
     );
 
     // Estimate the return leg as part of the same round trip. A destination
@@ -158,8 +163,11 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       0,
       company.cash - passengerCost + passengerRevenue + freightRevenue,
     );
-    const returnPassengerOperatingCost =
-      routeLength * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE;
+    const returnPassengerOperatingCost = getTransportOperatingCost(
+      routeLength * 10,
+      1,
+      0,
+    );
     const affordableReturnPassengers = returnPassengerOperatingCost > 0
       ? Math.floor(returnCashAvailable / returnPassengerOperatingCost)
       : 0;
@@ -170,9 +178,10 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     );
     const returnPassengerRevenue =
       returnPassengerCount * returnFare.farePerPassenger;
-    const returnPassengerCost = Math.round(
-      routeLength * returnPassengerCount *
-        AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    const returnPassengerCost = getTransportOperatingCost(
+      routeLength * 10,
+      returnPassengerCount,
+      0,
     );
     const returnFreightQuote = getFreightTransportQuote({
       originPortId: destinationPortId,
@@ -186,8 +195,10 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     ));
     const returnFreightRevenue =
       returnFreightUnits * (returnFreightQuote?.farePerUnit ?? 0);
-    const returnFreightCost = Math.round(
-      routeLength * (returnFreightUnits / AI_PASSENGER_CARGO_UNITS) * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    const returnFreightCost = getTransportOperatingCost(
+      routeLength * 10,
+      0,
+      returnFreightUnits,
     );
 
     const outboundLoad = passengerCount * AI_PASSENGER_CARGO_UNITS + freightUnits;
