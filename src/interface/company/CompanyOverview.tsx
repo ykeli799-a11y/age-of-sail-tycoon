@@ -6,7 +6,11 @@ import { t } from '../../i18n/zhHant';
 const formatMoney = (value: number) => Math.round(value).toLocaleString();
 
 export default function CompanyOverview() {
-  const activeVoyages = state.tradeVoyages.length;
+  const activeVoyages = state.tradeVoyages.filter((voyage) =>
+    voyage.daysRemaining !== undefined
+      ? voyage.daysRemaining > 0
+      : voyage.elapsedDays > 0 && voyage.elapsedDays < voyage.travelDays,
+  ).length;
   const tradeRecords = state.tradeReports;
   const completedVoyages = state.quarterlyTradeReports.reduce(
     (sum, report) => sum + report.completedVoyages,
@@ -41,11 +45,11 @@ export default function CompanyOverview() {
           <strong>{completedVoyages}</strong>
         </div>
         <div className="flex justify-between text-sm">
-          <span>累計營業收入</span>
+          <span>已記錄營業收入</span>
           <strong>{formatMoney(totalRevenue)}</strong>
         </div>
         <div className="flex justify-between text-sm">
-          <span>累計營運損益</span>
+          <span>已記錄營運損益</span>
           <strong className={totalProfit < 0 ? 'text-red-800' : 'text-green-900'}>
             {formatMoney(totalProfit)}
           </strong>
@@ -58,13 +62,18 @@ export default function CompanyOverview() {
           <div className="space-y-2">
             {state.fleets['1'].ships.map((ship, index) => {
               const voyage = state.tradeVoyages.find((item) => item.shipNumber === index);
-              const status = !voyage
-                ? `停泊：${t(getPortData(ship.portId ?? '1').name)}`
+              const isUnderway = Boolean(voyage && (
+                voyage.daysRemaining !== undefined
+                  ? voyage.daysRemaining > 0
+                  : voyage.elapsedDays > 0 && voyage.elapsedDays < voyage.travelDays
+              ));
+              const status = !voyage || !isUnderway
+                ? (ship.portId ?? state.tradeBasePortId ?? '1') === (state.tradeBasePortId ?? '1')
+                  ? `待命：${t(getPortData(ship.portId ?? state.tradeBasePortId ?? '1').name)}`
+                  : `停泊：${t(getPortData(ship.portId ?? '1').name)}`
                 : voyage.status === 'outbound'
-                  ? `航行：${t(getPortData(voyage.originPortId).name)} → ${t(getPortData(voyage.destinationPortId).name)}`
-                  : voyage.status === 'atDestination'
-                    ? `已抵達：${t(getPortData(voyage.destinationPortId).name)}`
-                    : `返航：${t(getPortData(voyage.destinationPortId).name)} → ${t(getPortData(voyage.originPortId).name)}`;
+                  ? `去程：${t(getPortData(voyage.originPortId).name)} → ${t(getPortData(voyage.destinationPortId).name)}`
+                  : `返航：${t(getPortData(voyage.destinationPortId).name)} → ${t(getPortData(voyage.originPortId).name)}`;
               const design = shipData[ship.id];
               return (
                 <div key={index} className="border-b border-[#d0bd98] pb-2 last:border-0">
@@ -201,11 +210,11 @@ export default function CompanyOverview() {
         <div className="mb-2 text-sm font-bold">最近營運紀錄</div>
         {latestReport ? (
           <div className="space-y-1 text-xs">
-            <div>目的港：{latestReport.destinationName}</div>
+            <div>目的城市：{latestReport.destinationName}</div>
             <div>營業收入：{formatMoney(latestReport.revenue)}</div>
             <div>營運成本：{formatMoney(latestReport.purchaseCost)}</div>
             <div className={latestReport.profit < 0 ? 'font-bold text-red-800' : 'font-bold text-green-900'}>
-              航次損益：{formatMoney(latestReport.profit)}
+              本次航線損益：{formatMoney(latestReport.profit)}
             </div>
           </div>
         ) : (
