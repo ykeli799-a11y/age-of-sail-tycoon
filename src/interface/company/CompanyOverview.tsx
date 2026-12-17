@@ -184,6 +184,7 @@ export default function CompanyOverview() {
             <div>營運成本：{formatMoney(latestQuarter.purchaseCost)}</div>
             <div>購船支出：{formatMoney(latestQuarter.fleetPurchaseCost ?? 0)}</div>
             <div>海上事件損失：{formatMoney(latestQuarter.eventLoss ?? 0)}</div>
+            {latestReport?.eventName && <div>最近遭遇：{latestReport.eventName}</div>}
             <div>客運載客：{latestQuarter.passengerCount} 人</div>
             <div>客運收入：{formatMoney(latestQuarter.passengerRevenue)}</div>
             <div>在途乘客：{latestQuarter.passengersInTransit ?? 0} 人｜在途貨物：{latestQuarter.freightInTransit ?? 0} 單位</div>
