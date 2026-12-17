@@ -72,8 +72,8 @@ const getTransportOptions = (quarter: number): TransportSimulationOptions => ({
       quarter,
     );
     return {
-      passengers: Math.floor(passengerDemand * routeMultiplier),
-      freight: Math.floor(freightDemand * routeMultiplier),
+      passengers: Math.round(passengerDemand * routeMultiplier),
+      freight: Math.round(freightDemand * routeMultiplier),
     };
   },
   getHazard: (_company, _ship, fromCity, toCity) => {
