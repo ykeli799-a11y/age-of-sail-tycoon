@@ -20,7 +20,7 @@ import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getRouteDemandHistoryMultiplier } from '../../state/transportSimulation';
 import { getAISeaTravelDays } from '../../state/aiVoyagePhysics';
 import { getFreightTransportQuote } from '../../state/freightTransport';
-import { getPendingTradeDispatches, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, setTradeBasePort, stageTradeShipDispatch } from '../../state/actionsPort';
+import { cancelPendingTradeShipDispatch, getPendingTradeDispatches, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, setTradeBasePort, stageTradeShipDispatch } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 import QuarterControl from './QuarterControl';
@@ -36,6 +36,7 @@ export default function WorldOverview() {
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedShipNumber, setSelectedShipNumber] = useState(0);
+  const [activePanel, setActivePanel] = useState<'none' | 'routes'>('none');
   const [dispatchMessage, setDispatchMessage] = useState('');
   const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
   const [shipyardMessage, setShipyardMessage] = useState('');
@@ -487,6 +488,10 @@ export default function WorldOverview() {
 
   return (
     <div className="absolute inset-0 z-40 overflow-hidden bg-[#ead7a5] text-[#34271d]">
+      <div className="absolute left-2 top-3 z-40 pointer-events-auto">
+        <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-4 py-2 text-sm font-bold text-[#34271d] shadow-xl"
+          onClick={() => setActivePanel(activePanel === 'routes' ? 'none' : 'routes')}>航線管理</button>
+      </div>
       <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.max(1, value - 1))}>−</button>
@@ -494,6 +499,72 @@ export default function WorldOverview() {
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.min(4, value + 1))}>＋</button>
         </div>
       </div>
+      {activePanel === 'routes' && (
+        <div className="pointer-events-none absolute left-2 top-14 z-50 w-[min(92vw,360px)] max-h-[76vh] overflow-y-auto">
+          <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.97] p-3 text-sm text-[#fff4d8] shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <strong className="text-base">航線管理｜本季預定安排</strong>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+            </div>
+            <label className="flex flex-col gap-1 text-xs">
+              目的城市
+              <select className="border border-[#8a7048] bg-[#fff9e9] p-2 text-[#34271d]" value={selectedPortId ?? ''}
+                onChange={(event) => setSelectedPortId(event.target.value || null)}>
+                <option value="">請選擇目的城市</option>
+                {regionalPorts.map((port) => <option key={port.id} value={port.id}>{t(getPortData(port.id).name)}</option>)}
+              </select>
+            </label>
+            <label className="mt-3 flex flex-col gap-1 text-xs">
+              商會船隻
+              <select className="border border-[#8a7048] bg-[#fff9e9] p-2 text-[#34271d]" value={selectedShipNumber}
+                onChange={(event) => setSelectedShipNumber(Number(event.target.value))}>
+                {state.fleets['1'].ships.map((ship, index) => {
+                  const voyage = state.tradeVoyages.find((item) => item.shipNumber === index);
+                  const pending = getPendingTradeDispatches().find((item) => item.shipNumber === index);
+                  const status = pending ? `預定：${t(getPortData(pending.destinationPortId).name)}`
+                    : voyage?.status === 'atDestination' ? '已抵達／可重新安排'
+                    : voyage && (voyage.daysRemaining ?? 0) > 0 ? '航行中' : '可安排';
+                  return <option key={index} value={index}>{ship.name}｜{status}</option>;
+                })}
+              </select>
+            </label>
+            {selectedPortId && (
+              <div className="mt-2 rounded border border-[#8d754b] bg-[#314355] p-2 text-xs">
+                {t(getPortData(companyHomePortId).name)} → {t(getPortData(selectedPortId).name)}
+                <div className="mt-1">海路距離：{Math.round((getPassengerRouteDistance(companyHomePortId, selectedPortId) ?? 0) * 10).toLocaleString()} 海里</div>
+              </div>
+            )}
+            <button type="button" disabled={!selectedPortId || !selectedShipReady || selectedPortId === companyHomePortId}
+              className="mt-3 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold text-[#34271d] disabled:opacity-40"
+              onClick={() => {
+                const ok = selectedPortId ? stageTradeShipDispatch(selectedShipNumber, selectedPortId) : false;
+                setDispatchMessage(ok ? '已加入本季預定航線；尚未正式派遣，可在結算前修改。' : getLastTradeDispatchError());
+                setRefresh((value) => value + 1);
+              }}>
+              {selectedShipPending ? '更新預定目的地' : '加入本季派遣安排'}
+            </button>
+            {selectedShipPending && (
+              <button type="button" className="mt-2 w-full border border-[#d8bd83] px-3 py-2 text-xs"
+                onClick={() => {
+                  cancelPendingTradeShipDispatch(selectedShipNumber);
+                  setDispatchMessage('已取消這艘船本季尚未確認的派遣安排。');
+                  setRefresh((value) => value + 1);
+                }}>取消這艘船的預定安排</button>
+            )}
+            {dispatchMessage && <div className="mt-2 text-xs text-[#f4d48e]" role="status">{dispatchMessage}</div>}
+            <div className="mt-3 border-t border-[#8d754b] pt-2">
+              <div className="mb-1 font-bold">待確認派遣</div>
+              {getPendingTradeDispatches().length ? getPendingTradeDispatches().map((draft) => (
+                <div key={draft.shipNumber} className="flex justify-between gap-2 border-b border-[#8d754b] py-1 text-xs">
+                  <span>{state.fleets['1'].ships[draft.shipNumber]?.name ?? `船隻 ${draft.shipNumber + 1}`}</span>
+                  <span>→ {t(getPortData(draft.destinationPortId).name)}</span>
+                </div>
+              )) : <div className="text-xs text-[#d7c7a4]">目前沒有尚未確認的派遣。</div>}
+              <div className="mt-2 text-[11px] text-[#d7c7a4]">金色虛線代表本季預定航線。只有按下「結束本季」後才會正式進入結算。</div>
+            </div>
+          </section>
+        </div>
+      )}
       <div className="absolute bottom-0 left-0 right-0 z-30 pointer-events-none"><WorldNewsTicker /></div>
       <QuarterControl />
       <div ref={mapViewportRef} className="absolute inset-0 z-0 overflow-auto bg-[#ead7a5]">
@@ -589,44 +660,6 @@ export default function WorldOverview() {
           {!canChangeCompanyBase && (
             <div className="mt-1 text-xs text-red-800">所有船隻必須先返抵目前總部，才能遷移公司總部。</div>
           )}
-        </div>
-      )}
-      {selectedPort && activePortId !== activeOriginPortId && routeLength > 0 && (
-        <div className="mt-2 shrink-0 border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
-          <div className="mb-2 font-bold">預定航線｜結算前可修改</div>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-xs">
-              船隻
-              <select
-                className="min-w-0 border border-[#8a7048] bg-[#fff9e9] p-2"
-                value={selectedShipNumber}
-                onChange={(event) => setSelectedShipNumber(Number(event.target.value))}
-              >
-                {state.fleets['1'].ships.map((ship, index) => (
-                  <option key={index} value={index}>{ship.name}｜{t(shipData[ship.id]?.name ?? ship.id)}｜{t(getPortData(ship.portId ?? '1').name)}</option>
-                ))}
-              </select>
-            </label>
-
-          </div>
-          <button
-            type="button"
-            disabled={!selectedShipReady}
-            className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold disabled:opacity-50"
-            onClick={() => {
-              const ok = stageTradeShipDispatch(selectedShipNumber, activePortId);
-              setDispatchMessage(ok ? '已加入本季預定航線；結束回合前仍可重新安排。' : getLastTradeDispatchError());
-              setRefresh((value) => value + 1);
-            }}
-          >
-            預定航線至 {t(selectedPort.name)}
-          </button>
-          {selectedShipPending && (
-            <div className="mt-1 text-xs font-bold text-[#f4d48e]">
-              本季預定：{t(getPortData(selectedShipPending.destinationPortId).name)}（尚未結算）
-            </div>
-          )}
-          {dispatchMessage && <div className="mt-1 text-xs">{dispatchMessage}</div>}
         </div>
       )}
       {selectedPort && (
