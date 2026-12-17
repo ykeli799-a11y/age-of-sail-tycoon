@@ -1,7 +1,6 @@
 import state from '../../state/state';
 import { getPortData } from '../../game/port/portUtils';
 import { shipData } from '../../data/shipData';
-import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { t } from '../../i18n/zhHant';
 
 const formatMoney = (value: number) => Math.round(value).toLocaleString();
@@ -107,10 +106,8 @@ export default function CompanyOverview() {
               },
               0,
             );
-            const elapsedQuarterDays =
-              (state.timePassed % (AI_QUARTER_DAYS * 1440)) / 1440;
             const voyageSummary = company.fleetVoyages.map((voyage) => {
-              const remainingDays = Math.max(0, voyage.remainingDays - elapsedQuarterDays);
+              const remainingDays = Math.max(0, voyage.remainingDays);
               const direction = voyage.status === 'outbound' ? '去程' : '返航';
               return `${t(shipData[voyage.shipId]?.name ?? `船型 ${voyage.shipId}`)} → ${t(getPortData(voyage.destinationPortId).name)}（${direction}，約 ${Math.ceil(remainingDays)} 天）`;
             }).join('；');
