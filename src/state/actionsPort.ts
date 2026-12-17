@@ -938,14 +938,26 @@ export const stageTradeShipDispatch = (shipNumber: number, destinationPortId: st
 
 export const applyPendingTradeShipDispatches = (): boolean => {
   const pending = getPendingTradeDispatches();
+
+  // Validate the entire batch before changing any ship's live voyage.
+  // This prevents a stale or invalid later draft from leaving an earlier
+  // ship dispatched while the quarter itself is aborted.
+  for (const { shipNumber, destinationPortId } of pending) {
+    if (!stageTradeShipDispatch(shipNumber, destinationPortId)) {
+      return false;
+    }
+  }
+
   for (const { shipNumber, destinationPortId } of pending) {
     if (!dispatchTradeShip(shipNumber, destinationPortId)) {
+      // Keep the failed and not-yet-applied drafts for correction.
       saveState();
       return false;
     }
     delete state.pendingTradeDispatches[String(shipNumber)];
-    saveState();
   }
+
+  saveState();
   return true;
 };
 
