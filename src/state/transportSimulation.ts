@@ -21,6 +21,7 @@ export interface TransportShip {
   speedKnots: number;
   operatingCostPerNauticalMile: number;
   currentCityId?: string;
+  destinationCityId?: string;
   targetCityId?: string;
   daysRemaining?: number;
 }
@@ -29,7 +30,7 @@ export interface TransportCompany {
   id: string;
   name: string;
   homeCityId: string;
-  destinationCityId: string;
+  destinationCityId?: string;
   cash: number;
   ships: TransportShip[];
 }
@@ -137,10 +138,12 @@ export const simulateTransportQuarter = (
     };
 
     company.ships.forEach((ship) => {
+      const assignedDestinationId = ship.destinationCityId ?? company.destinationCityId;
       if (
         !cityById.has(company.homeCityId) ||
-        !cityById.has(company.destinationCityId) ||
-        company.homeCityId === company.destinationCityId ||
+        !assignedDestinationId ||
+        !cityById.has(assignedDestinationId) ||
+        company.homeCityId === assignedDestinationId ||
         safeNonNegative(ship.capacity) <= 0 ||
         safeNonNegative(ship.speedKnots) <= 0
       ) return;
@@ -148,7 +151,7 @@ export const simulateTransportQuarter = (
       let currentCityId = ship.currentCityId ?? company.homeCityId;
       let targetCityId = ship.targetCityId ?? (
         currentCityId === company.homeCityId
-          ? company.destinationCityId
+          ? assignedDestinationId
           : company.homeCityId
       );
       let daysRemaining = safeNonNegative(ship.daysRemaining ?? 0);
@@ -190,7 +193,7 @@ export const simulateTransportQuarter = (
         demand.passengers -= passengerCount;
         demand.freight -= freightUnits;
 
-        const fareDistance = getSeaDistance(company.homeCityId, company.destinationCityId) ?? distance;
+        const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
         const distanceFactor = Math.max(1, (fareDistance ?? distance) / 100);
         const passengerFare = fromCity.passengerFarePerPerson * distanceFactor;
         const freightFare = fromCity.freightFarePerUnit * distanceFactor;
@@ -224,7 +227,7 @@ export const simulateTransportQuarter = (
         if (currentCityId === company.homeCityId) {
           report.completedRoundTrips += 1;
           returnedHomeThisQuarter = true;
-          targetCityId = company.destinationCityId;
+          targetCityId = assignedDestinationId;
         } else {
           targetCityId = company.homeCityId;
           returnedHomeThisQuarter = false;
