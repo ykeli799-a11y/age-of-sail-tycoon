@@ -51,6 +51,7 @@ const passengerEventFactor = (type: string): number => {
   if (type === 'disease') return 0.55;
   if (type === 'war') return 0.62;
   if (type === 'storm') return 0.78;
+  if (type === 'pirates') return 0.7;
   if (type === 'seaMonster') return 0.84;
   return 1;
 };
