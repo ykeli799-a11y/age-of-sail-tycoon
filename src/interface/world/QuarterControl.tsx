@@ -33,11 +33,7 @@ export default function QuarterControl() {
       const companies = state.aiCompanyQuarterlyReports.filter(
         (item) => item.quarter === report?.quarter,
       );
-      setMessage(
-        report
-          ? `第 ${report.quarter} 季結算完成：玩家運輸收入 ${formatMoney(report.revenue)} 金幣；電腦商會 ${companies.length} 家，合計損益 ${formatMoney(companies.reduce((total, item) => total + item.profit, 0))} 金幣。`
-          : '本季結算完成。',
-      );
+      setMessage(report ? `第 ${report.quarter} 季結算完成` : '本季結算完成。');
     } catch {
       setMessage('季度結算發生錯誤，請重新載入後檢查營運紀錄。');
     } finally {
@@ -46,7 +42,7 @@ export default function QuarterControl() {
   };
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
       <div className="text-right text-xs font-bold">
         <div>第 {currentQuarter} 季｜決策階段</div>
         <div className="text-[10px] font-normal">每回合結算三個月</div>
@@ -65,12 +61,8 @@ export default function QuarterControl() {
         </div>
       )}
       {latestReport && (
-        <div className="w-full text-right text-[10px] text-[#765632]">
-          <div>最近結算：第 {latestReport.quarter} 季｜完成航次 {latestReport.completedVoyages}｜運輸收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0))}（營運 {formatMoney(latestReport.purchaseCost)}／購船 {formatMoney(latestReport.fleetPurchaseCost ?? 0)}）｜損益 {formatMoney(latestReport.profit)}</div>
-          <div>玩家客運：{latestReport.passengerCount} 人／收入 {formatMoney(latestReport.passengerRevenue)}｜貨運：{latestReport.freightUnits.toLocaleString()} 單位｜在途 {latestReport.passengersInTransit ?? 0} 人／{latestReport.freightInTransit ?? 0} 單位｜航行中 {latestReport.shipsAtSea} 艘</div>
-          <div>電腦商會：收入 {formatMoney(rivalReports.reduce((total, report) => total + report.revenue, 0))}｜總成本 {formatMoney(rivalExpenses)}｜合計損益 {formatMoney(rivalProfit)}</div>
-
-
+        <div className="w-full text-right text-[9px] leading-3 text-[#765632]">
+          上季：收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0))}｜玩家損益 {formatMoney(latestReport.profit)}｜商會合計損益 {formatMoney(rivalProfit)}｜事件 {latestReport.worldNews.length} 則
         </div>
       )}
     </div>
