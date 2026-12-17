@@ -479,6 +479,7 @@ export default function WorldOverview() {
       <div className={selectedPort ? 'mt-2 min-h-0 flex-[2] overflow-y-auto' : 'mt-2 shrink-0'}>
       <div className="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold">
         <span>城市小點：點選查看城市資訊</span>
+        <span>虛線：玩家與電腦商會已派遣航線</span>
         <span>船隻圖示：目前航行位置</span>
       </div>
       {selectedPort && (
