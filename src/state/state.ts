@@ -421,6 +421,12 @@ const loadSavedState = (): SavedState => {
             passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
             passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
             freightUnits: Number.isFinite(report.freightUnits) ? report.freightUnits : 0,
+            worldNews: Array.isArray(report.worldNews)
+              ? report.worldNews.filter((item) =>
+                  item && typeof item.id === 'string' &&
+                  typeof item.headline === 'string' && Number.isFinite(item.day),
+                )
+              : [],
           }))
         : [],
       tradeMarketStocks:
