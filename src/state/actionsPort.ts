@@ -845,8 +845,9 @@ let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
 export const setTradeBasePort = (portId: string): boolean => {
-  const port = regularPorts[Number(portId) - 1];
-  if (!port || port.isSupplyPort) {
+  const portRecord = regularPorts[Number(portId) - 1];
+  const port = getPortData(portId);
+  if (!portRecord || port.isSupplyPort) {
     lastTradeDispatchError = '此城市不能設為公司總部。';
     return false;
   }
