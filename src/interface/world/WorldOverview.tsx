@@ -8,12 +8,17 @@ import { shipData } from '../../data/shipData';
 import state from '../../state/state';
 import { getStartFrame } from '../../game/world/worldCharacters';
 import type { Ship } from '../../game/world/fleets';
-import { AI_QUARTER_DAYS } from '../../state/aiVoyagePhysics';
 import { getPortData } from '../../game/port/portUtils';
+import createMap from '../../map';
+import {
+  findSeaRoute,
+  getPositionAtSeaRouteDistance,
+  getSeaRouteLength,
+} from '../../game/world/seaRoute';
 import { t } from '../../i18n/zhHant';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getFreightTransportQuote } from '../../state/freightTransport';
-import { dispatchTradeReturn, dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip } from '../../state/actionsPort';
+import { dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 import QuarterControl from './QuarterControl';
@@ -29,7 +34,6 @@ export default function WorldOverview() {
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedShipNumber, setSelectedShipNumber] = useState(0);
-  const [passengerCount, setPassengerCount] = useState(0);
   const [dispatchMessage, setDispatchMessage] = useState('');
   const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
   const [shipyardMessage, setShipyardMessage] = useState('');
@@ -126,9 +130,51 @@ export default function WorldOverview() {
     }
 
     const shipSprites = Assets.images('worldShips');
+    const seaMap = createMap([0, 0]);
+
+    const drawSeaRoute = (originPortId: string, destinationPortId: string, color: string, lineWidth: number) => {
+      const route = findSeaRoute(
+        getPortData(originPortId).position,
+        getPortData(destinationPortId).position,
+        seaMap.tilemapRows,
+        seaMap.seaCollisionAt,
+      );
+      if (!route || route.length < 2) return;
+
+      markerContext.save();
+      markerContext.beginPath();
+      markerContext.setLineDash([7, 5]);
+      markerContext.strokeStyle = color;
+      markerContext.lineWidth = lineWidth;
+      route.forEach((point, index) => {
+        if (index === 0) markerContext.moveTo(point.x, point.y);
+        else markerContext.lineTo(point.x, point.y);
+      });
+      markerContext.stroke();
+      markerContext.restore();
+    };
 
     const drawMarkers = (blinkOn: boolean) => {
       markerContext.clearRect(0, 0, WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
+
+      state.tradeVoyages.forEach((voyage, index) => {
+        drawSeaRoute(
+          voyage.originPortId,
+          voyage.destinationPortId,
+          index === 0 ? 'rgba(118, 76, 28, 0.9)' : 'rgba(36, 112, 145, 0.9)',
+          2.2,
+        );
+      });
+      state.aiCompanies.forEach((company, companyIndex) => {
+        company.fleetVoyages.forEach((voyage) => {
+          drawSeaRoute(
+            company.homePortId,
+            voyage.destinationPortId,
+            companyIndex % 2 === 0 ? 'rgba(145, 75, 36, 0.75)' : 'rgba(62, 100, 112, 0.75)',
+            1.5,
+          );
+        });
+      });
 
       regionalPorts.forEach((regionalPort) => {
         const port = regularPorts[Number(regionalPort.id) - 1];
@@ -174,8 +220,27 @@ export default function WorldOverview() {
         const ship = state.fleets['1'].ships[voyage.shipNumber];
         if (!ship) return;
 
+        const origin = getPortData(voyage.originPortId);
         const destination = getPortData(voyage.destinationPortId);
-        const position = voyage.position || getPortData(voyage.originPortId).position;
+        const route = findSeaRoute(
+          origin.position,
+          destination.position,
+          seaMap.tilemapRows,
+          seaMap.seaCollisionAt,
+        );
+        const activeRoute = route && voyage.status === 'returning' ? [...route].reverse() : route;
+        const routeLength = activeRoute ? getSeaRouteLength(activeRoute) : 0;
+        const travelDays = Math.max(1, voyage.travelDays);
+        const daysRemaining = Math.max(0, voyage.daysRemaining ?? 0);
+        const atLegStart = (ship.portId ?? companyHomePortId) === (
+          voyage.status === 'returning' ? voyage.destinationPortId : voyage.originPortId
+        );
+        const progress = daysRemaining > 0
+          ? Math.max(0, Math.min(1, 1 - daysRemaining / travelDays))
+          : atLegStart ? 0 : 1;
+        const position = activeRoute && activeRoute.length > 1
+          ? getPositionAtSeaRouteDistance(activeRoute, routeLength * progress)
+          : (voyage.position || origin.position);
 
         markerContext.beginPath();
         markerContext.strokeStyle = index === 0 ? '#ffe08a' : '#7ddcff';
@@ -201,7 +266,6 @@ export default function WorldOverview() {
           24,
           24,
         );
-
       });
 
       state.aiCompanies.forEach((company, companyIndex) => {
@@ -237,22 +301,26 @@ export default function WorldOverview() {
 
           const origin = getPortData(company.homePortId);
           const destination = getPortData(voyage.destinationPortId);
-          const start = voyage.status === 'outbound' ? origin.position : destination.position;
-          const end = voyage.status === 'outbound' ? destination.position : origin.position;
-          const elapsedQuarterDays =
-            (state.timePassed % (AI_QUARTER_DAYS * 1440)) / 1440;
-          const remainingDays = Math.max(0, voyage.remainingDays - elapsedQuarterDays);
+          const baseRoute = findSeaRoute(
+            origin.position,
+            destination.position,
+            seaMap.tilemapRows,
+            seaMap.seaCollisionAt,
+          );
+          const activeRoute = baseRoute && voyage.status === 'returning'
+            ? [...baseRoute].reverse()
+            : baseRoute;
+          const routeLength = activeRoute ? getSeaRouteLength(activeRoute) : 0;
+          const remainingDays = Math.max(0, voyage.remainingDays);
           const progress = Math.max(
             0,
             Math.min(1, 1 - remainingDays / Math.max(1, voyage.returnDays)),
           );
-          let deltaX = end.x - start.x;
-          if (deltaX > WORLD_MAP_COLUMNS / 2) deltaX -= WORLD_MAP_COLUMNS;
-          if (deltaX < -WORLD_MAP_COLUMNS / 2) deltaX += WORLD_MAP_COLUMNS;
-          const currentX =
-            ((start.x + deltaX * progress) % WORLD_MAP_COLUMNS + WORLD_MAP_COLUMNS) %
-            WORLD_MAP_COLUMNS;
-          const currentY = start.y + (end.y - start.y) * progress;
+          const currentPosition = activeRoute && activeRoute.length > 1
+            ? getPositionAtSeaRouteDistance(activeRoute, routeLength * progress)
+            : (voyage.status === 'outbound' ? origin.position : destination.position);
+          const currentX = currentPosition.x;
+          const currentY = currentPosition.y;
 
           markerContext.beginPath();
           markerContext.strokeStyle = companyIndex % 2 === 0 ? '#9a542b' : '#526d78';
@@ -312,13 +380,23 @@ export default function WorldOverview() {
   const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
   const activePortId = selectedPortId ?? '1';
   const selectedShip = state.fleets['1'].ships[selectedShipNumber];
+  const selectedShipVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === selectedShipNumber);
+  const companyHomePortId = state.tradeBasePortId ?? '1';
+  const selectedShipReady = Boolean(
+    selectedShip &&
+    (!selectedShipVoyage || (
+      (selectedShipVoyage.daysRemaining ?? 0) === 0 &&
+      selectedShipVoyage.elapsedDays === 0 &&
+      (selectedShip.portId ?? companyHomePortId) === companyHomePortId
+    )),
+  );
   const selectedShipDesign = shipData[selectedShipDesignId];
   const selectedShipRequirements = getShipyardRequirements(selectedShipDesignId);
   const canPurchaseSelectedShip = Boolean(selectedPort && selectedShipDesign &&
     selectedPort.industry >= selectedShipRequirements.industry &&
     selectedPort.economy >= selectedShipRequirements.economy &&
     state.gold >= selectedShipDesign.basePrice);
-  const activeOriginPortId = selectedShip?.portId ?? '1';
+  const activeOriginPortId = companyHomePortId;
   const routeLength = activePortId === activeOriginPortId
     ? 0
     : getPassengerRouteDistance(activeOriginPortId, activePortId) ?? 0;
@@ -444,26 +522,15 @@ export default function WorldOverview() {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs">
-              載客人數
-              <input
-                className="min-w-0 border border-[#8a7048] bg-[#fff9e9] p-2"
-                type="number"
-                min="0"
-                max={passengerQuote?.availableSeats ?? 0}
-                value={passengerCount}
-                onChange={(event) => setPassengerCount(Math.max(0, Number(event.target.value) || 0))}
-              />
-            </label>
+
           </div>
           <button
             type="button"
-            disabled={!state.fleets['1'].ships.length || state.tradeVoyages.some((voyage) => voyage.shipNumber === selectedShipNumber && voyage.status !== 'atDestination') || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber))}
+            disabled={!selectedShipReady || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber))}
             className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold disabled:opacity-50"
             onClick={() => {
-              const ok = dispatchTradeShip(selectedShipNumber, activePortId, passengerCount);
-              setDispatchMessage(ok ? '船隻已派出；航程將在季度結算時計算。' : getLastTradeDispatchError());
-              if (ok) setPassengerCount(0);
+              const ok = dispatchTradeShip(selectedShipNumber, activePortId);
+              setDispatchMessage(ok ? '船隻已派出；客貨裝載與航程將在季度結算時計算。' : getLastTradeDispatchError());
               setRefresh((value) => value + 1);
             }}
           >
@@ -519,20 +586,7 @@ export default function WorldOverview() {
           </div>
         </div>
       )}
-      {state.tradeVoyages.filter((voyage) => voyage.status === 'atDestination' && voyage.destinationPortId === activePortId).map((voyage) => (
-        <button
-          type="button"
-          key={voyage.shipNumber}
-          className="mt-2 shrink-0 border-2 border-[#6b4b2b] bg-[#d9bd80] p-2 text-xs font-bold"
-          onClick={() => {
-            const ok = dispatchTradeReturn(voyage.shipNumber);
-            setDispatchMessage(ok ? '已下達返航命令；將於季度結算時計算。' : '返航命令未能執行。');
-            setRefresh((value) => value + 1);
-          }}
-        >
-          {state.fleets['1'].ships[voyage.shipNumber]?.name ?? '船隻'}：派船返航
-        </button>
-      ))}
+
       </div>
     </div>
   );
