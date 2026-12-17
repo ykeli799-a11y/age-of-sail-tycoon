@@ -247,7 +247,11 @@ export const sellTransportShip = (shipNumber: number): boolean => {
     Math.max(0, Math.min(1, ship.durability / Math.max(1, design.durability))),
   );
   fleet.splice(shipNumber, 1);
-  pendingTradeDispatches.delete(shipNumber);
+  const remainingDrafts = [...pendingTradeDispatches.entries()]
+    .filter(([number]) => number !== shipNumber)
+    .map(([number, destination]) => [number > shipNumber ? number - 1 : number, destination] as [number, string]);
+  pendingTradeDispatches.clear();
+  remainingDrafts.forEach(([number, destination]) => pendingTradeDispatches.set(number, destination));
 
   state.mates.forEach((mate) => {
     if (mate.role === shipNumber) mate.role = null;
