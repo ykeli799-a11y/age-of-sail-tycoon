@@ -339,9 +339,15 @@ describe('shared transport simulation', () => {
 
     expect(unarmed.reports[0].eventLoss).toBe(20);
     expect(unarmed.reports[0].passengers).toBe(8);
+    expect(unarmed.reports[0].revenue).toBe(80);
+    expect(unarmed.reports[0].operatingCost).toBe(0);
+    expect(unarmed.reports[0].profit).toBe(80);
+    expect(unarmed.reports[0].closingCash).toBe(80);
     expect(unarmed.reports[0].legs[0].eventName).toBe('海盜襲擊');
     expect(armed.reports[0].eventLoss).toBe(0);
     expect(armed.reports[0].passengers).toBe(10);
+    expect(armed.reports[0].revenue).toBe(100);
+    expect(armed.reports[0].profit).toBe(100);
     expect(fragile.reports[0].eventLoss).toBe(20);
     expect(durable.reports[0].eventLoss).toBe(10);
   });
