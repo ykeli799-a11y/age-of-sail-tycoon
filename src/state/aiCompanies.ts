@@ -132,6 +132,9 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     ));
     const freightFare = freightQuote?.farePerUnit ?? 0;
     const freightRevenue = freightUnits * freightFare;
+    const freightCost = Math.round(
+      routeLength * (freightUnits / AI_PASSENGER_CARGO_UNITS) * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    );
 
     // Estimate the return leg as part of the same round trip. A destination
     // with strong outbound demand but no return demand should not look as
@@ -183,6 +186,9 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     ));
     const returnFreightRevenue =
       returnFreightUnits * (returnFreightQuote?.farePerUnit ?? 0);
+    const returnFreightCost = Math.round(
+      routeLength * (returnFreightUnits / AI_PASSENGER_CARGO_UNITS) * AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE,
+    );
 
     const outboundLoad = passengerCount * AI_PASSENGER_CARGO_UNITS + freightUnits;
     const returnLoad =
@@ -190,7 +196,8 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     const requiredCapacity = Math.max(outboundLoad, returnLoad);
     const expectedProfit =
       passengerRevenue + freightRevenue + returnPassengerRevenue +
-      returnFreightRevenue - passengerCost - returnPassengerCost;
+      returnFreightRevenue - passengerCost - freightCost -
+      returnPassengerCost - returnFreightCost;
 
     return expectedProfit > 0
       ? [{
