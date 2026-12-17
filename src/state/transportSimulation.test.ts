@@ -25,6 +25,18 @@ describe('shared transport simulation', () => {
     expect(getRouteDemandHistoryMultiplier(secondQuarter, 'A:B', 4)).toBe(1);
   });
 
+  it('tracks demand saturation independently for each travel direction and caps the decline', () => {
+    let history = {};
+    for (let quarter = 1; quarter <= 12; quarter += 1) {
+      history = updateRouteDemandHistory(history, {
+        'A:B': { passengers: 10, freight: 5 },
+      }, quarter);
+    }
+
+    expect(getRouteDemandHistoryMultiplier(history, 'A:B', 13)).toBe(0.65);
+    expect(getRouteDemandHistoryMultiplier(history, 'B:A', 13)).toBe(1);
+  });
+
   it('converts sea distance and ship speed into whole travel days', () => {
     expect(getTransportTravelDays(240, 10)).toBe(1);
     expect(getTransportTravelDays(480, 10)).toBe(2);
