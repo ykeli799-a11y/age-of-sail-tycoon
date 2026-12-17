@@ -593,6 +593,7 @@ export const saveState = (): boolean => {
     fleets: state.fleets,
     dayAtSea: state.dayAtSea,
     gold: state.gold,
+    playerFleetPurchaseCostThisQuarter: state.playerFleetPurchaseCostThisQuarter,
     quests: state.quests,
     usedShipsAtPort: state.usedShipsAtPort,
     savings: state.savings,
