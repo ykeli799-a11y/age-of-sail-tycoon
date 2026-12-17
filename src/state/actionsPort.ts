@@ -805,7 +805,7 @@ export const createQuarterlyTradeReport = () => {
   const report: import('./state').QuarterlyTradeReport = {
     quarter,
     generatedAt: state.timePassed,
-    completedVoyages: completed.length,
+    completedVoyages: completed.reduce((sum, item) => sum + (item.completedRoundTrips ?? 1), 0),
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
     revenue: completedQuarterRevenue + activeOutboundRevenue,
     profit: calculatePlayerQuarterProfit(
