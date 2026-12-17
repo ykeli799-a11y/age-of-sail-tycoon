@@ -255,7 +255,7 @@ export const sellTransportShip = (shipNumber: number): boolean => {
 
   state.mates.forEach((mate) => {
     if (mate.role === shipNumber) mate.role = null;
-    else if (mate.role !== null && mate.role > shipNumber) mate.role -= 1;
+    else if (typeof mate.role === 'number' && mate.role > shipNumber) mate.role -= 1;
   });
   if (fleet.length && !state.mates.some((mate) => mate.role === 0)) {
     state.mates[0].role = 0;
