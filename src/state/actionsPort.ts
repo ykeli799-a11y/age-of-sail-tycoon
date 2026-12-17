@@ -810,6 +810,7 @@ export const createQuarterlyTradeReport = () => {
       completed.reduce((sum, item) => sum + item.purchaseCost, 0) +
         state.playerFleetPurchaseCostThisQuarter,
     ),
+    eventLoss: completed.reduce((sum, item) => sum + (item.eventLoss ?? 0), 0),
     scheduledShipCount: scheduledShips.length,
     shipsAtSea: activeSeaVoyages,
     passengerCount:
