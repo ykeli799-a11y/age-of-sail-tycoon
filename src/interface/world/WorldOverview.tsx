@@ -430,23 +430,30 @@ export default function WorldOverview() {
       })
     : undefined;
   const currentQuarter = Math.floor(state.timePassed / (90 * 1440)) + 1;
-  const routeDemandMultiplier = routeLength > 0
+  const outboundDemandMultiplier = routeLength > 0
     ? getRouteDemandHistoryMultiplier(
         state.routeDemandHistory,
         `${activeOriginPortId}:${activePortId}`,
         currentQuarter,
       )
     : 1;
-  const adjustedPassengerDemand = Math.round((passengerQuote?.demand ?? 0) * routeDemandMultiplier);
+  const returnDemandMultiplier = routeLength > 0
+    ? getRouteDemandHistoryMultiplier(
+        state.routeDemandHistory,
+        `${activePortId}:${activeOriginPortId}`,
+        currentQuarter,
+      )
+    : 1;
+  const adjustedPassengerDemand = Math.round((passengerQuote?.demand ?? 0) * outboundDemandMultiplier);
   const adjustedPassengerSeats = Math.min(
     adjustedPassengerDemand,
     passengerQuote?.availableBerths ?? 0,
   );
   const adjustedOutboundFreight = Math.round(
-    (outboundFreight?.demandUnits ?? 0) * routeDemandMultiplier,
+    (outboundFreight?.demandUnits ?? 0) * outboundDemandMultiplier,
   );
   const adjustedReturnFreight = Math.round(
-    (returnFreight?.demandUnits ?? 0) * routeDemandMultiplier,
+    (returnFreight?.demandUnits ?? 0) * returnDemandMultiplier,
   );
 
   return (
@@ -524,7 +531,8 @@ export default function WorldOverview() {
                 <span>事件需求倍率：{(passengerQuote?.demandMultiplier ?? 1).toFixed(2)} 倍</span>
                 <span>去程貨運需求：{adjustedOutboundFreight} 單位</span>
                 <span>回程貨運需求：{adjustedReturnFreight} 單位</span>
-                <span>航線市場需求：{Math.round(routeDemandMultiplier * 100)}%（連續營運會逐季下降）</span>
+                <span>去程市場需求：{Math.round(outboundDemandMultiplier * 100)}%</span>
+                <span>回程市場需求：{Math.round(returnDemandMultiplier * 100)}%</span>
                 <span>參考船型：{selectedShip ? t(shipData[selectedShip.id]?.name ?? selectedShip.id) : '—'}</span>
               </div>
             </>
