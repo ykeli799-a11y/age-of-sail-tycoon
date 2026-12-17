@@ -1,116 +1,95 @@
-import { ReactNode, useState } from 'react';
-
-import {
-  classNames,
-  getCoins,
-  getDate,
-  getIngots,
-  hudClass,
-} from './interfaceUtils';
-import updateInterface from '../state/updateInterface';
-import Sound from './sound/Sound';
-import Fleet from './Fleet';
-import Popover from './common/Popover';
-import Items from './Items';
-import Mates from './Mates';
+import state from '../state/state';
+import { getPortData } from '../game/port/portUtils';
+import { shipData } from '../data/shipData';
 import { t } from '../i18n/zhHant';
 import { SAVED_STATE_KEY } from '../constants';
-import { advanceQuarter } from '../state/actionsWorld';
-import { saveState } from '../state/state';
 
 interface Props {
-  portId: string | null;
-  buildingId: string | null;
   timePassed: number;
   gold: number;
-  children?: ReactNode;
 }
 
-export default function Left({
-  portId,
-  buildingId,
-  timePassed,
-  gold,
-  children = null,
-}: Props) {
-  const [, setDayAtSea] = useState(0);
-  const [advancingQuarter, setAdvancingQuarter] = useState(false);
+const formatMoney = (value: number) => Math.round(value).toLocaleString();
 
-  updateInterface.dayAtSea = (d) => {
-    setDayAtSea(d);
-  };
-
-  const inPort = portId !== null;
+export default function Left({ timePassed, gold }: Props) {
+  const homePortId = state.tradeBasePortId ?? '1';
+  const homePort = getPortData(homePortId);
+  const quarter = Math.floor(timePassed / (90 * 1440)) + 1;
 
   return (
-    <div
-      className={classNames(hudClass, 'mobile-left-panel flex flex-col justify-between overflow-y-auto')}
-      data-test="left"
-    >
-      <div className="p-5">
-        <div className="pointer-events-none text-2xl font-bold whitespace-nowrap">
-          {getDate(timePassed)}
-        </div>
-        <div className="mb-20">
-          {`第 ${Math.floor(timePassed / (90 * 1440)) + 1} 季｜每季三個月`}
-        </div>
-        <div className="text-sm">{t('Ingots')}</div>
-        <div className="mb-4 text-right text-xl">{getIngots(gold)}</div>
-        <div className="text-sm">{t('Coins')}</div>
-        <div className="mb-4 text-right text-xl">{getCoins(gold)}</div>
-        {Boolean(children) && <div>{children}</div>}
+    <aside className="mobile-left-panel flex flex-col overflow-y-auto border-r-2 border-[#8a7048] bg-[#f4e8c5] p-4 text-[#34271d]">
+      <div className="mb-3 border-b-2 border-[#8a7048] pb-2">
+        <div className="text-xl font-bold">玩家船隊</div>
+        <div className="mt-1 text-xs">第 {quarter} 季｜三個月一回合</div>
+        <div className="mt-1 text-xs">公司總部：{t(homePort.name)}</div>
       </div>
-      {inPort && (
-        <div className="select-none">
-          <Popover label={t('Mates')}>
-            <Mates />
-          </Popover>
-          <Popover label={t('Fleet')}>
-            <Fleet />
-          </Popover>
-          <Popover label={t('Items')}>
-            <Items />
-          </Popover>
-        </div>
-      )}
-      <div className="p-5 text-right space-y-3">
-        <button
-          type="button"
-          disabled={advancingQuarter}
-          className="w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 text-sm font-bold text-[#34271d] shadow hover:bg-[#c9a96b] active:translate-y-px disabled:opacity-60"
-          onClick={async () => {
-            if (advancingQuarter) return;
-            setAdvancingQuarter(true);
-            try {
-              const advanced = await advanceQuarter();
-              if (advanced) saveState();
-            } finally {
-              setAdvancingQuarter(false);
-            }
-          }}
-        >
-          {advancingQuarter ? '正在結算本季…' : '結束本季／下一季'}
-        </button>
-        <div className="text-center text-xs text-[#6b4b2b]">每季三個月｜按下後統一結算所有船隊</div>
-        <button
-          type="button"
-          className="w-full border-2 border-[#6b4b2b] bg-[#ead7a5] px-3 py-2 text-sm font-bold text-[#34271d] shadow hover:bg-[#d9bd80] active:translate-y-px"
-          onClick={() => {
-            // Start a fresh game immediately; avoid native confirmation dialogs
-            // that may not be presented by some mobile webviews.
-            // Mark the restart before navigation: pagehide fires on the old
-            // document and would otherwise write the old save back.
-            window.sessionStorage.setItem('restartGame', '1');
-            window.localStorage.removeItem(SAVED_STATE_KEY);
-            const restartUrl = new URL(window.location.href);
-            restartUrl.searchParams.set('restart', String(Date.now()));
-            window.location.assign(restartUrl.toString());
-          }}
-        >
-          重新開始
-        </button>
-        <Sound portId={portId} buildingId={buildingId} />
-      </div>
-    </div>
+
+      <section className="mb-4 border-b border-[#b99b68] pb-3">
+        <div className="text-xs font-bold text-[#765632]">公司可用資金</div>
+        <div className="mt-1 text-right text-xl font-bold">{formatMoney(gold)} 金幣</div>
+      </section>
+
+      <section className="flex-1">
+        <div className="mb-2 text-sm font-bold">船隻狀態｜{state.fleets['1'].ships.length} 艘</div>
+        {state.fleets['1'].ships.length ? (
+          <div className="space-y-3">
+            {state.fleets['1'].ships.map((ship, index) => {
+              const voyage = state.tradeVoyages.find((item) => item.shipNumber === index);
+              const design = shipData[ship.id];
+              const currentPort = getPortData(ship.portId ?? homePortId);
+              const daysRemaining = voyage
+                ? Math.max(0, voyage.daysRemaining ?? voyage.travelDays - voyage.elapsedDays)
+                : 0;
+              const status = !voyage
+                ? `停泊：${t(currentPort.name)}`
+                : daysRemaining > 0
+                  ? voyage.status === 'returning' ? '返航途中' : '去程途中'
+                  : voyage.status === 'returning' ? '等待返航結算' : '總部待命';
+              const route = voyage
+                ? voyage.status === 'returning'
+                  ? `${t(getPortData(voyage.destinationPortId).name)} → ${t(homePort.name)}`
+                  : `${t(homePort.name)} → ${t(getPortData(voyage.destinationPortId).name)}`
+                : '';
+
+              return (
+                <div key={index} className="border-b border-[#d0bd98] pb-2 last:border-0">
+                  <div className="flex items-start justify-between gap-2 text-sm font-bold">
+                    <span>{ship.name}</span>
+                    <span className="text-xs">{status}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-[#806d50]">
+                    {t(design?.name ?? ship.id)}｜容量 {design?.capacity ?? 0}｜耐久 {ship.durability}
+                  </div>
+                  {voyage && (
+                    <>
+                      <div className="mt-1 text-xs">{route}</div>
+                      <div className="mt-1 text-[11px] text-[#806d50]">
+                        剩餘航行 {Math.ceil(daysRemaining)} 天｜在途乘客 {voyage.passengersOnboard ?? 0} 人｜在途貨物 {voyage.freightOnboard ?? 0} 單位
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-xs text-[#806d50]">尚未購買船隻。請在世界地圖選擇城市造船。</div>
+        )}
+      </section>
+
+      <button
+        type="button"
+        className="mt-4 w-full border-2 border-[#6b4b2b] bg-[#ead7a5] px-3 py-2 text-sm font-bold text-[#34271d] shadow hover:bg-[#d9bd80] active:translate-y-px"
+        onClick={() => {
+          window.sessionStorage.setItem('restartGame', '1');
+          window.localStorage.removeItem(SAVED_STATE_KEY);
+          const restartUrl = new URL(window.location.href);
+          restartUrl.searchParams.set('restart', String(Date.now()));
+          window.location.assign(restartUrl.toString());
+        }}
+      >
+        重新開始
+      </button>
+    </aside>
   );
 }
