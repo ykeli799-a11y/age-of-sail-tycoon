@@ -1,5 +1,5 @@
 import updateInterface from './updateInterface';
-import state from './state';
+import state, { saveState } from './state';
 import { getUsedShips, isDay } from './selectors';
 import { shipData } from '../data/shipData';
 import { canBuildShip } from '../data/shipyardRules';
@@ -895,13 +895,14 @@ let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
 // Dispatch choices remain proposals until the player ends the quarter.
-const pendingTradeDispatches = new Map<number, string>();
-
 export const getPendingTradeDispatches = (): Array<{ shipNumber: number; destinationPortId: string }> =>
-  Array.from(pendingTradeDispatches, ([shipNumber, destinationPortId]) => ({ shipNumber, destinationPortId }));
+  Object.entries(state.pendingTradeDispatches ?? {})
+    .map(([shipNumber, destinationPortId]) => ({ shipNumber: Number(shipNumber), destinationPortId }))
+    .filter((item) => Number.isInteger(item.shipNumber) && item.shipNumber >= 0);
 
 export const cancelPendingTradeShipDispatch = (shipNumber: number): void => {
-  pendingTradeDispatches.delete(shipNumber);
+  delete state.pendingTradeDispatches[String(shipNumber)];
+  saveState();
 };
 
 export const stageTradeShipDispatch = (shipNumber: number, destinationPortId: string): boolean => {
@@ -927,15 +928,21 @@ export const stageTradeShipDispatch = (shipNumber: number, destinationPortId: st
   if (!route || route.length < 2 || !canShipSailRoute(ship.id, getSeaRouteLength(route))) {
     lastTradeDispatchError = '此船型無法執行這段海路，請選擇其他船隻或城市。'; return false;
   }
-  pendingTradeDispatches.set(shipNumber, destinationPortId);
+  state.pendingTradeDispatches[String(shipNumber)] = destinationPortId;
+  saveState();
   return true;
 };
 
 export const applyPendingTradeShipDispatches = (): boolean => {
-  for (const [shipNumber, destinationPortId] of pendingTradeDispatches) {
-    if (!dispatchTradeShip(shipNumber, destinationPortId)) return false;
+  const pending = getPendingTradeDispatches();
+  for (const { shipNumber, destinationPortId } of pending) {
+    if (!dispatchTradeShip(shipNumber, destinationPortId)) {
+      saveState();
+      return false;
+    }
+    delete state.pendingTradeDispatches[String(shipNumber)];
+    saveState();
   }
-  pendingTradeDispatches.clear();
   return true;
 };
 
