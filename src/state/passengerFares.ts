@@ -96,7 +96,7 @@ export const getPassengerDemand = (
   ) {
     throw new Error('Passenger demand requires valid port economy values');
   }
-  const baseDemand = Math.max(4, Math.round((originEconomy + destinationEconomy) / 45));
+  // Existing city economy is the available commercial/tourism proxy. Weight\n  // the destination more heavily so demand is directional: travelers prefer\n  // visiting stronger commercial centers over making the reverse journey.\n  const baseDemand = Math.max(4, Math.round((originEconomy * 0.7 + destinationEconomy * 1.3) / 45));
   const safeEventMultiplier = clampMultiplier(eventMultiplier, 0.25, 2);
   const demand = Math.max(0, Math.min(100, Math.round(baseDemand * safeEventMultiplier)));
   return {
