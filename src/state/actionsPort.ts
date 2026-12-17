@@ -11,6 +11,7 @@ import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods } from '../data/tradeGoods';
 import { buyMarketBatch, clearMarketPriceSession, getMarketQuote, getTradeInvestmentInfo, TRADE_INVESTMENT_STEP, sellToMarket } from './tradeMarket';
 import { getPortData } from '../game/port/portUtils';
+import { regularPorts } from '../data/portData';
 import type { TradeVoyage, TradeReport, TradeConvoy, TradeConvoyVoyage } from './state';
 
 import { START_DATE } from '../constants';
