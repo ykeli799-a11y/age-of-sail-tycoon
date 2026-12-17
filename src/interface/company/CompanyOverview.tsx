@@ -181,7 +181,7 @@ export default function CompanyOverview() {
             <div>營運季度：第 {latestQuarter.quarter} 季</div>
             <div>完成航次：{latestQuarter.completedVoyages}</div>
             <div>營業收入：{formatMoney(latestQuarter.revenue)}</div>
-            <div>採購成本：{formatMoney(latestQuarter.purchaseCost)}</div>
+            <div>營運成本：{formatMoney(latestQuarter.purchaseCost)}</div>
             <div>客運載客：{latestQuarter.passengerCount} 人</div>
             <div>客運收入：{formatMoney(latestQuarter.passengerRevenue)}</div>
             <div>在途乘客：{latestQuarter.passengersInTransit ?? 0} 人｜在途貨物：{latestQuarter.freightInTransit ?? 0} 單位</div>
@@ -200,7 +200,7 @@ export default function CompanyOverview() {
           <div className="space-y-1 text-xs">
             <div>目的港：{latestReport.destinationName}</div>
             <div>營業收入：{formatMoney(latestReport.revenue)}</div>
-            <div>採購成本：{formatMoney(latestReport.purchaseCost)}</div>
+            <div>營運成本：{formatMoney(latestReport.purchaseCost)}</div>
             <div className={latestReport.profit < 0 ? 'font-bold text-red-800' : 'font-bold text-green-900'}>
               航次損益：{formatMoney(latestReport.profit)}
             </div>
