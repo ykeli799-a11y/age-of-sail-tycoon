@@ -156,8 +156,6 @@ export const simulateTransportQuarter = (
       );
       let daysRemaining = safeNonNegative(ship.daysRemaining ?? 0);
       let daysAvailable = quarterDays;
-      let legsThisShip = 0;
-      let returnedHomeThisQuarter = false;
 
       while (daysAvailable > 0) {
         const fromCity = cityById.get(currentCityId);
@@ -194,7 +192,7 @@ export const simulateTransportQuarter = (
         demand.freight -= freightUnits;
 
         const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
-        const distanceFactor = Math.max(1, (fareDistance ?? distance ?? 100) / 100);
+        const distanceFactor = 1 + (fareDistance ?? distance ?? 0) / 100;
         const passengerFare = fromCity.passengerFarePerPerson * distanceFactor;
         const freightFare = fromCity.freightFarePerUnit * distanceFactor;
         const revenue = passengerCount * passengerFare + freightUnits * freightFare;
@@ -220,17 +218,14 @@ export const simulateTransportQuarter = (
         report.operatingCost += operatingCost;
         company.cash += profit;
         daysAvailable -= legDays;
-        legsThisShip += 1;
         daysRemaining = 0;
         currentCityId = targetCityId;
 
         if (currentCityId === company.homeCityId) {
           report.completedRoundTrips += 1;
-          returnedHomeThisQuarter = true;
           targetCityId = assignedDestinationId;
         } else {
           targetCityId = company.homeCityId;
-          returnedHomeThisQuarter = false;
         }
       }
 
@@ -239,8 +234,6 @@ export const simulateTransportQuarter = (
       ship.daysRemaining = daysRemaining;
       if (daysRemaining > 0) report.shipsAtSea += 1;
       // An idle ship remains where its last leg ended; it is not teleported.
-      void legsThisShip;
-      void returnedHomeThisQuarter;
     });
 
     report.profit = report.revenue - report.operatingCost;
