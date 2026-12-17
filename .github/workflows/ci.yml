@@ -119,6 +119,7 @@ jobs:
               await page.screenshot({ path: 'game-mobile-status-panel.png', fullPage: false });
               await companyButton.click();
               await page.waitForTimeout(300);
+              await page.getByText(/可用容量 110/).waitFor({ timeout: 5000 });
               const rightBounds = await page.locator('.mobile-right-panel').boundingBox();
               if (!rightBounds || rightBounds.x + rightBounds.width > item.width + 1 || rightBounds.width < 100) {
                 throw new Error(`Company drawer did not open correctly: ${JSON.stringify(rightBounds)}`);
