@@ -215,6 +215,38 @@ jobs:
                 throw new Error('Saved-state reload failed on mobile: ' + JSON.stringify(browserErrors) + '; body=' + restoredBody);
               }
               await page.screenshot({ path: 'game-mobile-restored-save.png', fullPage: false });
+
+              // Run several additional seasons from the restored save. This
+              // catches long-run AI cash, save migration and React render regressions.
+              for (let season = 0; season < 4; season += 1) {
+                await page.getByRole('button', { name: /結束本季/ }).click();
+                await page.getByText(/結算完成/).waitFor({ timeout: 30000 });
+                await page.waitForTimeout(300);
+                const snapshot = await page.evaluate(() => {
+                  for (const key of Object.keys(window.localStorage)) {
+                    try {
+                      const value = JSON.parse(window.localStorage.getItem(key) || 'null');
+                      if (value && Array.isArray(value.aiCompanies)) return value;
+                    } catch {}
+                  }
+                  return null;
+                });
+                if (!snapshot || !Array.isArray(snapshot.aiCompanies)) {
+                  throw new Error('Quarterly save is missing AI company data');
+                }
+                for (const company of snapshot.aiCompanies) {
+                  if (!Number.isFinite(company.cash) || company.cash < 0) {
+                    throw new Error(`Invalid AI company cash after season ${season + 1}: ${JSON.stringify(company)}`);
+                  }
+                  if (!Array.isArray(company.fleetShipIds) || !Array.isArray(company.fleetVoyages)) {
+                    throw new Error(`Invalid AI fleet save after season ${season + 1}: ${company.id}`);
+                  }
+                }
+                if (browserErrors.length > 0) {
+                  throw new Error('Browser errors during multi-season simulation: ' + JSON.stringify(browserErrors));
+                }
+              }
+              console.log('Verified four additional quarters, AI cash and saved fleet state');
             }
             console.log(`Captured ${item.name}; title=${await page.title()}; canvases=${await page.locator('canvas').count()}`);
             await page.close();
