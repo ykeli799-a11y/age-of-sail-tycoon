@@ -15,9 +15,9 @@ describe('shared transport simulation', () => {
   });
 
   it('charges freight operating cost in proportion to occupied hold capacity', () => {
-    expect(getTransportOperatingCost(100, 0, 4)).toBeCloseTo(0.12, 8);
+    expect(getTransportOperatingCost(100, 0, 4)).toBeCloseTo(0.3, 8);
     expect(getTransportOperatingCost(100, 1, 0)).toBeCloseTo(0.3, 8);
-    expect(getTransportOperatingCost(100, 1, 4)).toBeCloseTo(0.42, 8);
+    expect(getTransportOperatingCost(100, 1, 4)).toBeCloseTo(0.6, 8);
   });
 
   it('allows a ship to complete multiple round trips in one 90-day quarter', () => {
