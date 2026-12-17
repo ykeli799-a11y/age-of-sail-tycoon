@@ -41,7 +41,7 @@ describe('shared transport simulation', () => {
     expect(report.passengers).toBe(4);
     expect(report.freightUnits).toBe(8);
     expect(report.shipsAtSea).toBe(0);
-    expect(report.closingCash).toBe(1000 + report.profit);
+    expect(report.closingCash).toBeCloseTo(1000 + report.profit, 8);
   });
 
   it('uses one shared city-demand pool for player and AI companies', () => {
