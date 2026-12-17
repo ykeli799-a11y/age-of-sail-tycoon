@@ -62,7 +62,7 @@ export const getPassengerEventMultiplier = (portId: string): number =>
 
 export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: string) => {
   const ship = state.fleets['1'].ships[shipNumber];
-  const originPortId = ship?.portId ?? TRADE_HOME_PORT_ID;
+  const originPortId = state.tradeBasePortId ?? ship?.portId ?? TRADE_HOME_PORT_ID;
   if (!ship || !destinationPortId || destinationPortId === originPortId) return null;
   const origin = getPortData(originPortId);
   const destination = getPortData(destinationPortId);
