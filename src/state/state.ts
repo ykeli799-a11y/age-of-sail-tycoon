@@ -265,6 +265,17 @@ export interface QuarterlyTradeReport {
   worldNews: WorldNewsItem[];
 }
 
+export type SubsidiaryType = 'hotel' | 'passengerOffice' | 'freightWarehouse';
+
+export interface CompanySubsidiary {
+  id: string;
+  type: SubsidiaryType;
+  portId: string;
+  purchasePrice: number;
+  quarterlyCost: number;
+  foundedQuarter: number;
+}
+
 export interface State {
   portId: string | null;
   buildingId: string | null;
@@ -299,6 +310,7 @@ export interface State {
   worldEvents: WorldEvent[];
   worldNews: WorldNewsItem[];
   routeDemandHistory: TransportRouteDemandHistory;
+  subsidiaries: CompanySubsidiary[];
 }
 
 type SavedState = Partial<
@@ -330,6 +342,7 @@ type SavedState = Partial<
     | 'worldEvents'
     | 'worldNews'
     | 'routeDemandHistory'
+    | 'subsidiaries'
     | 'seaArea'
     | 'wind'
     | 'current'
@@ -523,6 +536,15 @@ const loadSavedState = (): SavedState => {
             item && typeof item.id === 'string' &&
             typeof item.headline === 'string' && Number.isFinite(item.day))
         : [],
+      subsidiaries: Array.isArray(candidate.subsidiaries)
+        ? candidate.subsidiaries.filter((asset) =>
+            asset && typeof asset.id === 'string' &&
+            (asset.type === 'hotel' || asset.type === 'passengerOffice' || asset.type === 'freightWarehouse') &&
+            typeof asset.portId === 'string' &&
+            Number.isFinite(asset.purchasePrice) && Number.isFinite(asset.quarterlyCost) &&
+            Number.isFinite(asset.foundedQuarter),
+          )
+        : [],
       routeDemandHistory: candidate.routeDemandHistory && typeof candidate.routeDemandHistory === 'object'
         ? Object.fromEntries(Object.entries(candidate.routeDemandHistory).filter(([, entry]) =>
             entry && Number.isInteger(entry.consecutiveQuarters) && entry.consecutiveQuarters >= 1 &&
@@ -588,6 +610,7 @@ const state = {
   worldEvents: [],
   worldNews: [],
   routeDemandHistory: {},
+  subsidiaries: [],
   mates: [
     {
       sailorId: '1',
@@ -640,6 +663,7 @@ export const saveState = (): boolean => {
     worldEvents: state.worldEvents,
     worldNews: state.worldNews,
     routeDemandHistory: state.routeDemandHistory,
+    subsidiaries: state.subsidiaries,
     seaArea: state.seaArea,
     wind: state.wind,
     current: state.current,
