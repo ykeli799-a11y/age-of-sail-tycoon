@@ -72,4 +72,33 @@ describe('shared transport simulation', () => {
     expect(result.reports[1].passengers).toBe(0);
     expect(result.remainingRouteDemand['A:B'].passengers).toBe(0);
   });
+
+  it('keeps demand for different destinations independent', () => {
+    const result = simulateTransportQuarter(
+      [{
+        id: 'player',
+        name: '玩家公司',
+        homeCityId: 'A',
+        destinationCityId: 'B',
+        cash: 0,
+        ships: [{
+          id: 'ship-1',
+          capacity: 4,
+          speedKnots: 10,
+          operatingCostPerNauticalMile: 0,
+          destinationCityId: 'B',
+        }],
+      }],
+      [
+        { id: 'A', passengerDemand: 8, freightDemand: 8, passengerFarePerPerson: 10, freightFarePerUnit: 10 },
+        { id: 'B', passengerDemand: 8, freightDemand: 8, passengerFarePerPerson: 10, freightFarePerUnit: 10 },
+        { id: 'C', passengerDemand: 8, freightDemand: 8, passengerFarePerPerson: 10, freightFarePerUnit: 10 },
+      ],
+      () => 240,
+      1,
+    );
+
+    expect(result.remainingRouteDemand['A:B'].passengers).toBe(7);
+    expect(result.remainingRouteDemand['A:C'].passengers).toBe(8);
+  });
 });
