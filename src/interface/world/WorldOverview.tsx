@@ -180,7 +180,7 @@ export default function WorldOverview() {
           2.2,
         );
       });
-      state.aiCompanies.forEach((company, companyIndex) => {
+      state.aiCompanies.forEach((company) => {
         company.fleetVoyages.forEach((voyage) => {
           drawSeaRoute(
             company.homePortId,
