@@ -3,7 +3,7 @@ import { portAdjacentAt } from '../game/port/portUtils';
 import createPort from '../game/port/port';
 import Input from '../input';
 import updateInterface from './updateInterface';
-import { createQuarterlyTradeReport, updateGeneral } from './actionsPort';
+import { applyPendingTradeShipDispatches, createQuarterlyTradeReport, updateGeneral } from './actionsPort';
 import { runUnifiedTransportQuarter } from './unifiedTransportQuarter';
 import { advanceWorldEvents } from './worldEvents';
 import {
@@ -91,6 +91,8 @@ export const advanceQuarter = async (): Promise<boolean> => {
   quarterAdvanceInProgress = true;
 
   try {
+    if (!applyPendingTradeShipDispatches()) return false;
+
     const nextQuarter = Math.floor(state.timePassed / QUARTER_MINUTES) + 1;
     const startingTime = state.timePassed;
 
