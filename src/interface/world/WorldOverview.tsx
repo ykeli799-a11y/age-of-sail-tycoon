@@ -412,7 +412,6 @@ export default function WorldOverview() {
   const passengerQuote = routeLength > 0
     ? getPassengerServiceQuote(selectedShipNumber, activePortId)
     : null;
-  const passengerDemand = passengerQuote ?? undefined;
   const passengerFare = passengerQuote ?? undefined;
   const outboundFreight = routeLength > 0
     ? getFreightTransportQuote({
