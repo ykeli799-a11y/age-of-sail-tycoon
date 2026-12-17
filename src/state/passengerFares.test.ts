@@ -62,7 +62,16 @@ describe('getPassengerDemand', () => {
     expect(demand.demandMultiplier).toBe(1);
   });
 
-  it('creates stronger inbound demand toward a more commercial destination', () => {\n    const towardMajorCity = getPassengerDemand(200, 800);\n    const awayFromMajorCity = getPassengerDemand(800, 200);\n\n    expect(towardMajorCity.demand).toBe(26);\n    expect(awayFromMajorCity.demand).toBe(18);\n    expect(towardMajorCity.demand).toBeGreaterThan(awayFromMajorCity.demand);\n  });\n\n  it('raises and lowers demand with local world-event effects', () => {
+  it('creates stronger inbound demand toward a more commercial destination', () => {
+    const towardMajorCity = getPassengerDemand(200, 800);
+    const awayFromMajorCity = getPassengerDemand(800, 200);
+
+    expect(towardMajorCity.demand).toBe(26);
+    expect(awayFromMajorCity.demand).toBe(18);
+    expect(towardMajorCity.demand).toBeGreaterThan(awayFromMajorCity.demand);
+  });
+
+  it('raises and lowers demand with local world-event effects', () => {
     expect(getPassengerDemand(500, 500, 1.5).demand).toBe(33);
     expect(getPassengerDemand(500, 500, 0.5).demand).toBe(11);
   });
