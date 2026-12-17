@@ -255,6 +255,7 @@ const updatePlayerFleetAfterQuarter = (
     voyage.elapsedDays = daysRemaining > 0
       ? Math.max(0, travelDays - daysRemaining)
       : currentCityId === homeCityId ? 0 : travelDays;
+    voyage.daysRemaining = daysRemaining;
     voyage.routeLength = routeLength;
     voyage.distanceTravelled = 0;
     voyage.position = getPortData(currentCityId).position;
@@ -318,7 +319,7 @@ const updateAICompaniesAfterQuarter = (
 
     const beforePurchaseCash = startingCash.get(company.id) ?? company.cash;
     const overhead = Math.min(
-      Math.max(0, transportCompany.cash + report.profit),
+      Math.max(0, transportCompany.cash),
       Math.max(250, Math.round(beforePurchaseCash * 0.002)),
     );
     company.cash = transportCompany.cash - overhead;
