@@ -40,7 +40,7 @@ export default function QuarterControl() {
       const companiesProfit = companies.reduce((total, item) => total + item.profit, 0);
       setMessage(
         report
-          ? `第 ${report.quarter} 季結算完成｜玩家收入 ${formatMoney(report.revenue)}／成本 ${formatMoney(report.purchaseCost + (report.fleetPurchaseCost ?? 0))}／損益 ${formatMoney(report.profit)}｜事件預估收入損失 ${formatMoney(report.eventLoss ?? 0)}｜商會損益 ${formatMoney(companiesProfit)}`
+          ? `第 ${report.quarter} 季結算完成｜玩家收入 ${formatMoney(report.revenue)}／成本 ${formatMoney(report.purchaseCost + (report.fleetPurchaseCost ?? 0) + (report.subsidiaryCost ?? 0))}／損益 ${formatMoney(report.profit)}｜事件預估收入損失 ${formatMoney(report.eventLoss ?? 0)}｜商會損益 ${formatMoney(companiesProfit)}`
           : '本季結算完成。',
       );
     } catch {
@@ -75,7 +75,7 @@ export default function QuarterControl() {
       {latestReport && (
         <>
           <div className="hidden min-[901px]:block w-full text-right text-[9px] leading-3 text-[#765632]">
-            上季：收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0))}｜玩家損益 {formatMoney(latestReport.profit)}｜商會成本 {formatMoney(rivalExpenses)}／損益 {formatMoney(rivalProfit)}｜事件 {latestWorldNews.length} 則
+            上季：收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0) + (latestReport.subsidiaryCost ?? 0))}｜玩家損益 {formatMoney(latestReport.profit)}｜商會成本 {formatMoney(rivalExpenses)}／損益 {formatMoney(rivalProfit)}｜事件 {latestWorldNews.length} 則
           </div>
           <details className="w-full rounded border border-[#d8bd83] bg-[#314355] text-left text-[11px] text-[#fff4d8]">
             <summary className="cursor-pointer px-2 py-2 font-bold">
