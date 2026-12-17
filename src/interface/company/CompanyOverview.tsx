@@ -12,8 +12,8 @@ export default function CompanyOverview() {
     (sum, report) => sum + report.completedVoyages,
     0,
   );
-  const totalRevenue = tradeRecords.reduce((sum, report) => sum + report.revenue, 0);
-  const totalProfit = tradeRecords.reduce((sum, report) => sum + report.profit, 0);
+  const totalRevenue = state.quarterlyTradeReports.reduce((sum, report) => sum + report.revenue, 0);
+  const totalProfit = state.quarterlyTradeReports.reduce((sum, report) => sum + report.profit, 0);
   const latestQuarter = state.quarterlyTradeReports[0];
   const latestReport = tradeRecords[0];
 
