@@ -54,7 +54,7 @@ const passengerEventFactor = (type: string): number => {
   return 1;
 };
 
-const getPassengerEventMultiplier = (portId: string): number =>
+export const getPassengerEventMultiplier = (portId: string): number =>
   getActiveWorldEvents(portId).reduce(
     (factor, event) => factor * passengerEventFactor(event.type),
     1,
