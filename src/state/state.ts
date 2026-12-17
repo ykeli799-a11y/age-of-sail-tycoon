@@ -201,6 +201,7 @@ export interface AICompanyQuarterlyReport {
   passengerCount: number;
   passengerRevenue: number;
   passengerCost: number;
+  overheadCost?: number;
   passengersDispatched: number;
   passengerVoyages: number;
   activeRoutes: number;
