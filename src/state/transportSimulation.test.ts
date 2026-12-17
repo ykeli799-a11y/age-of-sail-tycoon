@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  getTransportTravelDays,
+  simulateTransportQuarter,
+  TRANSPORT_QUARTER_DAYS,
+} from './transportSimulation';
+
+describe('shared transport simulation', () => {
+  it('converts sea distance and ship speed into whole travel days', () => {
+    expect(getTransportTravelDays(240, 10)).toBe(1);
+    expect(getTransportTravelDays(480, 10)).toBe(2);
+    expect(getTransportTravelDays(0, 10)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('allows a ship to complete multiple round trips in one 90-day quarter', () => {
+    const result = simulateTransportQuarter(
+      [{
+        id: 'player',
+        name: '玩家公司',
+        homeCityId: 'A',
+        destinationCityId: 'B',
+        cash: 1000,
+        ships: [{
+          id: 'ship-1',
+          capacity: 12,
+          speedKnots: 10,
+          operatingCostPerNauticalMile: 0.01,
+        }],
+      }],
+      [
+        { id: 'A', passengerDemand: 2, freightDemand: 4, passengerFarePerPerson: 100, freightFarePerUnit: 10 },
+        { id: 'B', passengerDemand: 2, freightDemand: 4, passengerFarePerPerson: 100, freightFarePerUnit: 10 },
+      ],
+      (from, to) => from === to ? undefined : 240,
+    );
+
+    const report = result.reports[0];
+    expect(report.completedLegs).toBe(TRANSPORT_QUARTER_DAYS);
+    expect(report.completedRoundTrips).toBe(TRANSPORT_QUARTER_DAYS / 2);
+    expect(report.passengers).toBe(4);
+    expect(report.freightUnits).toBe(8);
+    expect(report.shipsAtSea).toBe(0);
+    expect(report.closingCash).toBe(1000 + report.profit);
+  });
+
+  it('uses one shared city-demand pool for player and AI companies', () => {
+    const companies = ['player', 'rival'].map((id) => ({
+      id,
+      name: id,
+      homeCityId: 'A',
+      destinationCityId: 'B',
+      cash: 0,
+      ships: [{
+        id: `${id}-ship`,
+        capacity: 8,
+        speedKnots: 10,
+        operatingCostPerNauticalMile: 0,
+      }],
+    }));
+    const result = simulateTransportQuarter(
+      companies,
+      [
+        { id: 'A', passengerDemand: 1, freightDemand: 0, passengerFarePerPerson: 50, freightFarePerUnit: 0 },
+        { id: 'B', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 50, freightFarePerUnit: 0 },
+      ],
+      () => 240,
+      1,
+    );
+
+    expect(result.reports[0].passengers).toBe(1);
+    expect(result.reports[1].passengers).toBe(0);
+    expect(result.remainingCityDemand.A.passengers).toBe(0);
+  });
+});
