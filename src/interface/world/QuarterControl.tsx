@@ -103,6 +103,9 @@ export default function QuarterControl() {
                     <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
                       <span>收入：{formatMoney(report.revenue)}</span>
                       <span>總成本：{formatMoney(report.purchaseCost + report.fleetPurchaseCost)}</span>
+                      <span>客貨運輸成本：{formatMoney(report.passengerCost)}</span>
+                      <span>管理費：{formatMoney(report.overheadCost ?? Math.max(0, report.purchaseCost - report.passengerCost))}</span>
+                      <span>購船支出：{formatMoney(report.fleetPurchaseCost)}</span>
                       <span>損益：{formatMoney(report.profit)}</span>
                       <span>現金：{formatMoney(report.closingCash)}</span>
                       <span>旅客：{report.passengerCount} 人</span>
