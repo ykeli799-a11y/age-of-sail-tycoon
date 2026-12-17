@@ -29,7 +29,7 @@ jobs:
       - name: Generate verified regional route matrix and runtime lookup
         run: pnpm exec jiti scripts/generate-regional-route-matrix.ts
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm exec tsc --noEmit
       - name: Run unit tests
         run: pnpm exec vitest run
       - name: Upload regional sea-route distance matrix
@@ -41,7 +41,7 @@ jobs:
       - name: Build game for repository preview path
         env:
           PUBLIC_PATH: /age-of-sail-tycoon/
-        run: pnpm build
+        run: pnpm exec vite build
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Capture desktop and mobile game screens
