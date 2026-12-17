@@ -121,6 +121,11 @@ jobs:
               await aiReportHeading.scrollIntoViewIfNeeded();
               await page.waitForTimeout(250);
               await page.screenshot({ path: 'game-mobile-company-report-details.png', fullPage: false });
+              await page.locator('.mobile-right-panel').evaluate((element) => {
+                element.scrollTop = element.scrollHeight;
+              });
+              await page.waitForTimeout(250);
+              await page.screenshot({ path: 'game-mobile-company-report-details-bottom.png', fullPage: false });
               console.log('Verified both mobile drawers and AI company reports');
             }
             console.log(`Captured ${item.name}; title=${await page.title()}; canvases=${await page.locator('canvas').count()}`);
@@ -139,4 +144,5 @@ jobs:
             game-mobile-company-panel.png
             game-mobile-quarterly-report.png
             game-mobile-company-report-details.png
+            game-mobile-company-report-details-bottom.png
           retention-days: 7
