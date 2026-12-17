@@ -48,7 +48,7 @@ jobs:
           import fs from 'node:fs';
           import path from 'node:path';
           const dir = 'build/assets';
-          const js = fs.readdirSync(dir).find((name) => /^index-.*\\.js$/.test(name));
+          const js = fs.readdirSync(dir).find((name) => /^index-.*\.js$/.test(name));
           if (!js) throw new Error('Production JavaScript bundle not found');
           const mapPath = path.join(dir, js + '.map');
           if (!fs.existsSync(mapPath)) throw new Error('Production source map not found');
