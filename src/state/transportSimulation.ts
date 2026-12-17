@@ -22,6 +22,10 @@ export interface TransportShip {
   capacity: number;
   speedKnots: number;
   operatingCostPerNauticalMile: number;
+  durability?: number;
+  weapons?: number;
+  eventLossOnboard?: number;
+  eventNameOnboard?: string;
   currentCityId?: string;
   destinationCityId?: string;
   targetCityId?: string;
@@ -50,6 +54,8 @@ export interface TransportLegReport {
   distanceNauticalMiles: number;
   travelDays: number;
   completedRoundTrip: boolean;
+  eventLoss: number;
+  eventName?: string;
   passengers: number;
   freightUnits: number;
   passengerRevenue: number;
@@ -68,6 +74,7 @@ export interface TransportCompanyQuarterReport {
   freightUnits: number;
   passengersInTransit: number;
   freightInTransit: number;
+  eventLoss: number;
   passengerRevenue: number;
   freightRevenue: number;
   revenue: number;
@@ -94,7 +101,21 @@ export interface TransportRouteFares {
   freightFarePerUnit: number;
 }
 
+export interface TransportHazard {
+  name: string;
+  type: 'combat' | 'weather';
+  probability: number;
+  lossRate: number;
+}
+
 export interface TransportSimulationOptions {
+  getHazard?: (
+    company: TransportCompany,
+    ship: TransportShip,
+    fromCity: TransportCity,
+    toCity: TransportCity,
+  ) => TransportHazard | undefined;
+  random?: () => number;
   getRouteDemand?: (
     fromCity: TransportCity,
     toCity: TransportCity,
@@ -197,6 +218,7 @@ export const simulateTransportQuarter = (
       freightUnits: 0,
       passengersInTransit: 0,
       freightInTransit: 0,
+      eventLoss: 0,
       passengerRevenue: 0,
       freightRevenue: 0,
       revenue: 0,
@@ -316,6 +338,48 @@ export const simulateTransportQuarter = (
           }
         }
 
+        if (ship.eventLossOnboard === undefined) {
+          ship.eventLossOnboard = 0;
+          ship.eventNameOnboard = undefined;
+          const hazard = options.getHazard?.(company, ship, fromCity, toCity);
+          if (hazard) {
+            const durability = Math.min(100, safeNonNegative(ship.durability ?? 50));
+            const weapons = Math.min(40, safeNonNegative(ship.weapons ?? 0));
+            const combatProtection = hazard.type === 'combat'
+              ? 1 - Math.min(0.7, (weapons / 40) * 0.7)
+              : 1 - Math.min(0.5, (durability / 100) * 0.5);
+            const probability = Math.max(
+              0,
+              Math.min(1, safeNonNegative(hazard.probability) * combatProtection),
+            );
+            const roll = options.random?.() ?? Math.random();
+            if (roll < probability) {
+              const durabilityProtection = 1 - Math.min(0.65, (durability / 100) * 0.65);
+              const weaponsProtection = hazard.type === 'combat'
+                ? 1 - Math.min(0.65, (weapons / 40) * 0.65)
+                : 1;
+              const lossRate = Math.max(
+                0,
+                Math.min(0.5, safeNonNegative(hazard.lossRate) * durabilityProtection * weaponsProtection),
+              );
+              const passengerLoss = Math.min(
+                Math.floor(safeNonNegative(ship.passengersOnboard)),
+                Math.ceil(safeNonNegative(ship.passengersOnboard) * lossRate),
+              );
+              const freightLoss = Math.min(
+                Math.floor(safeNonNegative(ship.freightOnboard)),
+                Math.ceil(safeNonNegative(ship.freightOnboard) * lossRate),
+              );
+              ship.passengersOnboard = Math.max(0, safeNonNegative(ship.passengersOnboard) - passengerLoss);
+              ship.freightOnboard = Math.max(0, safeNonNegative(ship.freightOnboard) - freightLoss);
+              ship.eventLossOnboard =
+                passengerLoss * safeNonNegative(ship.passengerFareOnboard) +
+                freightLoss * safeNonNegative(ship.freightFareOnboard);
+              ship.eventNameOnboard = hazard.name;
+            }
+          }
+        }
+
         if (legDays > daysAvailable) {
           daysRemaining = legDays - daysAvailable;
           daysAvailable = 0;
@@ -332,6 +396,8 @@ export const simulateTransportQuarter = (
         );
         const revenue = passengerRevenue + freightRevenue;
         const operatingCost = Math.round(safeNonNegative(ship.operatingCostOnboard));
+        const eventLoss = Math.round(safeNonNegative(ship.eventLossOnboard ?? 0));
+        const eventName = ship.eventNameOnboard;
         const profit = revenue - operatingCost;
 
         const completedRoundTrip =
@@ -344,6 +410,8 @@ export const simulateTransportQuarter = (
           distanceNauticalMiles: distance as number,
           travelDays: legDays,
           completedRoundTrip,
+          eventLoss,
+          ...(eventName ? { eventName } : {}),
           passengers: passengerCount,
           freightUnits,
           passengerRevenue,
@@ -359,12 +427,15 @@ export const simulateTransportQuarter = (
         report.freightRevenue += freightRevenue;
         report.revenue += revenue;
         report.operatingCost += operatingCost;
+        report.eventLoss += eventLoss;
         company.cash += profit;
         ship.passengersOnboard = undefined;
         ship.freightOnboard = undefined;
         ship.passengerFareOnboard = undefined;
         ship.freightFareOnboard = undefined;
         ship.operatingCostOnboard = undefined;
+        ship.eventLossOnboard = undefined;
+        ship.eventNameOnboard = undefined;
         daysAvailable -= legDays;
         daysRemaining = 0;
         currentCityId = targetCityId;
