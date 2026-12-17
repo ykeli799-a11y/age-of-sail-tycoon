@@ -62,7 +62,7 @@ const createEvent = (day: number): WorldEvent => {
     duration = 7;
     priceMultiplier = 1.18;
     stockMultiplier = 0.82;
-  } else if (roll < 0.39) {
+  } else if (roll < 0.35) {
     type = 'fashion';
     scope = 'region';
     category = randomItem(categories);
@@ -71,7 +71,7 @@ const createEvent = (day: number): WorldEvent => {
     duration = 24;
     priceMultiplier = 1.32;
     stockMultiplier = 0.9;
-  } else if (roll < 0.56) {
+  } else if (roll < 0.5) {
     type = 'disease';
     title = '疫病蔓延';
     description = `${t(port.name)}傳出疫病，居民活動與生產受阻，糧食及飲用品供應緊縮。`;
@@ -79,7 +79,7 @@ const createEvent = (day: number): WorldEvent => {
     priceMultiplier = 1.38;
     stockMultiplier = 0.55;
     category = '飲食';
-  } else if (roll < 0.72) {
+  } else if (roll < 0.63) {
     type = 'war';
     scope = 'region';
     title = '地區爆發戰事';
@@ -87,7 +87,7 @@ const createEvent = (day: number): WorldEvent => {
     duration = 35;
     priceMultiplier = 1.3;
     stockMultiplier = 0.58;
-  } else if (roll < 0.88) {
+  } else if (roll < 0.76) {
     type = 'storm';
     scope = 'region';
     title = '猛烈風暴警報';
@@ -95,6 +95,14 @@ const createEvent = (day: number): WorldEvent => {
     duration = 6;
     priceMultiplier = 1.12;
     stockMultiplier = 0.72;
+  } else if (roll < 0.88) {
+    type = 'pirates';
+    scope = 'region';
+    title = '海盜出沒警報';
+    description = `${regionNames[regionId] || '周邊海域'}傳出海盜襲擊商船的消息，武裝較弱的船隻可能遭到掠奪。`;
+    duration = 12;
+    priceMultiplier = 1.2;
+    stockMultiplier = 0.78;
   } else {
     type = 'seaMonster';
     scope = 'region';
