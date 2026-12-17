@@ -166,9 +166,15 @@ export default function WorldOverview() {
       markerContext.clearRect(0, 0, WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
 
       state.tradeVoyages.forEach((voyage, index) => {
+        const ship = state.fleets['1'].ships[voyage.shipNumber];
+        const isReturning = voyage.status === 'returning' || voyage.status === 'atDestination';
+        const currentCityId = ship?.portId ?? (
+          isReturning ? voyage.destinationPortId : voyage.originPortId
+        );
+        const targetCityId = isReturning ? companyHomePortId : voyage.destinationPortId;
         drawSeaRoute(
-          voyage.originPortId,
-          voyage.destinationPortId,
+          currentCityId,
+          targetCityId,
           index === 0 ? 'rgba(118, 76, 28, 0.9)' : 'rgba(36, 112, 145, 0.9)',
           2.2,
         );
@@ -228,22 +234,23 @@ export default function WorldOverview() {
         const ship = state.fleets['1'].ships[voyage.shipNumber];
         if (!ship) return;
 
-        const origin = getPortData(voyage.originPortId);
-        const destination = getPortData(voyage.destinationPortId);
-        const route = getCachedSeaRoute(voyage.originPortId, voyage.destinationPortId);
-        const activeRoute = route && voyage.status === 'returning' ? [...route].reverse() : route;
+        const isReturning = voyage.status === 'returning' || voyage.status === 'atDestination';
+        const currentCityId = ship.portId ?? (
+          isReturning ? voyage.destinationPortId : voyage.originPortId
+        );
+        const targetCityId = isReturning ? companyHomePortId : voyage.destinationPortId;
+        const origin = getPortData(currentCityId);
+        const destination = getPortData(targetCityId);
+        const activeRoute = getCachedSeaRoute(currentCityId, targetCityId);
         const routeLength = activeRoute ? getSeaRouteLength(activeRoute) : 0;
         const travelDays = Math.max(1, voyage.travelDays);
         const daysRemaining = Math.max(0, voyage.daysRemaining ?? 0);
-        const atLegStart = (ship.portId ?? companyHomePortId) === (
-          voyage.status === 'returning' ? voyage.destinationPortId : voyage.originPortId
-        );
         const progress = daysRemaining > 0
           ? Math.max(0, Math.min(1, 1 - daysRemaining / travelDays))
-          : atLegStart ? 0 : 1;
+          : 0;
         const position = activeRoute && activeRoute.length > 1
           ? getPositionAtSeaRouteDistance(activeRoute, routeLength * progress)
-          : (voyage.position || origin.position);
+          : origin.position;
 
         markerContext.beginPath();
         markerContext.strokeStyle = index === 0 ? '#ffe08a' : '#7ddcff';
