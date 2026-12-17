@@ -49,6 +49,7 @@ export interface TransportLegReport {
   toCityId: string;
   distanceNauticalMiles: number;
   travelDays: number;
+  completedRoundTrip: boolean;
   passengers: number;
   freightUnits: number;
   passengerRevenue: number;
@@ -314,12 +315,16 @@ export const simulateTransportQuarter = (
         const operatingCost = Math.round(safeNonNegative(ship.operatingCostOnboard));
         const profit = revenue - operatingCost;
 
+        const completedRoundTrip =
+          targetCityId === company.homeCityId &&
+          currentCityId === assignedDestinationId;
         report.legs.push({
           shipId: ship.id,
           fromCityId: currentCityId,
           toCityId: targetCityId,
           distanceNauticalMiles: distance as number,
           travelDays: legDays,
+          completedRoundTrip,
           passengers: passengerCount,
           freightUnits,
           passengerRevenue,
@@ -345,8 +350,10 @@ export const simulateTransportQuarter = (
         daysRemaining = 0;
         currentCityId = targetCityId;
 
-        if (currentCityId === company.homeCityId) {
+        if (completedRoundTrip) {
           report.completedRoundTrips += 1;
+        }
+        if (currentCityId === company.homeCityId) {
           targetCityId = assignedDestinationId;
         } else {
           targetCityId = company.homeCityId;
