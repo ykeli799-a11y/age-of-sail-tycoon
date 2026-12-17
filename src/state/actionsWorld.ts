@@ -6,6 +6,7 @@ import updateInterface from './updateInterface';
 import { applyPendingTradeShipDispatches, createQuarterlyTradeReport, updateGeneral } from './actionsPort';
 import { runUnifiedTransportQuarter } from './unifiedTransportQuarter';
 import { advanceWorldEvents } from './worldEvents';
+import { settleSubsidiaryQuarterlyCosts } from './actionsSubsidiaries';
 import {
   getCurrent,
   getIsSummer,
@@ -105,6 +106,7 @@ export const advanceQuarter = async (): Promise<boolean> => {
     }
 
     runUnifiedTransportQuarter(nextQuarter);
+    settleSubsidiaryQuarterlyCosts();
     createQuarterlyTradeReport();
     updateGeneral();
     return true;
