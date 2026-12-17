@@ -122,7 +122,7 @@ jobs:
               await aiReportHeading.scrollIntoViewIfNeeded();
               await page.waitForTimeout(250);
               await page.screenshot({ path: 'game-mobile-company-report-details.png', fullPage: false });
-              await page.locator('.mobile-right-panel > div').evaluate((element) => {
+              await page.locator('.mobile-right-panel > div.overflow-y-auto').evaluate((element) => {
                 element.scrollTop = element.scrollHeight;
               });
               await page.waitForTimeout(250);
