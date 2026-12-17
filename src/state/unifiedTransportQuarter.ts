@@ -19,6 +19,7 @@ import {
   type TransportCompanyQuarterReport,
   type TransportCity,
   type TransportShip,
+  type TransportSimulationOptions,
 } from './transportSimulation';
 
 const PASSENGER_OPERATING_COST_PER_MAP_UNIT = 0.03;
@@ -39,7 +40,7 @@ const getNauticalMiles = (fromCityId: string, toCityId: string): number | undefi
   return distance === undefined ? undefined : distance * 10;
 };
 
-const getTransportOptions = () => ({
+const getTransportOptions = (): TransportSimulationOptions => ({
   getRouteDemand: (fromCity: TransportCity, toCity: TransportCity) => {
     const routeLength = getPassengerRouteDistance(fromCity.id, toCity.id);
     if (routeLength === undefined) return { passengers: 0, freight: 0 };
