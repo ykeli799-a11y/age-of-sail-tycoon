@@ -222,6 +222,46 @@ export const buyUsedShip = (id: string, shipName: string) => {
 
 export const SELL_SHIP_MODIFIER = 0.5;
 
+/** A vessel can only be sold while safely docked at the company's own base. */
+export const canSellTransportShip = (shipNumber: number): boolean => {
+  const ship = state.fleets['1'].ships[shipNumber];
+  if (!ship) return false;
+  const homePortId = state.tradeBasePortId ?? TRADE_HOME_PORT_ID;
+  if ((ship.portId ?? homePortId) !== homePortId) return false;
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  if (state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) return false;
+  if (ship.cargo.some((item) => item.quantity > 0)) return false;
+  return true;
+};
+
+/** Sell one docked vessel; sale value reflects its remaining durability. */
+export const sellTransportShip = (shipNumber: number): boolean => {
+  if (!canSellTransportShip(shipNumber)) return false;
+  const fleet = getPlayerFleet();
+  const ship = fleet[shipNumber];
+  const design = shipData[ship.id];
+  if (!design) return false;
+
+  const saleValue = Math.round(
+    design.basePrice * SELL_SHIP_MODIFIER *
+    Math.max(0, Math.min(1, ship.durability / Math.max(1, design.durability))),
+  );
+  fleet.splice(shipNumber, 1);
+  pendingTradeDispatches.delete(shipNumber);
+
+  state.mates.forEach((mate) => {
+    if (mate.role === shipNumber) mate.role = null;
+    else if (mate.role !== null && mate.role > shipNumber) mate.role -= 1;
+  });
+  if (fleet.length && !state.mates.some((mate) => mate.role === 0)) {
+    state.mates[0].role = 0;
+  }
+
+  state.gold += saleValue;
+  updateGeneral();
+  return true;
+};
+
 export const sellShipNumber = (shipNumber: number) => {
   if (state.tradeVoyages.length) return;
   const { id } = getPlayerFleetShip(shipNumber);
