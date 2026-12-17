@@ -473,4 +473,72 @@ describe('shared transport simulation', () => {
     expect(slow.closingCash).toBe(500 + slow.profit);
   });
 
+
+  it('preserves onboard cargo and rolls a voyage hazard only once across quarters', () => {
+    let randomCalls = 0;
+    let demandCalls = 0;
+    const company = {
+      id: 'player',
+      name: '玩家公司',
+      homeCityId: 'A',
+      destinationCityId: 'B',
+      cash: 0,
+      ships: [{
+        id: 'ship-1',
+        capacity: 8,
+        speedKnots: 5,
+        operatingCostPerNauticalMile: 0,
+      }],
+    };
+    const cities = [
+      { id: 'A', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 0, freightFarePerUnit: 0 },
+      { id: 'B', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 0, freightFarePerUnit: 0 },
+    ];
+    const options = {
+      getRouteDemand: () => {
+        demandCalls += 1;
+        return { passengers: 2, freight: 0 };
+      },
+      getRouteFares: () => ({ passengerFarePerPerson: 40, freightFarePerUnit: 0 }),
+      getOperatingCost: () => 12,
+      getHazard: () => ({
+        name: '航程風暴',
+        type: 'weather' as const,
+        probability: 1,
+        lossRate: 0,
+      }),
+      random: () => {
+        randomCalls += 1;
+        return 0;
+      },
+    };
+
+    const firstQuarter = simulateTransportQuarter(
+      [company],
+      cities,
+      () => 2400,
+      10,
+      options,
+    );
+    expect(firstQuarter.reports[0].passengersInTransit).toBe(2);
+    expect(firstQuarter.companies[0].ships[0].daysRemaining).toBe(10);
+    expect(randomCalls).toBe(1);
+    expect(demandCalls).toBe(1);
+
+    const secondQuarter = simulateTransportQuarter(
+      firstQuarter.companies,
+      cities,
+      () => 2400,
+      10,
+      options,
+    );
+    expect(secondQuarter.reports[0].passengers).toBe(2);
+    expect(secondQuarter.reports[0].revenue).toBe(80);
+    expect(secondQuarter.reports[0].operatingCost).toBe(12);
+    expect(secondQuarter.reports[0].profit).toBe(68);
+    expect(secondQuarter.reports[0].closingCash).toBe(68);
+    expect(randomCalls).toBe(1);
+    expect(demandCalls).toBe(1);
+  });
+
 });
