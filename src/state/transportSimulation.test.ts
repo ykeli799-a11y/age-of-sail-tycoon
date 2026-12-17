@@ -73,6 +73,42 @@ describe('shared transport simulation', () => {
     expect(result.remainingRouteDemand['A:B'].passengers).toBe(0);
   });
 
+  it('uses the same route demand, fare, and cost callbacks for every company', () => {
+    const companies = ['player', 'rival'].map((id) => ({
+      id,
+      name: id,
+      homeCityId: 'A',
+      destinationCityId: 'B',
+      cash: 0,
+      ships: [{
+        id: `${id}-ship`,
+        capacity: 8,
+        speedKnots: 10,
+        operatingCostPerNauticalMile: 0,
+      }],
+    }));
+    const result = simulateTransportQuarter(
+      companies,
+      [
+        { id: 'A', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 0, freightFarePerUnit: 0 },
+        { id: 'B', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 0, freightFarePerUnit: 0 },
+      ],
+      () => 240,
+      1,
+      {
+        getRouteDemand: () => ({ passengers: 1, freight: 2 }),
+        getRouteFares: () => ({ passengerFarePerPerson: 50, freightFarePerUnit: 10 }),
+        getOperatingCost: (_company, _ship, _from, _to, _distance, passengers) => passengers * 5,
+      },
+    );
+
+    expect(result.reports[0].revenue).toBe(70);
+    expect(result.reports[0].operatingCost).toBe(5);
+    expect(result.reports[0].profit).toBe(65);
+    expect(result.reports[1].revenue).toBe(0);
+    expect(result.reports[1].operatingCost).toBe(0);
+  });
+
   it('keeps demand for different destinations independent', () => {
     const result = simulateTransportQuarter(
       [{
