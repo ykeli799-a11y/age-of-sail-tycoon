@@ -4,10 +4,10 @@ import state from '../../state/state';
 import type { WorldNewsItem } from '../../state/state';
 
 const severityStyle: Record<WorldNewsItem['severity'], string> = {
-  good: 'text-green-950',
-  warning: 'text-[#60400e]',
-  danger: 'text-red-950',
-  info: 'text-[#44351f]',
+  good: 'text-emerald-200',
+  warning: 'text-amber-200',
+  danger: 'text-red-200',
+  info: 'text-slate-100',
 };
 
 export default function WorldNewsTicker() {
@@ -33,7 +33,7 @@ export default function WorldNewsTicker() {
     : message;
 
   return (
-    <div className={`mb-1 flex h-7 shrink-0 items-center overflow-hidden text-xs ${item ? severityStyle[item.severity] : severityStyle.info}`} aria-live="polite">
+    <div className={`flex h-7 items-center overflow-hidden border-t border-[#d8bd83] bg-[#202d3b]/95 px-3 text-xs shadow-lg ${item ? severityStyle[item.severity] : severityStyle.info}`} aria-live="polite">
       <strong className="mr-3 shrink-0">世界快報</strong>
       <div className="min-w-0 flex-1 overflow-hidden">
         <span
