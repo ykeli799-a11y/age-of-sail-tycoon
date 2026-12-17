@@ -64,6 +64,11 @@ jobs:
           ]) {
             const page = await browser.newPage({ viewport: { width: item.width, height: item.height }, deviceScaleFactor: 1 });
             await page.goto('http://127.0.0.1:4173/age-of-sail-tycoon/', { waitUntil: 'networkidle', timeout: 30000 });
+            const browserErrors = [];
+            page.on('pageerror', (error) => browserErrors.push(error.stack || error.message));
+            page.on('console', (message) => {
+              if (message.type() === 'error') browserErrors.push(message.text());
+            });
             const worldMapButton = page.getByText('世界地圖', { exact: true });
             if (await worldMapButton.count()) {
               const bounds = await worldMapButton.first().boundingBox();
@@ -78,6 +83,7 @@ jobs:
             }
             await page.waitForTimeout(4000);
             await page.screenshot({ path: item.name, fullPage: false });
+            console.log(`PAGE ${item.name}: ${JSON.stringify({ body: (await page.locator('body').innerText()).slice(0, 4000), errors: browserErrors, gameHtml: (await page.locator('#game').innerHTML().catch(() => '')).slice(0, 1200) })}`);
             if (item.name === 'game-mobile.png') {
               const sevilleButton = page.getByRole('button', { name: '選擇港口：塞維亞' });
               if (await sevilleButton.count() !== 1) {
