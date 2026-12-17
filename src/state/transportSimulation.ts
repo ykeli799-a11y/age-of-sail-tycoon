@@ -1,0 +1,249 @@
+/**
+ * Shared, deterministic transport economy used by player and AI companies.
+ * One call resolves one 90-day quarter; no real-time sailing or legacy market state.
+ */
+
+export const TRANSPORT_QUARTER_DAYS = 90;
+export const PASSENGER_CAPACITY_UNITS = 4;
+
+export interface TransportCity {
+  id: string;
+  passengerDemand: number;
+  freightDemand: number;
+  passengerFarePerPerson: number;
+  freightFarePerUnit: number;
+  demandMultiplier?: number;
+}
+
+export interface TransportShip {
+  id: string;
+  capacity: number;
+  speedKnots: number;
+  operatingCostPerNauticalMile: number;
+  currentCityId?: string;
+  targetCityId?: string;
+  daysRemaining?: number;
+}
+
+export interface TransportCompany {
+  id: string;
+  name: string;
+  homeCityId: string;
+  destinationCityId: string;
+  cash: number;
+  ships: TransportShip[];
+}
+
+export interface TransportLegReport {
+  shipId: string;
+  fromCityId: string;
+  toCityId: string;
+  distanceNauticalMiles: number;
+  travelDays: number;
+  passengers: number;
+  freightUnits: number;
+  revenue: number;
+  operatingCost: number;
+  profit: number;
+}
+
+export interface TransportCompanyQuarterReport {
+  companyId: string;
+  companyName: string;
+  completedRoundTrips: number;
+  completedLegs: number;
+  passengers: number;
+  freightUnits: number;
+  revenue: number;
+  operatingCost: number;
+  profit: number;
+  closingCash: number;
+  shipsAtSea: number;
+  legs: TransportLegReport[];
+}
+
+export interface TransportQuarterResult {
+  companies: TransportCompany[];
+  reports: TransportCompanyQuarterReport[];
+  remainingCityDemand: Record<string, { passengers: number; freight: number }>;
+}
+
+export type SeaDistanceLookup = (fromCityId: string, toCityId: string) => number | undefined;
+
+const safeNonNegative = (value: number): number =>
+  Number.isFinite(value) ? Math.max(0, value) : 0;
+
+export const getTransportTravelDays = (
+  distanceNauticalMiles: number,
+  speedKnots: number,
+): number => {
+  if (
+    !Number.isFinite(distanceNauticalMiles) ||
+    distanceNauticalMiles <= 0 ||
+    !Number.isFinite(speedKnots) ||
+    speedKnots <= 0
+  ) return Number.POSITIVE_INFINITY;
+
+  return Math.max(1, Math.ceil(distanceNauticalMiles / (speedKnots * 24)));
+};
+
+/**
+ * Runs every company through the same rules. City demand is a shared pool,
+ * so player and AI dispatches compete for the same available passengers/cargo.
+ * A ship alternates between its company base and its assigned destination and
+ * can complete as many legs/round trips as fit inside the quarter.
+ */
+export const simulateTransportQuarter = (
+  companies: readonly TransportCompany[],
+  cities: readonly TransportCity[],
+  getSeaDistance: SeaDistanceLookup,
+  quarterDays = TRANSPORT_QUARTER_DAYS,
+): TransportQuarterResult => {
+  if (!Number.isFinite(quarterDays) || quarterDays < 0) {
+    throw new Error('Quarter length must be a non-negative number of days.');
+  }
+
+  const cityById = new Map(cities.map((city) => [city.id, city]));
+  const remainingCityDemand: TransportQuarterResult['remainingCityDemand'] = {};
+  cities.forEach((city) => {
+    const multiplier = safeNonNegative(city.demandMultiplier ?? 1);
+    remainingCityDemand[city.id] = {
+      passengers: Math.floor(safeNonNegative(city.passengerDemand) * multiplier),
+      freight: Math.floor(safeNonNegative(city.freightDemand) * multiplier),
+    };
+  });
+
+  const nextCompanies = companies.map((company) => ({
+    ...company,
+    ships: company.ships.map((ship) => ({ ...ship })),
+  }));
+  const reports: TransportCompanyQuarterReport[] = [];
+
+  // Stable ordering makes a saved quarter reproducible and debuggable.
+  nextCompanies.forEach((company) => {
+    const report: TransportCompanyQuarterReport = {
+      companyId: company.id,
+      companyName: company.name,
+      completedRoundTrips: 0,
+      completedLegs: 0,
+      passengers: 0,
+      freightUnits: 0,
+      revenue: 0,
+      operatingCost: 0,
+      profit: 0,
+      closingCash: company.cash,
+      shipsAtSea: 0,
+      legs: [],
+    };
+
+    company.ships.forEach((ship) => {
+      if (
+        !cityById.has(company.homeCityId) ||
+        !cityById.has(company.destinationCityId) ||
+        company.homeCityId === company.destinationCityId ||
+        safeNonNegative(ship.capacity) <= 0 ||
+        safeNonNegative(ship.speedKnots) <= 0
+      ) return;
+
+      let currentCityId = ship.currentCityId ?? company.homeCityId;
+      let targetCityId = ship.targetCityId ?? (
+        currentCityId === company.homeCityId
+          ? company.destinationCityId
+          : company.homeCityId
+      );
+      let daysRemaining = safeNonNegative(ship.daysRemaining ?? 0);
+      let daysAvailable = quarterDays;
+      let legsThisShip = 0;
+      let returnedHomeThisQuarter = false;
+
+      while (daysAvailable > 0) {
+        const fromCity = cityById.get(currentCityId);
+        const toCity = cityById.get(targetCityId);
+        const distance = getSeaDistance(currentCityId, targetCityId);
+        if (
+          !fromCity ||
+          !toCity ||
+          !Number.isFinite(distance) ||
+          (distance ?? 0) <= 0
+        ) break;
+
+        const travelDays = getTransportTravelDays(distance as number, ship.speedKnots);
+        if (!Number.isFinite(travelDays)) break;
+        const legDays = daysRemaining > 0 ? daysRemaining : travelDays;
+
+        if (legDays > daysAvailable) {
+          daysRemaining = legDays - daysAvailable;
+          daysAvailable = 0;
+          break;
+        }
+
+        // Load at departure; passengers consume four capacity units each.
+        const demand = remainingCityDemand[currentCityId];
+        const passengerCount = Math.min(
+          demand.passengers,
+          Math.floor(ship.capacity / PASSENGER_CAPACITY_UNITS),
+        );
+        const freightUnits = Math.min(
+          demand.freight,
+          Math.max(0, ship.capacity - passengerCount * PASSENGER_CAPACITY_UNITS),
+        );
+        demand.passengers -= passengerCount;
+        demand.freight -= freightUnits;
+
+        const fareDistance = getSeaDistance(company.homeCityId, company.destinationCityId) ?? distance;
+        const distanceFactor = Math.max(1, fareDistance / 100);
+        const passengerFare = fromCity.passengerFarePerPerson * distanceFactor;
+        const freightFare = fromCity.freightFarePerUnit * distanceFactor;
+        const revenue = passengerCount * passengerFare + freightUnits * freightFare;
+        const operatingCost = (distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile);
+        const profit = revenue - operatingCost;
+
+        report.legs.push({
+          shipId: ship.id,
+          fromCityId: currentCityId,
+          toCityId: targetCityId,
+          distanceNauticalMiles: distance as number,
+          travelDays: legDays,
+          passengers: passengerCount,
+          freightUnits,
+          revenue,
+          operatingCost,
+          profit,
+        });
+        report.completedLegs += 1;
+        report.passengers += passengerCount;
+        report.freightUnits += freightUnits;
+        report.revenue += revenue;
+        report.operatingCost += operatingCost;
+        company.cash += profit;
+        daysAvailable -= legDays;
+        legsThisShip += 1;
+        daysRemaining = 0;
+        currentCityId = targetCityId;
+
+        if (currentCityId === company.homeCityId) {
+          report.completedRoundTrips += 1;
+          returnedHomeThisQuarter = true;
+          targetCityId = company.destinationCityId;
+        } else {
+          targetCityId = company.homeCityId;
+          returnedHomeThisQuarter = false;
+        }
+      }
+
+      ship.currentCityId = currentCityId;
+      ship.targetCityId = targetCityId;
+      ship.daysRemaining = daysRemaining;
+      if (daysRemaining > 0) report.shipsAtSea += 1;
+      // An idle ship remains where its last leg ended; it is not teleported.
+      void legsThisShip;
+      void returnedHomeThisQuarter;
+    });
+
+    report.profit = report.revenue - report.operatingCost;
+    report.closingCash = company.cash;
+    reports.push(report);
+  });
+
+  return { companies: nextCompanies, reports, remainingCityDemand };
+};
