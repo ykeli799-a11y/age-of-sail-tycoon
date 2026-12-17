@@ -206,6 +206,7 @@ export interface AICompanyQuarterlyReport {
   shipsAtSea: number;
   voyagesArrived: number;
   passengersInTransit: number;
+  freightInTransit: number;
   cargoUnits: number;
   routesAdded: number;
   routesSuspended: number;
@@ -248,6 +249,8 @@ export interface QuarterlyTradeReport {
   passengerCount: number;
   passengerRevenue: number;
   freightUnits: number;
+  passengersInTransit: number;
+  freightInTransit: number;
   worldNews: WorldNewsItem[];
 }
 
