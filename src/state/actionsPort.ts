@@ -778,10 +778,8 @@ export const createQuarterlyTradeReport = () => {
       ? item.revenue
       : item.revenue - (item.outboundRevenue ?? 0));
   }, 0);
-  const activeOutboundRevenue = [
-    ...state.tradeVoyages,
-    ...state.tradeConvoyVoyages,
-  ].filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
+  const activeOutboundRevenue = state.tradeVoyages
+    .filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
     .reduce((total, voyage) => total + (voyage.outboundRevenue ?? 0), 0);
   const completedFreightUnits = completed.reduce((total, item) => {
     const outboundWasThisQuarter = (item.outboundSettledAt ?? item.completedAt) > previousGeneratedAt;
@@ -789,18 +787,13 @@ export const createQuarterlyTradeReport = () => {
       ? (item.freightUnits ?? 0)
       : (item.returnFreightUnits ?? Math.max(0, (item.freightUnits ?? 0) - (item.outboundFreightUnits ?? 0))));
   }, 0);
-  const activeOutboundFreightUnits = [
-    ...state.tradeVoyages,
-    ...state.tradeConvoyVoyages,
-  ].filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
+  const activeOutboundFreightUnits = state.tradeVoyages
+    .filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
     .reduce((total, voyage) => total + (voyage.outboundFreightUnits ?? 0), 0);
   const activeSeaVoyages = state.tradeVoyages.filter((voyage) =>
     voyage.daysRemaining !== undefined
       ? voyage.daysRemaining > 0
       : (voyage.status === 'outbound' || voyage.status === 'returning') && voyage.elapsedDays > 0,
-  ).length;
-  const activeConvoyVoyages = state.tradeConvoyVoyages.filter(
-    (voyage) => voyage.status === 'outbound' || voyage.status === 'returning',
   ).length;
   const quarter = Math.floor(state.timePassed / (90 * 1440));
   const report: import('./state').QuarterlyTradeReport = {
@@ -816,7 +809,7 @@ export const createQuarterlyTradeReport = () => {
         state.playerFleetPurchaseCostThisQuarter,
     ),
     scheduledShipCount: scheduledShips.length,
-    shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
+    shipsAtSea: activeSeaVoyages,
     passengerCount:
       outboundPassengerReports.reduce((sum, item) => sum + (item.passengerCount ?? 0), 0) +
       returnPassengerReports.reduce((sum, item) => sum + (item.returnPassengerCount ?? 0), 0) +
