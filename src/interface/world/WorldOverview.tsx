@@ -131,14 +131,22 @@ export default function WorldOverview() {
 
     const shipSprites = Assets.images('worldShips');
     const seaMap = createMap([0, 0]);
+    const seaRouteCache = new Map<string, ReturnType<typeof findSeaRoute>>();
+    const getCachedSeaRoute = (originPortId: string, destinationPortId: string) => {
+      const key = `${originPortId}:${destinationPortId}`;
+      if (!seaRouteCache.has(key)) {
+        seaRouteCache.set(key, findSeaRoute(
+          getPortData(originPortId).position,
+          getPortData(destinationPortId).position,
+          seaMap.tilemapRows,
+          seaMap.seaCollisionAt,
+        ));
+      }
+      return seaRouteCache.get(key);
+    };
 
     const drawSeaRoute = (originPortId: string, destinationPortId: string, color: string, lineWidth: number) => {
-      const route = findSeaRoute(
-        getPortData(originPortId).position,
-        getPortData(destinationPortId).position,
-        seaMap.tilemapRows,
-        seaMap.seaCollisionAt,
-      );
+      const route = getCachedSeaRoute(originPortId, destinationPortId);
       if (!route || route.length < 2) return;
 
       markerContext.save();
@@ -222,12 +230,7 @@ export default function WorldOverview() {
 
         const origin = getPortData(voyage.originPortId);
         const destination = getPortData(voyage.destinationPortId);
-        const route = findSeaRoute(
-          origin.position,
-          destination.position,
-          seaMap.tilemapRows,
-          seaMap.seaCollisionAt,
-        );
+        const route = getCachedSeaRoute(voyage.originPortId, voyage.destinationPortId);
         const activeRoute = route && voyage.status === 'returning' ? [...route].reverse() : route;
         const routeLength = activeRoute ? getSeaRouteLength(activeRoute) : 0;
         const travelDays = Math.max(1, voyage.travelDays);
@@ -301,12 +304,7 @@ export default function WorldOverview() {
 
           const origin = getPortData(company.homePortId);
           const destination = getPortData(voyage.destinationPortId);
-          const baseRoute = findSeaRoute(
-            origin.position,
-            destination.position,
-            seaMap.tilemapRows,
-            seaMap.seaCollisionAt,
-          );
+          const baseRoute = getCachedSeaRoute(company.homePortId, voyage.destinationPortId);
           const activeRoute = baseRoute && voyage.status === 'returning'
             ? [...baseRoute].reverse()
             : baseRoute;
