@@ -37,6 +37,11 @@ export interface TradeVoyage {
   elapsedDays: number;
   travelDays: number;
   daysRemaining?: number;
+  passengersOnboard?: number;
+  freightOnboard?: number;
+  passengerFareOnboard?: number;
+  freightFareOnboard?: number;
+  operatingCostOnboard?: number;
   purchaseCost: number;
   revenue: number;
   speedFactor?: number;
@@ -132,6 +137,11 @@ export interface AICompanyVoyage {
   status: 'outbound' | 'returning';
   remainingDays: number;
   returnDays: number;
+  passengersOnboard?: number;
+  freightOnboard?: number;
+  passengerFareOnboard?: number;
+  freightFareOnboard?: number;
+  operatingCostOnboard?: number;
   passengerCount: number;
   passengerFare: number;
   passengerCost: number;
