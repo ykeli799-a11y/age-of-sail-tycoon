@@ -252,6 +252,7 @@ export interface QuarterlyTradeReport {
   completedVoyages: number;
   purchaseCost: number;
   fleetPurchaseCost: number;
+  subsidiaryCost: number;
   revenue: number;
   profit: number;
   eventLoss: number;
@@ -505,7 +506,8 @@ const loadSavedState = (): SavedState => {
             report && typeof report.companyId === 'string' &&
             Number.isFinite(report.quarter) && Number.isFinite(report.profit)).map((report) => ({
               ...report,
-              passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
+              subsidiaryCost: Number.isFinite(report.subsidiaryCost) ? report.subsidiaryCost : 0,
+             passengerCount: Number.isFinite(report.passengerCount) ? report.passengerCount : 0,
               passengerRevenue: Number.isFinite(report.passengerRevenue) ? report.passengerRevenue : 0,
               passengerCost: Number.isFinite(report.passengerCost) ? report.passengerCost : 0,
               passengersDispatched: Number.isFinite(report.passengersDispatched) ? report.passengersDispatched : 0,
