@@ -75,10 +75,18 @@ export const getPassengerServiceQuote = (shipNumber: number, destinationPortId: 
     getPassengerEventMultiplier(destinationPortId),
   );
   const demand = getPassengerDemand(origin.economy, destination.economy, demandEventMultiplier);
+  // Ticket pricing is based on this operator's own registered base,
+  // not the ship's temporary position. A ship can finish a voyage in another
+  // city without changing the company's fare-distance policy.
+  const companyHomePortId = state.tradeBasePortId ?? originPortId;
+  const pricingRoute = getTradeSeaRoute(companyHomePortId, destinationPortId);
+  const pricingDistance = pricingRoute && pricingRoute.length >= 2
+    ? getSeaRouteLength(pricingRoute)
+    : routeLength;
   const fare = getPassengerFareQuote({
-    companyHomePortId: originPortId,
+    companyHomePortId,
     destinationPortId,
-    seaRouteDistance: routeLength,
+    seaRouteDistance: pricingDistance,
     demandMultiplier: 1,
     eventMultiplier: demandEventMultiplier,
   });
