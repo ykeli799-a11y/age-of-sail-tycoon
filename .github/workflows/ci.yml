@@ -42,6 +42,47 @@ jobs:
         env:
           PUBLIC_PATH: /age-of-sail-tycoon/
         run: pnpm exec vite build
+      - name: Resolve reported mobile stack through production source map
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const dir = 'build/assets';
+          const js = fs.readdirSync(dir).find((name) => /^index-.*\\.js$/.test(name));
+          if (!js) throw new Error('Production JavaScript bundle not found');
+          const mapPath = path.join(dir, js + '.map');
+          if (!fs.existsSync(mapPath)) throw new Error('Production source map not found');
+          const map = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+          const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+          const decode = (value, cursor) => {
+            let result = 0, shift = 0, digit;
+            do {
+              digit = alphabet.indexOf(value[cursor.i++]);
+              if (digit < 0) throw new Error('Invalid source-map VLQ');
+              result |= (digit & 31) << shift;
+              shift += 5;
+            } while (digit & 32);
+            return result & 1 ? -(result >> 1) : result >> 1;
+          };
+          const segments = map.mappings.split(';')[7] || '';
+          for (const target of [285467, 40786, 43618, 39415, 39346, 39204, 35630, 34586]) {
+            let source = 0, originalLine = 0, originalColumn = 0, name = 0, best = null;
+            let generatedColumn = 0;
+            for (const encoded of segments.split(',')) {
+              if (!encoded) continue;
+              const cursor = { i: 0 };
+              generatedColumn += decode(encoded, cursor);
+              if (cursor.i < encoded.length) {
+                source += decode(encoded, cursor);
+                originalLine += decode(encoded, cursor);
+                originalColumn += decode(encoded, cursor);
+                if (cursor.i < encoded.length) name += decode(encoded, cursor);
+                if (generatedColumn <= target) best = { generatedColumn, source: map.sources[source], line: originalLine + 1, column: originalColumn + 1, name: map.names[name] };
+              }
+            }
+            console.log('STACK MAP', target, JSON.stringify(best));
+          }
+          NODE
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Capture desktop and mobile game screens
