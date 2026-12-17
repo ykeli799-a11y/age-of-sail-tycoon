@@ -895,22 +895,8 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   const freightRevenue = freightUnits * (freightQuote?.farePerUnit ?? 0);
   const purchaseCost = 0;
   if (existingVoyage) {
-    state.tradeReports.unshift({
-      shipName: ship.name,
-      operationMode: 'direct',
-      destinationName: getPortData(existingVoyage.destinationPortId).name,
-      purchaseCost: existingVoyage.purchaseCost,
-      revenue: existingVoyage.revenue,
-      profit: existingVoyage.revenue - existingVoyage.purchaseCost,
-      completedAt: existingVoyage.outboundSettledAt ?? state.timePassed,
-      passengerCount: existingVoyage.passengerCount ?? 0,
-      passengerRevenue: existingVoyage.passengerRevenue ?? 0,
-      passengerDeliveredAt: existingVoyage.passengerDeliveredAt,
-      freightUnits: existingVoyage.freightUnits ?? 0,
-      outboundRevenue: existingVoyage.outboundRevenue ?? 0,
-      outboundSettledAt: existingVoyage.outboundSettledAt,
-      outboundFreightUnits: existingVoyage.outboundFreightUnits ?? 0,
-    });
+    // Quarterly transport results are already recorded in the company report.
+    // Do not duplicate the old per-voyage ledger when changing an idle ship's route.
     state.tradeVoyages = state.tradeVoyages.filter((voyage) => voyage.shipNumber !== shipNumber);
   }
 
