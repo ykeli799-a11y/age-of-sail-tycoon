@@ -53,12 +53,12 @@ export default function QuarterControl() {
         {advancing ? '正在結算…' : '結束本季／進入下一季'}
       </button>
       {message && (
-        <div className="w-full text-right text-[10px] leading-4" role="status">
+        <div className="text-right text-[9px] leading-3" role="status">
           {message}
         </div>
       )}
       {latestReport && (
-        <div className="w-full text-right text-[9px] leading-3 text-[#765632]">
+        <div className="hidden min-[901px]:block w-full text-right text-[9px] leading-3 text-[#765632]">
           上季：收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0))}｜玩家損益 {formatMoney(latestReport.profit)}｜商會成本 {formatMoney(rivalExpenses)}／損益 {formatMoney(rivalProfit)}｜事件 {latestReport.worldNews.length} 則
         </div>
       )}
