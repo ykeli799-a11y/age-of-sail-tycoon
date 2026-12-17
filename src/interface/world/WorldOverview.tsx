@@ -20,7 +20,7 @@ import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getRouteDemandHistoryMultiplier } from '../../state/transportSimulation';
 import { getAISeaTravelDays } from '../../state/aiVoyagePhysics';
 import { getFreightTransportQuote } from '../../state/freightTransport';
-import { cancelPendingTradeShipDispatch, getPendingTradeDispatches, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, setTradeBasePort, stageTradeShipDispatch } from '../../state/actionsPort';
+import { cancelPendingTradeShipDispatch, canSellTransportShip, getPendingTradeDispatches, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, sellTransportShip, setTradeBasePort, stageTradeShipDispatch } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 import QuarterControl from './QuarterControl';
@@ -36,7 +36,7 @@ export default function WorldOverview() {
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedShipNumber, setSelectedShipNumber] = useState(0);
-  const [activePanel, setActivePanel] = useState<'none' | 'routes'>('none');
+  const [activePanel, setActivePanel] = useState<'none' | 'routes' | 'ships'>('none');
   const [dispatchMessage, setDispatchMessage] = useState('');
   const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
   const [shipyardMessage, setShipyardMessage] = useState('');
@@ -424,6 +424,8 @@ export default function WorldOverview() {
   );
   const canChangeCompanyBase = !hasShipsAtSea && shipsDockedAtCompanyBase;
   const selectedShipDesign = shipData[selectedShipDesignId];
+  const shipManagementPortId = selectedPortId ?? companyHomePortId;
+  const shipManagementPort = regularPorts[Number(shipManagementPortId) - 1];
   const selectedShipRequirements = getShipyardRequirements(selectedShipDesignId);
   const canPurchaseSelectedShip = Boolean(selectedPort && selectedShipDesign &&
     selectedPort.industry >= selectedShipRequirements.industry &&
@@ -491,6 +493,8 @@ export default function WorldOverview() {
       <div className="absolute left-2 top-3 z-40 pointer-events-auto">
         <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-4 py-2 text-sm font-bold text-[#34271d] shadow-xl"
           onClick={() => setActivePanel(activePanel === 'routes' ? 'none' : 'routes')}>航線管理</button>
+        <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#263b4c] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
+          onClick={() => setActivePanel(activePanel === 'ships' ? 'none' : 'ships')}>船隻管理</button>
       </div>
       <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
@@ -561,6 +565,89 @@ export default function WorldOverview() {
                 </div>
               )) : <div className="text-xs text-[#d7c7a4]">目前沒有尚未確認的派遣。</div>}
               <div className="mt-2 text-[11px] text-[#d7c7a4]">金色虛線代表本季預定航線。只有按下「結束本季」後才會正式進入結算。</div>
+            </div>
+          </section>
+        </div>
+      )}
+      {activePanel === 'ships' && (
+        <div className="pointer-events-none absolute left-2 top-14 z-50 w-[min(94vw,390px)] max-h-[78vh] overflow-y-auto">
+          <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <strong className="text-base">船隻管理｜船隊與造船</strong>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+            </div>
+            <div className="mb-2 flex items-center justify-between rounded border border-[#8d754b] bg-[#314355] p-2 text-xs">
+              <span>公司資金</span><strong>{state.gold.toLocaleString()} 金幣</strong>
+              <span>船隊 {state.fleets['1'].ships.length} 艘</span>
+            </div>
+            <div className="space-y-2">
+              {state.fleets['1'].ships.map((ship, index) => {
+                const design = shipData[ship.id];
+                const voyage = state.tradeVoyages.find((item) => item.shipNumber === index);
+                const pending = getPendingTradeDispatches().some((item) => item.shipNumber === index);
+                const atSea = Boolean(voyage && voyage.status !== 'atDestination' && (voyage.daysRemaining ?? 0) > 0);
+                const portName = t(getPortData(ship.portId ?? companyHomePortId).name);
+                return (
+                  <div key={index} className="rounded border border-[#8d754b] bg-[#314355] p-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong>{ship.name}</strong>
+                      <span className="text-[11px] text-[#e5ce9e]">{atSea ? '航行中' : pending ? '本季預定派遣' : voyage?.status === 'atDestination' ? '目的港停泊' : '停泊中'}</span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-[#d7c7a4]">船型：{t(design?.name ?? ship.id)}　位置：{portName}</div>
+                    {design && (
+                      <div className="mt-2 grid grid-cols-3 gap-1 text-[11px]">
+                        <span>耐久 {ship.durability}/{design.durability}</span>
+                        <span>速度 {design.power}</span>
+                        <span>容量 {design.capacity}</span>
+                        <span>武器 {design.usedGuns}</span>
+                        <span>船員 {ship.crew}</span>
+                        <span>操帆 {design.tacking}</span>
+                      </div>
+                    )}
+                    <button type="button" disabled={!canSellTransportShip(index)}
+                      className="mt-2 w-full border border-[#d8bd83] px-2 py-1.5 text-xs font-bold disabled:opacity-35"
+                      onClick={() => {
+                        const sold = sellTransportShip(index);
+                        setShipyardMessage(sold ? '已出售「' + ship.name + '」，款項已入帳。' : '此船必須在公司總部、無航程、無貨物且未加入編隊時才能出售。');
+                        setRefresh((value) => value + 1);
+                      }}>
+                      出售此船（依耐久度計價）
+                    </button>
+                  </div>
+                );
+              })}
+              {!state.fleets['1'].ships.length && <div className="text-xs text-[#d7c7a4]">目前沒有船隻。</div>}
+            </div>
+            <div className="mt-3 border-t border-[#8d754b] pt-3">
+              <strong>購買新船</strong>
+              <div className="mt-1 text-[11px] text-[#d7c7a4]">造船港：{shipManagementPort ? t(shipManagementPort.name) : '未選擇'}（地圖選取城市可更換）</div>
+              <select className="mt-2 w-full border border-[#8a7048] bg-[#fff9e9] p-2 text-xs text-[#34271d]"
+                value={selectedShipDesignId} onChange={(event) => setSelectedShipDesignId(event.target.value)}>
+                {Object.entries(shipData).map(([id, design]) => (
+                  <option key={id} value={id}>{t(design.name)}｜{design.basePrice.toLocaleString()} 金幣｜容量 {design.capacity}</option>
+                ))}
+              </select>
+              {selectedShipDesign && (
+                <div className="mt-2 grid grid-cols-2 gap-1 text-[11px]">
+                  <span>價格：{selectedShipDesign.basePrice.toLocaleString()}</span>
+                  <span>耐久：{selectedShipDesign.durability}</span>
+                  <span>速度：{selectedShipDesign.power}</span>
+                  <span>容量：{selectedShipDesign.capacity}</span>
+                  <span>武器：{selectedShipDesign.maximumGuns}</span>
+                  <span>最低船員：{selectedShipDesign.minimumCrew}</span>
+                </div>
+              )}
+              <button type="button" disabled={!selectedShipDesign || !shipManagementPort || shipManagementPort.isSupplyPort || state.gold < (selectedShipDesign?.basePrice ?? Infinity)}
+                className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 text-xs font-bold text-[#34271d] disabled:opacity-40"
+                onClick={() => {
+                  const bought = purchaseTransportShip(selectedShipDesignId, shipManagementPortId);
+                  setShipyardMessage(bought ? '新船已加入船隊，並停泊於造船港。' : '資金不足，或該港口的工業／商業條件未達造船要求。');
+                  setRefresh((value) => value + 1);
+                }}>
+                購買船隻
+              </button>
+              {shipyardMessage && <div className="mt-2 text-xs text-[#f4d48e]" role="status">{shipyardMessage}</div>}
+              <div className="mt-2 text-[10px] text-[#d7c7a4]">出售價格＝船型原價 × 50% × 剩餘耐久比例。航行中、離開總部、載有貨物或編隊中的船隻不可出售。</div>
             </div>
           </section>
         </div>
