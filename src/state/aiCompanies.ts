@@ -39,10 +39,13 @@ const getRouteCompetitionMultiplier = (
       voyage.destinationPortId,
     ),
   );
+  // Use the previous-quarter route snapshot. Fleet preparation mutates
+  // voyages sequentially, so inspecting fleetVoyages here would make later
+  // rivals see newly planned routes that earlier rivals could not see.
   const rivalCompaniesCompeting = state.aiCompanies.filter((rival) =>
     rival.id !== company.id &&
-    rival.fleetVoyages.some((voyage) =>
-      servesPair(rival.homePortId, voyage.destinationPortId),
+    rival.activeRoutes.some((destinationId) =>
+      servesPair(rival.homePortId, destinationId),
     ),
   ).length;
 
