@@ -370,7 +370,7 @@ const updateAICompaniesAfterQuarter = (
       companyName: company.name,
       quarter,
       completedVoyages: report.completedRoundTrips,
-      purchaseCost: report.operatingCost + fleetPurchaseCost + overhead,
+      purchaseCost: report.operatingCost + overhead,
       revenue: report.revenue,
       profit,
       closingCash: company.cash,
