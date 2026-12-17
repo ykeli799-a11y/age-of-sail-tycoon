@@ -38,7 +38,9 @@
           if (target && target !== window && target.tagName === 'SCRIPT') {
             showFailure('遊戲程式載入失敗', target.src || '無法載入遊戲入口檔案');
           } else if (event.message) {
-            showFailure('遊戲執行錯誤', event.message + (event.filename ? '\\n' + event.filename + ':' + event.lineno : ''));
+            const stack = event.error && event.error.stack ? '\\n\\n' + event.error.stack : '';
+            const location = event.filename ? '\\n' + event.filename + ':' + event.lineno + ':' + event.colno : '';
+            showFailure('遊戲執行錯誤', event.message + location + stack);
           }
         }, true);
         window.addEventListener('unhandledrejection', (event) => {
