@@ -40,7 +40,7 @@ export default function WorldOverview() {
   const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
   const [shipyardMessage, setShipyardMessage] = useState('');
   // On phones, open directly on the Northern Europe–Mediterranean trade area.
-  const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 3.2 : 1);
+  const [zoom, setZoom] = useState(1);
   const [, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -125,7 +125,7 @@ export default function WorldOverview() {
       window.requestAnimationFrame(() => {
         const viewport = mapViewportRef.current;
         if (!viewport) return;
-        const mapScale = (viewport.clientWidth / WORLD_MAP_COLUMNS) * 3.2;
+        const mapScale = viewport.clientWidth / WORLD_MAP_COLUMNS;
         viewport.scrollLeft = 1080 * mapScale - viewport.clientWidth / 2;
         viewport.scrollTop = 350 * mapScale - viewport.clientHeight / 2;
       });
@@ -480,8 +480,8 @@ export default function WorldOverview() {
   );
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-2 text-[#34271d] shadow-2xl">
-      <div className="mobile-world-header mb-1 flex shrink-0 flex-wrap items-center justify-between gap-1">
+    <div className="absolute inset-0 z-40 overflow-hidden bg-[#ead7a5] text-[#34271d]">
+      <div className="mobile-world-header absolute left-2 right-2 top-2 z-30 flex flex-wrap items-start justify-between gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
           <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
@@ -493,9 +493,9 @@ export default function WorldOverview() {
         </div>
           <QuarterControl />
       </div>
-      <WorldNewsTicker />
-      <div ref={mapViewportRef} className={`min-h-[38vh] ${selectedPort ? "min-h-[30vh] flex-[3]" : "flex-1"} overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]`}>
-        <div className="relative" style={{ width: `${zoom * 100}%` }}>
+      <div className="absolute left-3 right-3 top-[76px] z-30 pointer-events-none"><WorldNewsTicker /></div>
+      <div ref={mapViewportRef} className="absolute inset-0 z-0 overflow-auto bg-[#ead7a5]">
+        <div className="relative mx-auto" style={{ width: `max(${zoom * 100}%, 200vh)` }}>
         <canvas
           ref={mapCanvasRef}
           className="block h-auto w-full"
@@ -525,14 +525,14 @@ export default function WorldOverview() {
         })}
         </div>
       </div>
-      <div className={selectedPort ? 'mt-2 min-h-0 flex-[2] overflow-y-auto' : 'mt-2 shrink-0'}>
-      <div className="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold">
+      <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-30 flex max-h-[42vh] flex-col items-start gap-2 overflow-y-auto">
+      <div className="pointer-events-auto rounded bg-[#f4e8c5]/90 px-2 py-1 text-xs font-bold shadow">
         <span>城市小點：點選查看城市資訊</span>
         <span>棕色虛線：玩家航線｜藍色虛線：電腦商會航線</span>
         <span>船隻圖示：目前航行位置</span>
       </div>
       {selectedPort && (
-        <div className="mt-2 max-h-[190px] shrink-0 overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
+        <div className="pointer-events-auto max-h-[34vh] w-full max-w-xl overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5]/95 p-2 text-sm shadow-lg">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="text-base">{t(selectedPort.name)}｜城市運輸資料</strong>
             <span>現金：{state.gold.toLocaleString()} 金幣</span>
