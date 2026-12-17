@@ -75,11 +75,14 @@ const loadImage = (url: string, upscale: boolean) =>
       resolve(canvas);
     };
 
-    img.onerror = () => reject(Error('Failed loading image'));
+    img.onerror = () => reject(Error(`Failed loading image: ${url}`));
   });
 
 const loadBinary = async (url: string) => {
   const response = await fetch(url);
+  if (!response.ok) {
+    throw Error(`Failed loading data asset (${response.status} ${response.statusText}): ${url}`);
+  }
   return new Uint8Array(await response.arrayBuffer());
 };
 
