@@ -481,19 +481,15 @@ export default function WorldOverview() {
 
   return (
     <div className="absolute inset-0 z-40 overflow-hidden bg-[#ead7a5] text-[#34271d]">
-      <div className="mobile-world-header absolute left-2 right-2 top-2 z-30 flex flex-wrap items-start justify-between gap-2 pointer-events-none [&>*]:pointer-events-auto">
-        <div>
-          <div className="text-xl font-bold">世界地圖</div>
-          <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
+        <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.max(1, value - 1))}>−</button>
           <span className="text-xs font-bold">{zoom}x</span>
           <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-3 py-2 font-bold" onClick={() => setZoom((value) => Math.min(4, value + 1))}>＋</button>
         </div>
-          <QuarterControl />
       </div>
-      <div className="absolute left-3 right-3 top-[76px] z-30 pointer-events-none"><WorldNewsTicker /></div>
+      <div className="absolute bottom-0 left-0 right-0 z-30 pointer-events-none"><WorldNewsTicker /></div>
+      <QuarterControl />
       <div ref={mapViewportRef} className="absolute inset-0 z-0 overflow-auto bg-[#ead7a5]">
         <div className="relative mx-auto" style={{ width: `max(${zoom * 100}%, 200vh)` }}>
         <canvas
@@ -525,14 +521,14 @@ export default function WorldOverview() {
         })}
         </div>
       </div>
-      <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-30 flex max-h-[42vh] flex-col items-start gap-2 overflow-y-auto">
-      <div className="pointer-events-auto rounded bg-[#f4e8c5]/90 px-2 py-1 text-xs font-bold shadow">
+      <div className="pointer-events-none absolute bottom-9 left-2 z-30 flex max-h-[48vh] max-w-[min(48vw,390px)] flex-col items-start gap-2 overflow-y-auto">
+      <div className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 px-3 py-2 text-xs font-bold leading-5 text-[#fff4d8] shadow-xl">
         <span>城市小點：點選查看城市資訊</span>
         <span>棕色虛線：玩家航線｜藍色虛線：電腦商會航線</span>
         <span>船隻圖示：目前航行位置</span>
       </div>
       {selectedPort && (
-        <div className="pointer-events-auto max-h-[34vh] w-full max-w-xl overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5]/95 p-2 text-sm shadow-lg">
+        <div className="pointer-events-auto max-h-[34vh] w-full overflow-y-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-3 text-sm text-[#fff4d8] shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="text-base">{t(selectedPort.name)}｜城市運輸資料</strong>
             <span>現金：{state.gold.toLocaleString()} 金幣</span>
@@ -565,7 +561,7 @@ export default function WorldOverview() {
         </div>
       )}
       {selectedPort && !getPortData(activePortId).isSupplyPort && activePortId !== companyHomePortId && (
-        <div className="mt-2 shrink-0 border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
+        <div className="pointer-events-auto mt-1 w-full rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-3 text-sm text-[#fff4d8] shadow-xl">
           <div className="font-bold">公司總部設定</div>
           <div className="mt-1 text-xs">
             目前總部：{t(getPortData(companyHomePortId).name)}。票價會依新總部到目的城市的海路距離計算。
@@ -623,7 +619,7 @@ export default function WorldOverview() {
         </div>
       )}
       {selectedPort && (
-        <div className="mt-2 max-h-[170px] shrink-0 overflow-y-auto border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
+        <div className="pointer-events-auto mt-1 max-h-[24vh] w-full overflow-y-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-3 text-sm text-[#fff4d8] shadow-xl">
           <div className="mb-2 flex items-center justify-between gap-2">
             <strong>城市造船廠｜{t(selectedPort.name)}</strong>
             <span className="text-xs">船隊 {state.fleets['1'].ships.length} 艘</span>
