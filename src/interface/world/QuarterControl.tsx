@@ -39,7 +39,7 @@ export default function QuarterControl() {
       const companiesProfit = companies.reduce((total, item) => total + item.profit, 0);
       setMessage(
         report
-          ? `第 ${report.quarter} 季結算完成｜玩家收入 ${formatMoney(report.revenue)}／成本 ${formatMoney(report.purchaseCost + (report.fleetPurchaseCost ?? 0))}／損益 ${formatMoney(report.profit)}｜事件損失 ${formatMoney(report.eventLoss ?? 0)}｜商會損益 ${formatMoney(companiesProfit)}`
+          ? `第 ${report.quarter} 季結算完成｜玩家收入 ${formatMoney(report.revenue)}／成本 ${formatMoney(report.purchaseCost + (report.fleetPurchaseCost ?? 0))}／損益 ${formatMoney(report.profit)}｜事件預估收入損失 ${formatMoney(report.eventLoss ?? 0)}｜商會損益 ${formatMoney(companiesProfit)}`
           : '本季結算完成。',
       );
     } catch {
@@ -91,7 +91,7 @@ export default function QuarterControl() {
                       <span>貨物：{report.freightUnits ?? 0} 單位</span>
                       <span>完成往返：{report.completedRoundTrips ?? 0} 次</span>
                     </div>
-                    {report.eventName && <div className="text-red-800">遭遇事件：{report.eventName}｜損失 {formatMoney(report.eventLoss ?? 0)}</div>}
+                    {report.eventName && <div className="text-red-800">遭遇事件：{report.eventName}｜預估收入損失 {formatMoney(report.eventLoss ?? 0)}</div>}
                   </div>
                 )) : <div className="text-[#806d50]">本季沒有完成結算的航段；未完成航程會保留至下一季。</div>}
               </section>
@@ -110,12 +110,13 @@ export default function QuarterControl() {
                       <span>營運航線：{report.activeRoutes} 條</span>
                       <span>船隻在航：{report.shipsAtSea} 艘</span>
                     </div>
-                    {(report.eventLoss ?? 0) > 0 && <div className="text-red-800">事件損失：{formatMoney(report.eventLoss ?? 0)}</div>}
+                    {(report.eventLoss ?? 0) > 0 && <div className="text-red-800">事件預估收入損失：{formatMoney(report.eventLoss ?? 0)}</div>}
                   </div>
                 )) : <div className="text-[#806d50]">目前沒有商會結算資料。</div>}
               </section>
               <section>
                 <div className="mb-1 font-bold">本季世界事件</div>
+                <div className="mb-1 text-[10px] text-[#806d50]">事件預估收入損失代表事件造成的未實現運輸收入，已反映在實際收入中，不會再重複列為成本。</div>
                 {latestReport.worldNews.length ? latestReport.worldNews.map((news) => (
                   <div key={news.id} className="border-b border-[#d0bd98] py-0.5">
                     <span className="font-bold">{news.headline}</span>｜{news.detail}
