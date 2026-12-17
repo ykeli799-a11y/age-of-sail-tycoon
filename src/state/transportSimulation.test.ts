@@ -81,13 +81,22 @@ describe('shared transport simulation', () => {
         homeCityId: 'A',
         destinationCityId: 'B',
         cash: 0,
-        ships: [{
-          id: 'ship-1',
-          capacity: 4,
-          speedKnots: 10,
-          operatingCostPerNauticalMile: 0,
-          destinationCityId: 'B',
-        }],
+        ships: [
+          {
+            id: 'ship-1',
+            capacity: 4,
+            speedKnots: 10,
+            operatingCostPerNauticalMile: 0,
+            destinationCityId: 'B',
+          },
+          {
+            id: 'ship-2',
+            capacity: 4,
+            speedKnots: 10,
+            operatingCostPerNauticalMile: 0,
+            destinationCityId: 'C',
+          },
+        ],
       }],
       [
         { id: 'A', passengerDemand: 8, freightDemand: 8, passengerFarePerPerson: 10, freightFarePerUnit: 10 },
@@ -99,6 +108,6 @@ describe('shared transport simulation', () => {
     );
 
     expect(result.remainingRouteDemand['A:B'].passengers).toBe(7);
-    expect(result.remainingRouteDemand['A:C'].passengers).toBe(8);
+    expect(result.remainingRouteDemand['A:C'].passengers).toBe(7);
   });
 });
