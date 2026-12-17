@@ -82,9 +82,9 @@ const QUARTER_MINUTES = 90 * 1440;
 let quarterAdvanceInProgress = false;
 
 /**
- * Resolve exactly one three-month turn. Ships, rival companies, markets and
- * events are calculated in a single batch; no per-frame or real-time clock
- * advances the simulation.
+ * Resolve exactly one three-month turn. Player ships, rival fleets and
+ * random events are calculated in a single batch; no real-time clock advances
+ * the simulation.
  */
 export const advanceQuarter = async (): Promise<boolean> => {
   if (quarterAdvanceInProgress) return false;
@@ -94,8 +94,8 @@ export const advanceQuarter = async (): Promise<boolean> => {
     const nextQuarter = Math.floor(state.timePassed / QUARTER_MINUTES) + 1;
     const startingTime = state.timePassed;
 
-    // Daily market/event bookkeeping is batched inside the turn. It is not
-    // connected to animation frames, timers, or elapsed real-world time.
+    // Event expirations and scheduled event generation are batched inside
+    // the turn, never connected to animation frames or real-world time.
     for (let day = 1; day <= 90; day += 1) {
       state.timePassed = startingTime + day * 1440;
       // Check expirations daily; event creation remains limited to ten-day boundaries.
