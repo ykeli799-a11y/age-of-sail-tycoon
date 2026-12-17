@@ -28,6 +28,7 @@ const getPassengerEventFactor = (portId: string): number =>
       disease: 0.55,
       war: 0.62,
       storm: 0.78,
+      pirates: 0.7,
       seaMonster: 0.84,
     };
     return factor * (multiplier[event.type] ?? 1);
