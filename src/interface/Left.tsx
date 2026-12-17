@@ -60,7 +60,7 @@ export default function Left({ timePassed, gold }: Props) {
                     <span className="text-xs">{status}</span>
                   </div>
                   <div className="mt-1 text-xs text-[#806d50]">
-                    {t(design?.name ?? ship.id)}｜容量 {design?.capacity ?? 0}｜航速 {getAIShipSpeedKnots(ship.id)} 節｜耐久 {ship.durability}｜火力 {design?.usedGuns ?? 0}/{design?.maximumGuns ?? 0}
+                    {t(design?.name ?? ship.id)}｜容量 {Math.max(0, (design?.capacity ?? 0) - (design?.minimumCrew ?? 0))}｜航速 {getAIShipSpeedKnots(ship.id)} 節｜耐久 {ship.durability}｜火力 {design?.usedGuns ?? 0}/{design?.maximumGuns ?? 0}
                   </div>
                   {voyage && (
                     <>
