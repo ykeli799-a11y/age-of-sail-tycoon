@@ -12,7 +12,7 @@ import { getPassengerEventMultiplier } from './actionsPort';
 import { getActiveWorldEvents } from './worldEvents';
 import { getAISeaTravelDays, getAIShipSpeedKnots } from './aiVoyagePhysics';
 import { prepareAICompaniesForSharedQuarter } from './aiCompanies';
-import { calculateAICompanyQuarterProfit } from './aiCompanyAccounting';
+import { calculateAICompanyQuarterSettlement } from './aiCompanyAccounting';
 import {
   getTransportTravelDays,
   getTransportOperatingCost,
@@ -389,17 +389,16 @@ const updateAICompaniesAfterQuarter = (
     company.activeFreightRoutes = [...company.activeRoutes];
 
     const beforePurchaseCash = startingCash.get(company.id) ?? company.cash;
-    const overhead = Math.min(
-      Math.max(0, transportCompany.cash),
-      Math.max(250, Math.round(beforePurchaseCash * 0.002)),
-    );
-    company.cash = transportCompany.cash - overhead;
-    const profit = calculateAICompanyQuarterProfit(
+    const settlement = calculateAICompanyQuarterSettlement(
+      beforePurchaseCash,
+      transportCompany.cash,
       report.revenue,
       report.operatingCost,
       fleetPurchaseCost,
-      overhead,
     );
+    company.cash = settlement.closingCash;
+    const overhead = settlement.overhead;
+    const profit = settlement.profit;
 
     company.completedVoyages += report.completedRoundTrips;
     company.totalRevenue += report.revenue;
