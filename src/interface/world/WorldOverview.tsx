@@ -356,21 +356,6 @@ export default function WorldOverview() {
         });
       });
 
-      state.tradeConvoyVoyages.forEach((voyage) => {
-        const convoy = state.tradeConvoys.find((item) => item.id === voyage.convoyId);
-        const leadShipNumber = convoy?.shipNumbers[0];
-        const ship = leadShipNumber === undefined ? undefined : state.fleets['1'].ships[leadShipNumber];
-        if (!convoy || !ship) return;
-        const destination = getPortData(voyage.destinationPortId);
-        const position = voyage.position || getPortData(voyage.originPortId).position;
-        markerContext.beginPath();
-        markerContext.strokeStyle = '#ffe08a';
-        markerContext.lineWidth = 4;
-        markerContext.arc(destination.position.x, destination.position.y, 14, 0, Math.PI * 2);
-        markerContext.stroke();
-        const frame = getStartFrame(ship, true);
-        markerContext.drawImage(shipSprites, frame * 64, 0, 64, 64, position.x - 15, position.y - 15, 30, 30);
-      });
     };
 
     let blinkOn = true;
@@ -536,7 +521,7 @@ export default function WorldOverview() {
           </div>
           <button
             type="button"
-            disabled={!selectedShipReady || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(selectedShipNumber))}
+            disabled={!selectedShipReady}
             className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold disabled:opacity-50"
             onClick={() => {
               const ok = dispatchTradeShip(selectedShipNumber, activePortId);
