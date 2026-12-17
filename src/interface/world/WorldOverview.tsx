@@ -513,7 +513,7 @@ export default function WorldOverview() {
           )}
         </div>
       )}
-      {selectedPort && activePortId !== companyHomePortId && (
+      {selectedPort && !getPortData(activePortId).isSupplyPort && activePortId !== companyHomePortId && (
         <div className="mt-2 shrink-0 border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
           <div className="font-bold">公司總部設定</div>
           <div className="mt-1 text-xs">
