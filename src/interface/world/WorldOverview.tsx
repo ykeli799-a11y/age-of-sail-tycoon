@@ -37,7 +37,7 @@ export default function WorldOverview() {
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedShipNumber, setSelectedShipNumber] = useState(0);
-  const [activePanel, setActivePanel] = useState<'none' | 'routes' | 'ships' | 'subsidiaries' | 'company'>('none');
+  const [activePanel, setActivePanel] = useState<'none' | 'routes' | 'ships' | 'subsidiaries' | 'company' | 'report'>('none');
   const [dispatchMessage, setDispatchMessage] = useState('');
   const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
   const [shipyardMessage, setShipyardMessage] = useState('');
@@ -502,6 +502,8 @@ export default function WorldOverview() {
           onClick={() => setActivePanel(activePanel === 'subsidiaries' ? 'none' : 'subsidiaries')}>子公司</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#4b3d56] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
           onClick={() => setActivePanel(activePanel === 'company' ? 'none' : 'company')}>公司情報</button>
+        <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#72552f] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
+          onClick={() => setActivePanel(activePanel === 'report' ? 'none' : 'report')}>季度報告</button>
       </div>
       <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
@@ -705,6 +707,59 @@ export default function WorldOverview() {
                 ))}
               </div>
             </div>
+          </section>
+        </div>
+      )}
+      {activePanel === 'report' && (
+        <div className="pointer-events-none absolute left-2 top-14 z-50 w-[min(94vw,420px)] max-h-[78vh] overflow-y-auto">
+          <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <strong className="text-base">季度報告｜公司營運紀錄</strong>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+            </div>
+            {state.quarterlyTradeReports.length > 0 ? (
+              <div className="space-y-3">
+                {state.quarterlyTradeReports.map((report) => (
+                  <article key={report.quarter} className="rounded border border-[#8d754b] bg-[#314355] p-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong>第 {report.quarter} 季</strong>
+                      <span className={report.profit >= 0 ? 'text-[#b8dfad]' : 'text-[#ffb2a5]'}>{report.profit >= 0 ? '盈利' : '虧損'} {Math.abs(report.profit).toLocaleString()} 金幣</span>
+                    </div>
+                    <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                      <span>營運收入：{report.revenue.toLocaleString()}</span>
+                      <span>航運成本：{report.purchaseCost.toLocaleString()}</span>
+                      <span>購船支出：{report.fleetPurchaseCost.toLocaleString()}</span>
+                      <span>子公司維護：{report.subsidiaryCost.toLocaleString()}</span>
+                      <span>完成航次：{report.completedVoyages}</span>
+                      <span>季末航行中：{report.shipsAtSea} 艘</span>
+                      <span>旅客運送：{report.passengerCount} 人</span>
+                      <span>旅客收入：{report.passengerRevenue.toLocaleString()}</span>
+                      <span>貨運量：{report.freightUnits} 單位</span>
+                      <span>事件損失：{report.eventLoss.toLocaleString()}</span>
+                      <span>旅客在途：{report.passengersInTransit} 人</span>
+                      <span>貨物在途：{report.freightInTransit} 單位</span>
+                    </div>
+                    {report.worldNews.length > 0 && (
+                      <div className="mt-2 border-t border-[#8d754b] pt-2">
+                        <strong className="text-xs">本季世界快報</strong>
+                        <div className="mt-1 space-y-1">
+                          {report.worldNews.map((news) => (
+                            <div key={news.id} className="text-xs text-[#e5ce9e]">
+                              <span className="font-bold">{news.headline}</span>
+                              <span className="block text-[#d7c7a4]">{news.detail}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded border border-[#8d754b] bg-[#314355] p-3 text-xs text-[#d7c7a4]">
+                尚無季度報告。完成第一季結算後，這裡會保存每季收入、成本、損益、客貨運成果及世界事件。
+              </div>
+            )}
           </section>
         </div>
       )}
