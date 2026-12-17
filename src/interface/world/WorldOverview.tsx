@@ -369,6 +369,17 @@ export default function WorldOverview() {
         });
       });
 
+      // Draw the player's headquarters marker last so docked ships cannot hide it.
+      const homePortPosition = getPortData(companyHomePortId).position;
+      markerContext.beginPath();
+      markerContext.arc(homePortPosition.x, homePortPosition.y, 7, 0, Math.PI * 2);
+      markerContext.strokeStyle = '#ffe27a';
+      markerContext.lineWidth = 2;
+      markerContext.shadowColor = '#fff0a6';
+      markerContext.shadowBlur = 8;
+      markerContext.stroke();
+      markerContext.shadowBlur = 0;
+
     };
 
     let blinkOn = true;
