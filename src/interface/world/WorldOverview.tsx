@@ -637,7 +637,7 @@ export default function WorldOverview() {
                   <span>最低船員：{selectedShipDesign.minimumCrew}</span>
                 </div>
               )}
-              <button type="button" disabled={!selectedShipDesign || !shipManagementPort || shipManagementPort.isSupplyPort || state.gold < (selectedShipDesign?.basePrice ?? Infinity)}
+              <button type="button" disabled={!selectedShipDesign || !shipManagementPort || state.gold < (selectedShipDesign?.basePrice ?? Infinity)}
                 className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 text-xs font-bold text-[#34271d] disabled:opacity-40"
                 onClick={() => {
                   const bought = purchaseTransportShip(selectedShipDesignId, shipManagementPortId);
