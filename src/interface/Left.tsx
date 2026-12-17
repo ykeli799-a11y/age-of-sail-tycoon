@@ -17,7 +17,7 @@ export default function Left({ timePassed, gold }: Props) {
   const quarter = Math.floor(timePassed / (90 * 1440)) + 1;
 
   return (
-    <aside className="mobile-left-panel flex flex-col overflow-y-auto border-r-2 border-[#8a7048] bg-[#f4e8c5] p-4 text-[#34271d]">
+    <aside className="mobile-left-panel w-[180px] max-[900px]:w-[104px] shrink-0 flex flex-col overflow-y-auto border-r-2 border-[#8a7048] bg-[#f4e8c5] p-4 text-[#34271d]">
       <div className="mb-3 border-b-2 border-[#8a7048] pb-2">
         <div className="text-xl font-bold">玩家船隊</div>
         <div className="mt-1 text-xs">第 {quarter} 季｜三個月一回合</div>
