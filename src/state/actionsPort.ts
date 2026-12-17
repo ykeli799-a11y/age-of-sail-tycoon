@@ -807,10 +807,12 @@ export const createQuarterlyTradeReport = () => {
     generatedAt: state.timePassed,
     completedVoyages: completed.reduce((sum, item) => sum + (item.completedRoundTrips ?? 1), 0),
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
+    fleetPurchaseCost: state.playerFleetPurchaseCostThisQuarter,
     revenue: completedQuarterRevenue + activeOutboundRevenue,
     profit: calculatePlayerQuarterProfit(
       completedQuarterRevenue + activeOutboundRevenue,
-      completed.reduce((sum, item) => sum + item.purchaseCost, 0),
+      completed.reduce((sum, item) => sum + item.purchaseCost, 0) +
+        state.playerFleetPurchaseCostThisQuarter,
     ),
     scheduledShipCount: scheduledShips.length,
     shipsAtSea: activeSeaVoyages + activeConvoyVoyages,
@@ -838,6 +840,7 @@ export const createQuarterlyTradeReport = () => {
     ),
   };
   state.quarterlyTradeReports.unshift(report);
+  state.playerFleetPurchaseCostThisQuarter = 0;
   updateGeneral();
 };
 
