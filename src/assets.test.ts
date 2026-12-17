@@ -15,6 +15,9 @@ describe('assets', () => {
       });
 
     globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
       arrayBuffer: () => Promise.resolve(tilemap),
     });
 
