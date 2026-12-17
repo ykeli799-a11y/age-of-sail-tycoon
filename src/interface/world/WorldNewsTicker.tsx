@@ -4,10 +4,10 @@ import state from '../../state/state';
 import type { WorldNewsItem } from '../../state/state';
 
 const severityStyle: Record<WorldNewsItem['severity'], string> = {
-  good: 'border-green-800 bg-[#e4edcf] text-green-950',
-  warning: 'border-amber-800 bg-[#f4e3b5] text-[#60400e]',
-  danger: 'border-red-900 bg-[#efd0bd] text-red-950',
-  info: 'border-[#806b4b] bg-[#eee0bf] text-[#44351f]',
+  good: 'text-green-950',
+  warning: 'text-[#60400e]',
+  danger: 'text-red-950',
+  info: 'text-[#44351f]',
 };
 
 export default function WorldNewsTicker() {
@@ -16,7 +16,7 @@ export default function WorldNewsTicker() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       setIndex((current) => (state.worldNews.length ? (current + 1) % state.worldNews.length : 0));
-    }, 5000);
+    }, 9000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -25,17 +25,26 @@ export default function WorldNewsTicker() {
     (event) => event.endsDay > Math.floor(state.timePassed / 1440),
   );
   const item = news.length ? news[index % news.length] : undefined;
+  const message = item
+    ? `${item.headline}｜${item.detail}`
+    : '目前各地商路平穩，尚無重大事件。';
+  const tickerText = activeEvents.length
+    ? `${message}　｜　進行中事件 ${activeEvents.length}`
+    : message;
 
   return (
-    <div
-      className={`mb-2 flex min-h-9 shrink-0 items-center gap-2 border-2 px-3 py-1 text-xs ${item ? severityStyle[item.severity] : severityStyle.info}`}
-      aria-live="polite"
-    >
-      <strong className="shrink-0">世界快報</strong>
-      <span className="min-w-0 flex-1 truncate">
-        {item ? `${item.headline}｜${item.detail}` : '目前各地商路平穩，尚無重大事件。'}
-      </span>
-      <span className="shrink-0 font-bold">進行中事件 {activeEvents.length}</span>
+    <div className={`mb-1 flex h-7 shrink-0 items-center overflow-hidden text-xs ${item ? severityStyle[item.severity] : severityStyle.info}`} aria-live="polite">
+      <strong className="mr-3 shrink-0">世界快報</strong>
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <span
+          key={item?.id ?? 'calm-news'}
+          className="block w-max whitespace-nowrap"
+          style={{ animation: 'world-news-scroll 28s linear infinite' }}
+        >
+          {tickerText}
+        </span>
+      </div>
+      <style>{`@keyframes world-news-scroll { from { transform: translateX(100%); } to { transform: translateX(-100%); } }`}</style>
     </div>
   );
 }
