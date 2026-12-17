@@ -431,4 +431,46 @@ describe('shared transport simulation', () => {
     expect(result.remainingRouteDemand['A:B'].passengers).toBe(7);
     expect(result.remainingRouteDemand['A:C'].passengers).toBe(7);
   });
+
+  it('makes ship speed affect completed voyages while preserving cash reconciliation', () => {
+    const simulate = (speedKnots: number) => simulateTransportQuarter(
+      [{
+        id: 'company',
+        name: '測試公司',
+        homeCityId: 'A',
+        destinationCityId: 'B',
+        cash: 500,
+        ships: [{
+          id: 'ship-1',
+          capacity: 4,
+          speedKnots,
+          operatingCostPerNauticalMile: 0,
+        }],
+      }],
+      [
+        { id: 'A', passengerDemand: 100, freightDemand: 0, passengerFarePerPerson: 10, freightFarePerUnit: 0 },
+        { id: 'B', passengerDemand: 100, freightDemand: 0, passengerFarePerPerson: 10, freightFarePerUnit: 0 },
+      ],
+      () => 2400,
+      90,
+      {
+        getRouteDemand: () => ({ passengers: 100, freight: 0 }),
+        getRouteFares: () => ({ passengerFarePerPerson: 10, freightFarePerUnit: 0 }),
+        getOperatingCost: () => 5,
+      },
+    );
+
+    const fast = simulate(10).reports[0];
+    const slow = simulate(5).reports[0];
+
+    expect(fast.completedLegs).toBe(9);
+    expect(slow.completedLegs).toBe(4);
+    expect(fast.completedRoundTrips).toBe(4);
+    expect(slow.completedRoundTrips).toBe(2);
+    expect(fast.revenue).toBe(fast.passengers * 10);
+    expect(fast.profit).toBe(fast.revenue - fast.operatingCost);
+    expect(fast.closingCash).toBe(500 + fast.profit);
+    expect(slow.closingCash).toBe(500 + slow.profit);
+  });
+
 });
