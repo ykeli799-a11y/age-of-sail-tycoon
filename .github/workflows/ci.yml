@@ -96,6 +96,7 @@ jobs:
               await quarterButton.click();
               await page.getByText(/結算完成/).waitFor({ timeout: 30000 });
               await page.getByText(/玩家收入 [1-9]/).waitFor({ timeout: 10000 });
+              await page.waitForTimeout(650);
               await page.screenshot({ path: 'game-mobile-quarterly-report.png', fullPage: false });
 
               const statusButton = page.getByRole('button', { name: '船隊' });
