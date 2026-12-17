@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client';
 import Right from './Right';
 import Left from './Left';
 import PortInfo from './port/PortInfo';
-import Provisions from './world/Provisions';
 import Indicators from './world/Indicators';
 import CompanyOverview from './company/CompanyOverview';
 import Camera from './Camera';
@@ -52,14 +51,7 @@ function Interface({ resolve }: Props) {
   return (
     <div className="[image-rendering:pixelated]">
       <div className={`relative flex items-stretch mobile-panels-${mobilePanel}`}>
-        <Left
-          portId={portId}
-          buildingId={buildingId}
-          timePassed={timePassed}
-          gold={gold}
-        >
-          <Provisions hidden={inPort} />
-        </Left>
+        <Left timePassed={timePassed} gold={gold} />
         <div
           className={classNames(
             'w-[1280px] max-[900px]:w-auto max-[900px]:min-w-0 max-[900px]:flex-1 h-[800px] max-[900px]:h-screen relative select-none',
@@ -74,7 +66,7 @@ function Interface({ resolve }: Props) {
           </div>
           <WorldOverview />
           <div className="mobile-panel-switcher">
-            <button type="button" onClick={() => setMobilePanel(mobilePanel === 'status' ? 'none' : 'status')}>船隊／資源</button>
+            <button type="button" onClick={() => setMobilePanel(mobilePanel === 'status' ? 'none' : 'status')}>船隊</button>
             <button type="button" onClick={() => setMobilePanel(mobilePanel === 'company' ? 'none' : 'company')}>公司／報告</button>
           </div>
         </div>
