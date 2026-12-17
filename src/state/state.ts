@@ -5,6 +5,7 @@ import type { Port } from '../game/port/port';
 import type { World } from '../game/world/world';
 import type { QuestId } from '../interface/quest/questData';
 import type { Position } from '../types';
+import type { TransportRouteDemandHistory } from './transportSimulation';
 import { ItemId } from '../data/itemData';
 
 export type Stage = 'world' | 'port' | 'building';
@@ -296,6 +297,7 @@ export interface State {
   aiCompanyQuarterlyReports: AICompanyQuarterlyReport[];
   worldEvents: WorldEvent[];
   worldNews: WorldNewsItem[];
+  routeDemandHistory: TransportRouteDemandHistory;
 }
 
 type SavedState = Partial<
@@ -326,6 +328,7 @@ type SavedState = Partial<
     | 'aiCompanyQuarterlyReports'
     | 'worldEvents'
     | 'worldNews'
+    | 'routeDemandHistory'
     | 'seaArea'
     | 'wind'
     | 'current'
@@ -513,6 +516,12 @@ const loadSavedState = (): SavedState => {
             item && typeof item.id === 'string' &&
             typeof item.headline === 'string' && Number.isFinite(item.day))
         : [],
+      routeDemandHistory: candidate.routeDemandHistory && typeof candidate.routeDemandHistory === 'object'
+        ? Object.fromEntries(Object.entries(candidate.routeDemandHistory).filter(([, entry]) =>
+            entry && Number.isInteger(entry.consecutiveQuarters) && entry.consecutiveQuarters >= 1 &&
+            Number.isInteger(entry.lastServedQuarter) && entry.lastServedQuarter >= 1,
+          ))
+        : {},
     };
   } catch {
     return {};
@@ -571,6 +580,7 @@ const state = {
   aiCompanyQuarterlyReports: [],
   worldEvents: [],
   worldNews: [],
+  routeDemandHistory: {},
   mates: [
     {
       sailorId: '1',
@@ -622,6 +632,7 @@ export const saveState = (): boolean => {
     aiCompanyQuarterlyReports: state.aiCompanyQuarterlyReports,
     worldEvents: state.worldEvents,
     worldNews: state.worldNews,
+    routeDemandHistory: state.routeDemandHistory,
     seaArea: state.seaArea,
     wind: state.wind,
     current: state.current,
