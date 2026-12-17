@@ -3,8 +3,8 @@ import { portAdjacentAt } from '../game/port/portUtils';
 import createPort from '../game/port/port';
 import Input from '../input';
 import updateInterface from './updateInterface';
-import { advanceTradeVoyagesQuarter, createQuarterlyTradeReport, updateGeneral } from './actionsPort';
-import { runAICompanyQuarter } from './aiCompanies';
+import { createQuarterlyTradeReport, updateGeneral } from './actionsPort';
+import { runUnifiedTransportQuarter } from './unifiedTransportQuarter';
 import { advanceWorldEvents } from './worldEvents';
 import {
   getCurrent,
@@ -102,8 +102,7 @@ export const advanceQuarter = async (): Promise<boolean> => {
       advanceWorldEvents();
     }
 
-    advanceTradeVoyagesQuarter(nextQuarter);
-    runAICompanyQuarter(nextQuarter);
+    runUnifiedTransportQuarter(nextQuarter);
     createQuarterlyTradeReport();
     updateGeneral();
     return true;
