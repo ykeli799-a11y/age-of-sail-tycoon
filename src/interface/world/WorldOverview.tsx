@@ -19,7 +19,7 @@ import { t } from '../../i18n/zhHant';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getAISeaTravelDays } from '../../state/aiVoyagePhysics';
 import { getFreightTransportQuote } from '../../state/freightTransport';
-import { dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip } from '../../state/actionsPort';
+import { dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, setTradeBasePort } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 import QuarterControl from './QuarterControl';
@@ -381,6 +381,17 @@ export default function WorldOverview() {
       (selectedShip.portId ?? companyHomePortId) === companyHomePortId
     )),
   );
+  const hasShipsAtSea = state.tradeVoyages.some((voyage) =>
+    voyage.daysRemaining !== undefined
+      ? voyage.daysRemaining > 0
+      : voyage.status !== 'atDestination' &&
+        voyage.elapsedDays > 0 &&
+        voyage.elapsedDays < voyage.travelDays,
+  );
+  const shipsDockedAtCompanyBase = state.fleets['1'].ships.every(
+    (ship) => (ship.portId ?? companyHomePortId) === companyHomePortId,
+  );
+  const canChangeCompanyBase = !hasShipsAtSea && shipsDockedAtCompanyBase;
   const selectedShipDesign = shipData[selectedShipDesignId];
   const selectedShipRequirements = getShipyardRequirements(selectedShipDesignId);
   const canPurchaseSelectedShip = Boolean(selectedPort && selectedShipDesign &&
@@ -498,6 +509,31 @@ export default function WorldOverview() {
             </>
           ) : (
             <div className="mt-2 text-red-800">此城市目前沒有可用的區域海路資料。</div>
+          )}
+        </div>
+      )}
+      {selectedPort && activePortId !== companyHomePortId && (
+        <div className="mt-2 shrink-0 border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
+          <div className="font-bold">公司總部設定</div>
+          <div className="mt-1 text-xs">
+            目前總部：{t(getPortData(companyHomePortId).name)}。票價會依新總部到目的城市的海路距離計算。
+          </div>
+          <button
+            type="button"
+            disabled={!canChangeCompanyBase}
+            className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold disabled:opacity-50"
+            onClick={() => {
+              const ok = setTradeBasePort(activePortId);
+              setDispatchMessage(ok
+                ? `${t(selectedPort.name)} 已設為公司總部，舊航線已清除。`
+                : getLastTradeDispatchError());
+              setRefresh((value) => value + 1);
+            }}
+          >
+            設為公司總部：{t(selectedPort.name)}
+          </button>
+          {!canChangeCompanyBase && (
+            <div className="mt-1 text-xs text-red-800">所有船隻必須先返抵目前總部，才能遷移公司總部。</div>
           )}
         </div>
       )}
