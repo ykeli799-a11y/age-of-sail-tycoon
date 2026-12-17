@@ -37,7 +37,7 @@ export default function WorldOverview() {
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedShipNumber, setSelectedShipNumber] = useState(0);
-  const [activePanel, setActivePanel] = useState<'none' | 'routes' | 'ships' | 'subsidiaries'>('none');
+  const [activePanel, setActivePanel] = useState<'none' | 'routes' | 'ships' | 'subsidiaries' | 'company'>('none');
   const [dispatchMessage, setDispatchMessage] = useState('');
   const [selectedShipDesignId, setSelectedShipDesignId] = useState('6');
   const [shipyardMessage, setShipyardMessage] = useState('');
@@ -500,6 +500,8 @@ export default function WorldOverview() {
           onClick={() => setActivePanel(activePanel === 'ships' ? 'none' : 'ships')}>船隻管理</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#344b3d] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
           onClick={() => setActivePanel(activePanel === 'subsidiaries' ? 'none' : 'subsidiaries')}>子公司</button>
+        <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#4b3d56] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
+          onClick={() => setActivePanel(activePanel === 'company' ? 'none' : 'company')}>公司情報</button>
       </div>
       <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
@@ -653,6 +655,55 @@ export default function WorldOverview() {
               </button>
               {shipyardMessage && <div className="mt-2 text-xs text-[#f4d48e]" role="status">{shipyardMessage}</div>}
               <div className="mt-2 text-[10px] text-[#d7c7a4]">出售價格＝船型原價 × 50% × 剩餘耐久比例。航行中、離開總部、載有貨物或編隊中的船隻不可出售。</div>
+            </div>
+          </section>
+        </div>
+      )}
+      {activePanel === 'company' && (
+        <div className="pointer-events-none absolute left-2 top-14 z-50 w-[min(94vw,390px)] max-h-[78vh] overflow-y-auto">
+          <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <strong className="text-base">公司情報｜營運總覽</strong>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded border border-[#8d754b] bg-[#314355] p-2"><div className="text-[11px] text-[#d7c7a4]">公司資金</div><strong className="text-lg">{state.gold.toLocaleString()}</strong><div className="text-[10px]">金幣</div></div>
+              <div className="rounded border border-[#8d754b] bg-[#314355] p-2"><div className="text-[11px] text-[#d7c7a4]">公司總部</div><strong>{t(getPortData(companyHomePortId).name)}</strong><div className="text-[10px]">票價距離計算基準</div></div>
+              <div className="rounded border border-[#8d754b] bg-[#314355] p-2"><div className="text-[11px] text-[#d7c7a4]">船隊規模</div><strong className="text-lg">{state.fleets['1'].ships.length}</strong><div className="text-[10px]">艘船</div></div>
+              <div className="rounded border border-[#8d754b] bg-[#314355] p-2"><div className="text-[11px] text-[#d7c7a4]">航行中</div><strong className="text-lg">{state.tradeVoyages.filter((voyage) => (voyage.daysRemaining ?? 0) > 0).length}</strong><div className="text-[10px]">艘船</div></div>
+            </div>
+            <div className="mt-3 rounded border border-[#8d754b] bg-[#314355] p-2">
+              <strong>本季營運</strong>
+              {state.quarterlyTradeReports[0] ? (
+                <div className="mt-2 grid grid-cols-2 gap-1 text-xs">
+                  <span>收入：{state.quarterlyTradeReports[0].revenue.toLocaleString()}</span>
+                  <span>損益：{state.quarterlyTradeReports[0].profit.toLocaleString()}</span>
+                  <span>航次：{state.quarterlyTradeReports[0].completedVoyages}</span>
+                  <span>旅客：{state.quarterlyTradeReports[0].passengerCount}</span>
+                  <span>貨運：{state.quarterlyTradeReports[0].freightUnits}</span>
+                  <span>子公司維護：{(state.quarterlyTradeReports[0].subsidiaryCost ?? 0).toLocaleString()}</span>
+                </div>
+              ) : <div className="mt-1 text-xs text-[#d7c7a4]">尚未完成第一季結算。</div>}
+            </div>
+            <div className="mt-3 rounded border border-[#8d754b] bg-[#314355] p-2">
+              <strong>公司資產</strong>
+              <div className="mt-2 grid grid-cols-2 gap-1 text-xs">
+                <span>子公司：{state.subsidiaries.length} 間</span>
+                <span>本季預定航線：{getPendingTradeDispatches().length} 條</span>
+                <span>目前航程：{state.tradeVoyages.length} 筆</span>
+                <span>已完成紀錄：{state.tradeReports.length} 筆</span>
+              </div>
+            </div>
+            <div className="mt-3 rounded border border-[#8d754b] bg-[#314355] p-2">
+              <strong>競爭商會</strong>
+              <div className="mt-2 space-y-2">
+                {state.aiCompanies.map((company) => (
+                  <div key={company.id} className="flex items-center justify-between gap-2 border-b border-[#8d754b] pb-1 text-xs">
+                    <span>{company.name}</span>
+                    <span className="text-right">資金 {company.cash.toLocaleString()}<br/>累計損益 {company.totalProfit.toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         </div>
