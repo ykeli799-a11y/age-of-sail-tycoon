@@ -176,7 +176,7 @@ export default function WorldOverview() {
         drawSeaRoute(
           currentCityId,
           targetCityId,
-          index === 0 ? 'rgba(118, 76, 28, 0.9)' : 'rgba(36, 112, 145, 0.9)',
+          'rgba(118, 76, 28, 0.9)',
           2.2,
         );
       });
@@ -185,7 +185,7 @@ export default function WorldOverview() {
           drawSeaRoute(
             company.homePortId,
             voyage.destinationPortId,
-            companyIndex % 2 === 0 ? 'rgba(145, 75, 36, 0.75)' : 'rgba(62, 100, 112, 0.75)',
+            'rgba(36, 112, 145, 0.75)',
             1.5,
           );
         });
@@ -479,7 +479,7 @@ export default function WorldOverview() {
       <div className={selectedPort ? 'mt-2 min-h-0 flex-[2] overflow-y-auto' : 'mt-2 shrink-0'}>
       <div className="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold">
         <span>城市小點：點選查看城市資訊</span>
-        <span>虛線：玩家與電腦商會已派遣航線</span>
+        <span>棕色虛線：玩家航線｜藍色虛線：電腦商會航線</span>
         <span>船隻圖示：目前航行位置</span>
       </div>
       {selectedPort && (
