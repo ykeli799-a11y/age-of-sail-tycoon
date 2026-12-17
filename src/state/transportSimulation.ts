@@ -27,6 +27,11 @@ export interface TransportShip {
   targetCityId?: string;
   daysRemaining?: number;
   designId?: string;
+  passengersOnboard?: number;
+  freightOnboard?: number;
+  passengerFareOnboard?: number;
+  freightFareOnboard?: number;
+  operatingCostOnboard?: number;
 }
 
 export interface TransportCompany {
@@ -232,61 +237,81 @@ export const simulateTransportQuarter = (
         if (!Number.isFinite(travelDays)) break;
         const legDays = daysRemaining > 0 ? daysRemaining : travelDays;
 
+        // Load and reserve demand when the ship departs, even if the leg will
+        // continue into the next quarter. Persist the onboard values so a
+        // saved voyage cannot consume the same passengers or freight twice.
+        if (
+          ship.passengersOnboard === undefined ||
+          ship.freightOnboard === undefined ||
+          ship.passengerFareOnboard === undefined ||
+          ship.freightFareOnboard === undefined ||
+          ship.operatingCostOnboard === undefined
+        ) {
+          const demand = getRouteDemand(fromCity, toCity);
+          const passengerCount = Math.min(
+            demand.passengers,
+            Math.floor(ship.capacity / PASSENGER_CAPACITY_UNITS),
+          );
+          const freightUnits = Math.min(
+            demand.freight,
+            Math.max(0, ship.capacity - passengerCount * PASSENGER_CAPACITY_UNITS),
+          );
+          demand.passengers -= passengerCount;
+          demand.freight -= freightUnits;
+
+          const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
+          const pricingDistance = fareDistance ?? distance ?? 0;
+          // Keep the established fare bands, but always measure from this
+          // operator's registered home city rather than the ship's current port.
+          const distanceFactor = pricingDistance <= 250
+            ? 1
+            : pricingDistance <= 600
+              ? 1.5
+              : pricingDistance <= 1200
+                ? 2.2
+                : 3;
+          const fareQuote = options.getRouteFares?.(
+            company,
+            ship,
+            fromCity,
+            toCity,
+            distance as number,
+          );
+          ship.passengersOnboard = passengerCount;
+          ship.freightOnboard = freightUnits;
+          ship.passengerFareOnboard = fareQuote?.passengerFarePerPerson ??
+            fromCity.passengerFarePerPerson * distanceFactor;
+          ship.freightFareOnboard = fareQuote?.freightFarePerUnit ??
+            fromCity.freightFarePerUnit * distanceFactor;
+          ship.operatingCostOnboard = safeNonNegative(
+            options.getOperatingCost?.(
+              company,
+              ship,
+              fromCity,
+              toCity,
+              distance as number,
+              passengerCount,
+              freightUnits,
+            ) ?? (distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile),
+          );
+        }
+
         if (legDays > daysAvailable) {
           daysRemaining = legDays - daysAvailable;
           daysAvailable = 0;
           break;
         }
 
-        // Load at departure; passengers consume four capacity units each.
-        const demand = getRouteDemand(fromCity, toCity);
-        const passengerCount = Math.min(
-          demand.passengers,
-          Math.floor(ship.capacity / PASSENGER_CAPACITY_UNITS),
+        const passengerCount = Math.floor(safeNonNegative(ship.passengersOnboard));
+        const freightUnits = Math.floor(safeNonNegative(ship.freightOnboard));
+        const passengerRevenue = Math.round(
+          passengerCount * safeNonNegative(ship.passengerFareOnboard),
         );
-        const freightUnits = Math.min(
-          demand.freight,
-          Math.max(0, ship.capacity - passengerCount * PASSENGER_CAPACITY_UNITS),
+        const freightRevenue = Math.round(
+          freightUnits * safeNonNegative(ship.freightFareOnboard),
         );
-        demand.passengers -= passengerCount;
-        demand.freight -= freightUnits;
-
-        const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
-        const pricingDistance = fareDistance ?? distance ?? 0;
-        // Keep the established fare bands, but always measure from this
-        // operator's registered home city rather than the ship's current port.
-        const distanceFactor = pricingDistance <= 250
-          ? 1
-          : pricingDistance <= 600
-            ? 1.5
-            : pricingDistance <= 1200
-              ? 2.2
-              : 3;
-        const fareQuote = options.getRouteFares?.(
-          company,
-          ship,
-          fromCity,
-          toCity,
-          distance as number,
-        );
-        const passengerFare = fareQuote?.passengerFarePerPerson ??
-          fromCity.passengerFarePerPerson * distanceFactor;
-        const freightFare = fareQuote?.freightFarePerUnit ??
-          fromCity.freightFarePerUnit * distanceFactor;
-        const passengerRevenue = Math.round(passengerCount * passengerFare);
-        const freightRevenue = Math.round(freightUnits * freightFare);
         const revenue = passengerRevenue + freightRevenue;
-        const operatingCost = Math.round(safeNonNegative(
-          options.getOperatingCost?.(
-            company,
-            ship,
-            fromCity,
-            toCity,
-            distance as number,
-            passengerCount,
-            freightUnits,
-          ) ?? (distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile),
-        ));
+        const operatingCost = Math.round(safeNonNegative(ship.operatingCostOnboard));
         const profit = revenue - operatingCost;
 
         report.legs.push({
@@ -311,6 +336,11 @@ export const simulateTransportQuarter = (
         report.revenue += revenue;
         report.operatingCost += operatingCost;
         company.cash += profit;
+        ship.passengersOnboard = undefined;
+        ship.freightOnboard = undefined;
+        ship.passengerFareOnboard = undefined;
+        ship.freightFareOnboard = undefined;
+        ship.operatingCostOnboard = undefined;
         daysAvailable -= legDays;
         daysRemaining = 0;
         currentCityId = targetCityId;
