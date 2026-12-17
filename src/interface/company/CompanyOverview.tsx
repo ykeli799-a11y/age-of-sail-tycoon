@@ -6,7 +6,7 @@ import { t } from '../../i18n/zhHant';
 const formatMoney = (value: number) => Math.round(value).toLocaleString();
 
 export default function CompanyOverview() {
-  const activeVoyages = state.tradeVoyages.length + state.tradeConvoyVoyages.length;
+  const activeVoyages = state.tradeVoyages.length;
   const tradeRecords = state.tradeReports;
   const completedVoyages = state.quarterlyTradeReports.reduce(
     (sum, report) => sum + report.completedVoyages,
