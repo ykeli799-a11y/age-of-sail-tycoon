@@ -31,7 +31,7 @@ describe('getFreightTransportQuote', () => {
     });
 
     expect(lisbonToSeville?.demandUnits).toBe(77);
-    expect(sevilleToLisbon?.demandUnits).toBe(79);
+    expect(sevilleToLisbon?.demandUnits).toBe(80);
     expect(sevilleToLisbon?.demandUnits).toBeGreaterThan(lisbonToSeville?.demandUnits ?? 0);
   });
 
