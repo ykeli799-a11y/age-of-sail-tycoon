@@ -82,7 +82,7 @@ export default function CompanyOverview() {
                     <span>{status}</span>
                   </div>
                   <div className="text-[10px] text-[#806d50]">
-                    容量 {design?.capacity ?? 0}｜船員 {ship.crew}｜動力 {design?.power ?? 0}｜操帆 {design?.tacking ?? 0}｜耐久 {ship.durability}
+                    可用容量 {Math.max(0, (design?.capacity ?? 0) - (design?.minimumCrew ?? 0))}｜船員 {ship.crew}｜動力 {design?.power ?? 0}｜操帆 {design?.tacking ?? 0}｜耐久 {ship.durability}
                   </div>
                 </div>
               );
