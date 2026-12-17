@@ -147,8 +147,8 @@ export default function CompanyOverview() {
                     ｜到港客運 {report.passengerCount} 人／收入 {formatMoney(report.passengerRevenue)}｜新派遣 {report.passengersDispatched} 人／成本 {formatMoney(report.passengerCost)}
                     <div>總航線 {report.activeRoutes} 條（客運 {report.activePassengerRoutes}／貨運 {report.activeFreightRoutes}）｜船隊 {report.fleetCapacityShips} 艘｜新增 {report.routesAdded}／停辦 {report.routesSuspended}</div>
                     <div>船隊貨艙 {report.fleetCargoCapacity} 單位｜本季購船 {formatMoney(report.fleetPurchaseCost)}｜在途船隻 {report.shipsAtSea} 艘</div>
-                    <div>本季到港 {report.voyagesArrived} 航次｜在途乘客 {report.passengersInTransit} 人</div>
-                    <div>乘客 {report.passengerCount} 人｜貨物 {report.cargoUnits} 單位｜客位 {report.passengerCapacity} 席</div>
+                    <div>本季到港 {report.voyagesArrived} 航次｜在途乘客 {report.passengersInTransit} 人／貨物 {report.freightInTransit} 單位</div>
+                    <div>已運送乘客 {report.passengerCount} 人｜貨物 {report.cargoUnits} 單位｜客位 {report.passengerCapacity} 席</div>
                   </div>
                 )}
               </div>
@@ -187,6 +187,7 @@ export default function CompanyOverview() {
             <div>採購成本：{formatMoney(latestQuarter.purchaseCost)}</div>
             <div>客運載客：{latestQuarter.passengerCount} 人</div>
             <div>客運收入：{formatMoney(latestQuarter.passengerRevenue)}</div>
+            <div>在途乘客：{latestQuarter.passengersInTransit} 人｜在途貨物：{latestQuarter.freightInTransit} 單位</div>
             <div className="font-bold">
               本季損益：{formatMoney(latestQuarter.profit)}
             </div>
