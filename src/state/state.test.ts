@@ -127,6 +127,39 @@ describe('game save state', () => {
     expect(state.mates).toEqual([]);
   });
 
+  test('migrates quarterly reports that predate the world news field', async () => {
+    values.set(
+      'savedState',
+      JSON.stringify({
+        version: 2,
+        portId: null,
+        quarterlyTradeReports: [{
+          quarter: 1,
+          generatedAt: 90,
+          completedVoyages: 3,
+          purchaseCost: 100,
+          fleetPurchaseCost: 0,
+          revenue: 250,
+          profit: 150,
+          eventLoss: 0,
+          scheduledShipCount: 0,
+          shipsAtSea: 0,
+          passengerCount: 4,
+          passengerRevenue: 80,
+          freightUnits: 5,
+          passengersInTransit: 0,
+          freightInTransit: 0,
+        }],
+      }),
+    );
+
+    const { default: state } = await import('./state');
+
+    expect(state.quarterlyTradeReports).toHaveLength(1);
+    expect(state.quarterlyTradeReports[0].quarter).toBe(1);
+    expect(state.quarterlyTradeReports[0].worldNews).toEqual([]);
+  });
+
   test('starts safely when the stored save data is invalid JSON', async () => {
     values.set('savedState', '{invalid json');
 
