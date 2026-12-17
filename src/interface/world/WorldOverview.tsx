@@ -196,8 +196,20 @@ export default function WorldOverview() {
         const port = regularPorts[Number(regionalPort.id) - 1];
         if (!port) return;
         const isHomePort = regionalPort.id === (state.tradeBasePortId ?? '1');
+        if (isHomePort) {
+          markerContext.beginPath();
+          markerContext.arc(port.position.x, port.position.y, 5.2, 0, Math.PI * 2);
+          markerContext.strokeStyle = '#ffe27a';
+          markerContext.lineWidth = 1.5;
+          markerContext.shadowColor = '#fff0a6';
+          markerContext.shadowBlur = 7;
+          markerContext.stroke();
+          markerContext.shadowBlur = 0;
+        }
         markerContext.beginPath();
-        markerContext.fillStyle = blinkOn ? '#ffef45' : '#d52b22';
+        markerContext.fillStyle = isHomePort
+          ? '#ffe27a'
+          : blinkOn ? '#ffef45' : '#d52b22';
         markerContext.strokeStyle = '#2c160d';
         markerContext.lineWidth = 0.85;
         markerContext.shadowColor = blinkOn ? '#fff36a' : '#ff5a36';
