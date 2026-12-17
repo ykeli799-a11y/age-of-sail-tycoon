@@ -1,6 +1,7 @@
 import state from '../state/state';
 import { getPortData } from '../game/port/portUtils';
 import { shipData } from '../data/shipData';
+import { getAIShipSpeedKnots } from '../state/aiVoyagePhysics';
 import { t } from '../i18n/zhHant';
 import { SAVED_STATE_KEY } from '../constants';
 
@@ -59,7 +60,7 @@ export default function Left({ timePassed, gold }: Props) {
                     <span className="text-xs">{status}</span>
                   </div>
                   <div className="mt-1 text-xs text-[#806d50]">
-                    {t(design?.name ?? ship.id)}｜容量 {design?.capacity ?? 0}｜耐久 {ship.durability}
+                    {t(design?.name ?? ship.id)}｜容量 {design?.capacity ?? 0}｜航速 {getAIShipSpeedKnots(ship.id)} 節｜耐久 {ship.durability}｜火力 {design?.usedGuns ?? 0}/{design?.maximumGuns ?? 0}
                   </div>
                   {voyage && (
                     <>
