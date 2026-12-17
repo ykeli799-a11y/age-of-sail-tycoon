@@ -311,6 +311,7 @@ export default function WorldOverview() {
 
           const origin = getPortData(company.homePortId);
           const destination = getPortData(voyage.destinationPortId);
+          const end = voyage.status === 'outbound' ? destination.position : origin.position;
           const baseRoute = getCachedSeaRoute(company.homePortId, voyage.destinationPortId);
           const activeRoute = baseRoute && voyage.status === 'returning'
             ? [...baseRoute].reverse()
