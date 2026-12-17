@@ -852,6 +852,10 @@ const pendingTradeDispatches = new Map<number, string>();
 export const getPendingTradeDispatches = (): Array<{ shipNumber: number; destinationPortId: string }> =>
   Array.from(pendingTradeDispatches, ([shipNumber, destinationPortId]) => ({ shipNumber, destinationPortId }));
 
+export const cancelPendingTradeShipDispatch = (shipNumber: number): void => {
+  pendingTradeDispatches.delete(shipNumber);
+};
+
 export const stageTradeShipDispatch = (shipNumber: number, destinationPortId: string): boolean => {
   lastTradeDispatchError = '';
   const ship = state.fleets['1'].ships[shipNumber];
