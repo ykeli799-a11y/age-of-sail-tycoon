@@ -480,8 +480,8 @@ export default function WorldOverview() {
   );
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
-      <div className="mobile-world-header mb-2 flex shrink-0 flex-wrap items-center justify-between gap-3">
+    <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-2 text-[#34271d] shadow-2xl">
+      <div className="mobile-world-header mb-1 flex shrink-0 flex-wrap items-center justify-between gap-1">
         <div>
           <div className="text-xl font-bold">世界地圖</div>
           <div className="text-xs">航運公司總覽｜點選港口查看城市與運輸需求</div>
@@ -494,7 +494,7 @@ export default function WorldOverview() {
           <QuarterControl />
       </div>
       <WorldNewsTicker />
-      <div ref={mapViewportRef} className={`min-h-0 ${selectedPort ? "min-h-[120px] flex-[3]" : "flex-1"} overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]`}>
+      <div ref={mapViewportRef} className={`min-h-[38vh] ${selectedPort ? "min-h-[30vh] flex-[3]" : "flex-1"} overflow-auto border-2 border-[#6b4b2b] bg-[#ead7a5]`}>
         <div className="relative" style={{ width: `${zoom * 100}%` }}>
         <canvas
           ref={mapCanvasRef}
