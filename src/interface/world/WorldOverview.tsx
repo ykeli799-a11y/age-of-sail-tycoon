@@ -497,7 +497,7 @@ export default function WorldOverview() {
             <>
               <div className="mt-2 font-bold">{t(getPortData(activeOriginPortId).name)} → {t(selectedPort.name)} 運輸參考</div>
               <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
-                <span>海路距離：{Math.round(routeLength).toLocaleString()} 單位</span>
+                <span>海路距離：{Math.round(routeLength * 10).toLocaleString()} 海里</span>
                 <span>預估航行時間：{estimatedTravelDays} 天（單程）</span>
                 <span>旅客需求：{passengerDemand?.demand ?? 0} 人（本船可載 {passengerQuote?.availableSeats ?? 0} 人）</span>
                 <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
