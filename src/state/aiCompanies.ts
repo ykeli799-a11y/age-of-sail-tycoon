@@ -16,7 +16,10 @@ import state, {
 } from './state';
 import { planAIFleetRoutes } from './aiRoutePlanner';
 import { calculateAICompanyQuarterProfit } from './aiCompanyAccounting';
-import { getTransportOperatingCost } from './transportSimulation';
+import {
+  getTransportOperatingCost,
+  getRouteDemandHistoryMultiplier,
+} from './transportSimulation';
 
 const AI_PASSENGER_CARGO_UNITS = 4;
 const AI_PASSENGER_OPERATING_COST_PER_PASSENGER_DISTANCE = 0.03;
@@ -70,7 +73,7 @@ const getMaximumAvailableShipCapacity = (
   return Math.max(0, ...ownedCapacity, ...affordableCapacity);
 };
 
-const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
+const getVoyageOpportunities = (company: AICompany, quarter = 0): AIVoyageOpportunity[] => {
   const origin = getPortData(company.homePortId);
   if (origin.isSupplyPort) return [];
 
@@ -96,10 +99,18 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     const eventMultiplier = Math.sqrt(
       eventMultiplierAtOrigin * getPassengerEventFactor(destinationPortId),
     );
+    const outboundDemandMultiplier = getRouteDemandHistoryMultiplier(
+      state.routeDemandHistory,
+      `${company.homePortId}:${destinationPortId}`,
+      quarter,
+    );
     const demand = getPassengerDemand(
       origin.economy,
       port.economy,
       eventMultiplier,
+    );
+    const availablePassengerDemand = Math.round(
+      demand.demand * outboundDemandMultiplier,
     );
     const fare = getPassengerFareQuote({
       companyHomePortId: company.homePortId,
@@ -109,7 +120,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       eventMultiplier,
     });
     const passengerCount = Math.min(
-      demand.demand,
+      availablePassengerDemand,
       Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
     );
     const passengerRevenue = passengerCount * fare.farePerPassenger;
@@ -130,7 +141,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       shipId: quoteShipId,
     });
     const freightUnits = Math.max(0, Math.min(
-      freightQuote?.demandUnits ?? 0,
+      Math.round((freightQuote?.demandUnits ?? 0) * outboundDemandMultiplier),
       shipCapacity - passengerCount * AI_PASSENGER_CARGO_UNITS,
     ));
     const freightFare = freightQuote?.farePerUnit ?? 0;
@@ -144,10 +155,18 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
     // Estimate the return leg as part of the same round trip. A destination
     // with strong outbound demand but no return demand should not look as
     // profitable as a balanced two-way route.
+    const returnDemandMultiplier = getRouteDemandHistoryMultiplier(
+      state.routeDemandHistory,
+      `${destinationPortId}:${company.homePortId}`,
+      quarter,
+    );
     const returnDemand = getPassengerDemand(
       port.economy,
       origin.economy,
       eventMultiplier,
+    );
+    const availableReturnPassengerDemand = Math.round(
+      returnDemand.demand * returnDemandMultiplier,
     );
     const returnFare = getPassengerFareQuote({
       companyHomePortId: company.homePortId,
@@ -172,7 +191,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       ? Math.floor(returnCashAvailable / returnPassengerOperatingCost)
       : 0;
     const returnPassengerCount = Math.min(
-      returnDemand.demand,
+      availableReturnPassengerDemand,
       Math.floor(shipCapacity / AI_PASSENGER_CARGO_UNITS),
       affordableReturnPassengers,
     );
@@ -190,7 +209,7 @@ const getVoyageOpportunities = (company: AICompany): AIVoyageOpportunity[] => {
       shipId: quoteShipId,
     });
     const returnFreightUnits = Math.max(0, Math.min(
-      returnFreightQuote?.demandUnits ?? 0,
+      Math.round((returnFreightQuote?.demandUnits ?? 0) * returnDemandMultiplier),
       shipCapacity - returnPassengerCount * AI_PASSENGER_CARGO_UNITS,
     ));
     const returnFreightRevenue =
@@ -456,12 +475,12 @@ export interface AISharedQuarterPreparation {
  * every passenger/freight load, fare, operating cost and voyage settlement to
  * the same engine used by the player.
  */
-export const prepareAICompaniesForSharedQuarter = (): AISharedQuarterPreparation[] =>
+export const prepareAICompaniesForSharedQuarter = (quarter: number): AISharedQuarterPreparation[] =>
   state.aiCompanies.map((company) => {
     const origin = getPortData(company.homePortId);
     const previousRoutes = [...company.activeRoutes];
     const busyShipIndexes = company.fleetVoyages.map((voyage) => voyage.shipIndex);
-    const opportunities = getVoyageOpportunities(company);
+    const opportunities = getVoyageOpportunities(company, quarter);
     const fleetPlan = origin.isSupplyPort
       ? planAIFleetRoutes(
           company.cash,
