@@ -40,13 +40,14 @@ export default function Left({ timePassed, gold }: Props) {
               const daysRemaining = voyage
                 ? Math.max(0, voyage.daysRemaining ?? voyage.travelDays - voyage.elapsedDays)
                 : 0;
+              const isReturning = voyage?.status === 'returning' || voyage?.status === 'atDestination';
               const status = !voyage
                 ? `停泊：${t(currentPort.name)}`
                 : daysRemaining > 0
-                  ? voyage.status === 'returning' ? '返航途中' : '去程途中'
-                  : voyage.status === 'returning' ? '等待返航結算' : '總部待命';
+                  ? isReturning ? '返航途中' : '去程途中'
+                  : isReturning ? '等待返航' : '總部待命';
               const route = voyage
-                ? voyage.status === 'returning'
+                ? isReturning
                   ? `${t(getPortData(voyage.destinationPortId).name)} → ${t(homePort.name)}`
                   : `${t(homePort.name)} → ${t(getPortData(voyage.destinationPortId).name)}`
                 : '';
