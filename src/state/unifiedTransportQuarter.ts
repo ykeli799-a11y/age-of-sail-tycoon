@@ -473,7 +473,7 @@ export const runUnifiedTransportQuarter = (quarter: number): void => {
   const startingCash = new Map(
     state.aiCompanies.map((company) => [company.id, company.cash]),
   );
-  const preparations = prepareAICompaniesForSharedQuarter();
+  const preparations = prepareAICompaniesForSharedQuarter(quarter);
   const playerHomeCityId = state.tradeBasePortId ?? '1';
 
   const playerCompany: TransportCompany = {
