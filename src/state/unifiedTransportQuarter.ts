@@ -9,6 +9,7 @@ import { getPassengerRouteDistance } from './passengerRoutes';
 import { getPassengerDemand, getPassengerFareQuote } from './passengerFares';
 import { getFreightTransportQuote } from './freightTransport';
 import { getPassengerEventMultiplier } from './actionsPort';
+import { getActiveWorldEvents } from './worldEvents';
 import { getAISeaTravelDays, getAIShipSpeedKnots } from './aiVoyagePhysics';
 import { prepareAICompaniesForSharedQuarter } from './aiCompanies';
 import {
@@ -62,6 +63,34 @@ const getTransportOptions = () => ({
     })?.demandUnits ?? 0;
 
     return { passengers: passengerDemand, freight: freightDemand };
+  },
+  getHazard: (_company, _ship, fromCity, toCity) => {
+    const activeEvents = [
+      ...getActiveWorldEvents(fromCity.id),
+      ...getActiveWorldEvents(toCity.id),
+    ];
+    const priorities: Record<string, number> = {
+      pirates: 4,
+      seaMonster: 3,
+      war: 2,
+      storm: 1,
+    };
+    const hazardEvent = activeEvents
+      .filter((event) => priorities[event.type] !== undefined)
+      .sort((left, right) => priorities[right.type] - priorities[left.type])[0];
+    if (!hazardEvent) return undefined;
+
+    const hazardSettings = {
+      pirates: { probability: 0.22, lossRate: 0.22, type: 'combat' as const },
+      seaMonster: { probability: 0.16, lossRate: 0.25, type: 'combat' as const },
+      war: { probability: 0.14, lossRate: 0.18, type: 'combat' as const },
+      storm: { probability: 0.12, lossRate: 0.12, type: 'weather' as const },
+    }[hazardEvent.type as 'pirates' | 'seaMonster' | 'war' | 'storm'];
+
+    return {
+      name: hazardEvent.title,
+      ...hazardSettings,
+    };
   },
   getRouteFares: (
     company: TransportCompany,
@@ -145,6 +174,10 @@ const buildPlayerShips = (): TransportShip[] =>
       capacity: Math.max(0, design.capacity - design.minimumCrew),
       speedKnots,
       operatingCostPerNauticalMile: 0,
+      durability: ship.durability ?? design.durability,
+      weapons: design.usedGuns,
+      eventLossOnboard: voyage.eventLossOnboard,
+      eventNameOnboard: voyage.eventNameOnboard,
       currentCityId,
       destinationCityId,
       targetCityId,
@@ -179,6 +212,10 @@ const buildAIShips = (companyId: string, homeCityId: string): TransportShip[] =>
       capacity: Math.max(0, design.capacity - design.minimumCrew),
       speedKnots: getAIShipSpeedKnots(voyage.shipId),
       operatingCostPerNauticalMile: 0,
+      durability: design.durability,
+      weapons: design.usedGuns,
+      eventLossOnboard: voyage.eventLossOnboard,
+      eventNameOnboard: voyage.eventNameOnboard,
       currentCityId,
       destinationCityId: voyage.destinationPortId,
       targetCityId,
@@ -275,6 +312,8 @@ const updatePlayerFleetAfterQuarter = (
     voyage.passengerFareOnboard = transportShip.passengerFareOnboard;
     voyage.freightFareOnboard = transportShip.freightFareOnboard;
     voyage.operatingCostOnboard = transportShip.operatingCostOnboard;
+    voyage.eventLossOnboard = transportShip.eventLossOnboard;
+    voyage.eventNameOnboard = transportShip.eventNameOnboard;
     voyage.routeLength = routeLength;
     voyage.distanceTravelled = 0;
     voyage.position = getPortData(currentCityId).position;
@@ -333,6 +372,8 @@ const updateAICompaniesAfterQuarter = (
         passengerFareOnboard: ship.passengerFareOnboard,
         freightFareOnboard: ship.freightFareOnboard,
         operatingCostOnboard: ship.operatingCostOnboard,
+        eventLossOnboard: ship.eventLossOnboard,
+        eventNameOnboard: ship.eventNameOnboard,
       }];
     });
 
@@ -395,6 +436,7 @@ const updateAICompaniesAfterQuarter = (
       voyagesArrived: report.completedLegs,
       passengersInTransit: report.passengersInTransit,
       freightInTransit: report.freightInTransit,
+      eventLoss: report.eventLoss,
       cargoUnits: report.freightUnits,
       routesAdded,
       routesSuspended,
