@@ -13,6 +13,8 @@ export interface TransportCity {
   passengerFarePerPerson: number;
   freightFarePerUnit: number;
   demandMultiplier?: number;
+  economy?: number;
+  industry?: number;
 }
 
 export interface TransportShip {
@@ -24,6 +26,7 @@ export interface TransportShip {
   destinationCityId?: string;
   targetCityId?: string;
   daysRemaining?: number;
+  designId?: string;
 }
 
 export interface TransportCompany {
@@ -69,6 +72,39 @@ export interface TransportQuarterResult {
   remainingRouteDemand: Record<string, { passengers: number; freight: number }>;
 }
 
+export interface TransportRouteDemand {
+  passengers: number;
+  freight: number;
+}
+
+export interface TransportRouteFares {
+  passengerFarePerPerson: number;
+  freightFarePerUnit: number;
+}
+
+export interface TransportSimulationOptions {
+  getRouteDemand?: (
+    fromCity: TransportCity,
+    toCity: TransportCity,
+  ) => TransportRouteDemand;
+  getRouteFares?: (
+    company: TransportCompany,
+    ship: TransportShip,
+    fromCity: TransportCity,
+    toCity: TransportCity,
+    distanceNauticalMiles: number,
+  ) => TransportRouteFares;
+  getOperatingCost?: (
+    company: TransportCompany,
+    ship: TransportShip,
+    fromCity: TransportCity,
+    toCity: TransportCity,
+    distanceNauticalMiles: number,
+    passengers: number,
+    freightUnits: number,
+  ) => number;
+}
+
 export type SeaDistanceLookup = (fromCityId: string, toCityId: string) => number | undefined;
 
 const safeNonNegative = (value: number): number =>
@@ -99,6 +135,7 @@ export const simulateTransportQuarter = (
   cities: readonly TransportCity[],
   getSeaDistance: SeaDistanceLookup,
   quarterDays = TRANSPORT_QUARTER_DAYS,
+  options: TransportSimulationOptions = {},
 ): TransportQuarterResult => {
   if (!Number.isFinite(quarterDays) || quarterDays < 0) {
     throw new Error('Quarter length must be a non-negative number of days.');
@@ -115,13 +152,17 @@ export const simulateTransportQuarter = (
         safeNonNegative(fromCity.demandMultiplier ?? 1) *
         safeNonNegative(toCity.demandMultiplier ?? 1),
       );
-      remainingRouteDemand[key] = {
+      const routeDemand = options.getRouteDemand?.(fromCity, toCity) ?? {
         passengers: Math.ceil(
           Math.max(0, (safeNonNegative(fromCity.passengerDemand) + safeNonNegative(toCity.passengerDemand)) / 2) * eventMultiplier,
         ),
         freight: Math.ceil(
           Math.max(0, (safeNonNegative(fromCity.freightDemand) + safeNonNegative(toCity.freightDemand)) / 2) * eventMultiplier,
         ),
+      };
+      remainingRouteDemand[key] = {
+        passengers: Math.floor(safeNonNegative(routeDemand.passengers)),
+        freight: Math.floor(safeNonNegative(routeDemand.freight)),
       };
     }
     return remainingRouteDemand[key];
@@ -215,10 +256,29 @@ export const simulateTransportQuarter = (
             : pricingDistance <= 1200
               ? 2.2
               : 3;
-        const passengerFare = fromCity.passengerFarePerPerson * distanceFactor;
-        const freightFare = fromCity.freightFarePerUnit * distanceFactor;
+        const fareQuote = options.getRouteFares?.(
+          company,
+          ship,
+          fromCity,
+          toCity,
+          distance as number,
+        );
+        const passengerFare = fareQuote?.passengerFarePerPerson ??
+          fromCity.passengerFarePerPerson * distanceFactor;
+        const freightFare = fareQuote?.freightFarePerUnit ??
+          fromCity.freightFarePerUnit * distanceFactor;
         const revenue = Math.round(passengerCount * passengerFare + freightUnits * freightFare);
-        const operatingCost = Math.round((distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile));
+        const operatingCost = Math.round(safeNonNegative(
+          options.getOperatingCost?.(
+            company,
+            ship,
+            fromCity,
+            toCity,
+            distance as number,
+            passengerCount,
+            freightUnits,
+          ) ?? (distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile),
+        ));
         const profit = revenue - operatingCost;
 
         report.legs.push({
