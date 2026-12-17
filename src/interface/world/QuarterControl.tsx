@@ -51,8 +51,8 @@ export default function QuarterControl() {
   };
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
-      <div className="text-right text-xs font-bold">
+    <div className="pointer-events-auto absolute bottom-10 right-2 z-30 flex w-[min(42vw,340px)] min-w-[245px] flex-col items-stretch gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-3 text-[#fff4d8] shadow-xl">
+      <div className="text-right text-xs font-bold text-[#fff4d8]">
         <div>第 {currentQuarter} 季｜決策階段</div>
         <div className="text-[10px] font-normal">每回合結算三個月</div>
       </div>
@@ -60,12 +60,12 @@ export default function QuarterControl() {
         type="button"
         disabled={advancing}
         onClick={() => void finishQuarter()}
-        className="border-2 border-[#6b4b2b] bg-[#b68a43] px-3 py-2 text-xs font-bold text-[#fff8e8] disabled:opacity-60"
+        className="rounded border-2 border-[#f0d28e] bg-[#a97932] px-3 py-2 text-xs font-bold text-white shadow-md disabled:opacity-60"
       >
         {advancing ? '正在結算…' : '結束本季／進入下一季'}
       </button>
       {message && (
-        <div className="text-right text-[9px] leading-3" role="status">
+        <div className="text-right text-[10px] leading-4 text-[#fff4d8]" role="status">
           {message}
         </div>
       )}
@@ -74,11 +74,11 @@ export default function QuarterControl() {
           <div className="hidden min-[901px]:block w-full text-right text-[9px] leading-3 text-[#765632]">
             上季：收入 {formatMoney(latestReport.revenue)}｜總成本 {formatMoney(latestReport.purchaseCost + (latestReport.fleetPurchaseCost ?? 0))}｜玩家損益 {formatMoney(latestReport.profit)}｜商會成本 {formatMoney(rivalExpenses)}／損益 {formatMoney(rivalProfit)}｜事件 {latestWorldNews.length} 則
           </div>
-          <details className="mt-1 w-full border border-[#8a7048] bg-[#f4e8c5] text-left text-[11px]">
+          <details className="w-full rounded border border-[#d8bd83] bg-[#314355] text-left text-[11px] text-[#fff4d8]">
             <summary className="cursor-pointer px-2 py-2 font-bold">
               查看第 {latestReport.quarter} 季營運明細｜航線 {playerRouteReports.length} 條｜電腦商會 {rivalReports.length} 家
             </summary>
-            <div className="max-h-64 space-y-2 overflow-y-auto border-t border-[#b49a6d] p-2">
+            <div className="max-h-64 space-y-2 overflow-y-auto border-t border-[#8d754b] p-2">
               <section>
                 <div className="mb-1 font-bold">玩家公司｜航線結算</div>
                 {playerRouteReports.length ? playerRouteReports.map((report, index) => (
