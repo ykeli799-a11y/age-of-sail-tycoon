@@ -89,7 +89,44 @@ export interface TransportQuarterResult {
   companies: TransportCompany[];
   reports: TransportCompanyQuarterReport[];
   remainingRouteDemand: Record<string, { passengers: number; freight: number }>;
+  routeDemandServed: Record<string, { passengers: number; freight: number }>;
 }
+
+export interface TransportRouteDemandHistoryEntry {
+  consecutiveQuarters: number;
+  lastServedQuarter: number;
+}
+
+export type TransportRouteDemandHistory = Record<string, TransportRouteDemandHistoryEntry>;
+
+/** Repeated quarterly service gradually saturates a directed route market. */
+export const getRouteDemandHistoryMultiplier = (
+  history: TransportRouteDemandHistory,
+  routeKey: string,
+  quarter: number,
+): number => {
+  const entry = history[routeKey];
+  if (!entry || entry.lastServedQuarter !== quarter - 1) return 1;
+  return Math.max(0.65, 1 - Math.max(0, entry.consecutiveQuarters) * 0.05);
+};
+
+/** Record demand actually reserved at departure, including voyages still at sea. */
+export const updateRouteDemandHistory = (
+  history: TransportRouteDemandHistory,
+  served: Record<string, { passengers: number; freight: number }>,
+  quarter: number,
+): TransportRouteDemandHistory => {
+  const next = { ...history };
+  Object.entries(served).forEach(([routeKey, demand]) => {
+    if (demand.passengers <= 0 && demand.freight <= 0) return;
+    const previous = next[routeKey];
+    const consecutiveQuarters = previous?.lastServedQuarter === quarter - 1
+      ? previous.consecutiveQuarters + 1
+      : 1;
+    next[routeKey] = { consecutiveQuarters, lastServedQuarter: quarter };
+  });
+  return next;
+};
 
 export interface TransportRouteDemand {
   passengers: number;
@@ -190,6 +227,7 @@ export const simulateTransportQuarter = (
   // Demand belongs to a directed city pair, not to a whole city. This prevents
   // a route to one destination from consuming demand for every other destination.
   const remainingRouteDemand: TransportQuarterResult['remainingRouteDemand'] = {};
+  const routeDemandServed: TransportQuarterResult['routeDemandServed'] = {};
   const getRouteDemand = (fromCity: TransportCity, toCity: TransportCity) => {
     const key = `${fromCity.id}:${toCity.id}`;
     if (!remainingRouteDemand[key]) {
@@ -311,6 +349,10 @@ export const simulateTransportQuarter = (
             );
             demand.passengers -= passengerCount;
             demand.freight -= freightUnits;
+            const served = routeDemandServed[`${fromCity.id}:${toCity.id}`] ?? { passengers: 0, freight: 0 };
+            served.passengers += passengerCount;
+            served.freight += freightUnits;
+            routeDemandServed[`${fromCity.id}:${toCity.id}`] = served;
 
             const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
             const pricingDistance = fareDistance ?? distance ?? 0;
@@ -476,5 +518,5 @@ export const simulateTransportQuarter = (
     reports.push(report);
   });
 
-  return { companies: nextCompanies, reports, remainingRouteDemand };
+  return { companies: nextCompanies, reports, remainingRouteDemand, routeDemandServed };
 };
