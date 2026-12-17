@@ -64,11 +64,13 @@ jobs:
             } while (digit & 32);
             return result & 1 ? -(result >> 1) : result >> 1;
           };
-          const segments = map.mappings.split(';')[7] || '';
-          for (const target of [285467, 40786, 43618, 39415, 39346, 39204, 35630, 34586]) {
-            let source = 0, originalLine = 0, originalColumn = 0, name = 0, best = null;
+          const lines = map.mappings.split(';');
+          const targets = [285467, 40786, 43618, 39415, 39346, 39204, 35630, 34586];
+          let source = 0, originalLine = 0, originalColumn = 0, name = 0;
+          for (let lineIndex = 0; lineIndex <= 7; lineIndex++) {
             let generatedColumn = 0;
-            for (const encoded of segments.split(',')) {
+            let best = null;
+            for (const encoded of (lines[lineIndex] || '').split(',')) {
               if (!encoded) continue;
               const cursor = { i: 0 };
               generatedColumn += decode(encoded, cursor);
@@ -77,10 +79,32 @@ jobs:
                 originalLine += decode(encoded, cursor);
                 originalColumn += decode(encoded, cursor);
                 if (cursor.i < encoded.length) name += decode(encoded, cursor);
-                if (generatedColumn <= target) best = { generatedColumn, source: map.sources[source], line: originalLine + 1, column: originalColumn + 1, name: map.names[name] };
+                if (lineIndex === 7 && targets.some((target) => generatedColumn <= target)) {
+                  best = { generatedColumn, source: map.sources[source], line: originalLine + 1, column: originalColumn + 1, name: map.names[name] };
+                }
               }
             }
-            console.log('STACK MAP', target, JSON.stringify(best));
+            if (lineIndex === 7) {
+              for (const target of targets) {
+                let generated = 0, s = 0, ol = 0, oc = 0, n = 0, nearest = null;
+                // Re-decode through all preceding generated lines because source/original/name
+                // deltas are cumulative across lines; generated columns reset per line.
+                for (let li = 0; li <= 7; li++) {
+                  let gc = 0;
+                  for (const segment of (lines[li] || '').split(',')) {
+                    if (!segment) continue;
+                    const c = { i: 0 };
+                    gc += decode(segment, c);
+                    if (c.i < segment.length) {
+                      s += decode(segment, c); ol += decode(segment, c); oc += decode(segment, c);
+                      if (c.i < segment.length) n += decode(segment, c);
+                      if (li === 7 && gc <= target) nearest = { generatedColumn: gc, source: map.sources[s], line: ol + 1, column: oc + 1, name: map.names[n] };
+                    }
+                  }
+                }
+                console.log('STACK MAP', target, JSON.stringify(nearest));
+              }
+            }
           }
           NODE
       - name: Install Chromium
