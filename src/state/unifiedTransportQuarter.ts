@@ -147,6 +147,11 @@ const buildPlayerShips = (): TransportShip[] =>
       destinationCityId,
       targetCityId,
       daysRemaining,
+      passengersOnboard: voyage.passengersOnboard,
+      freightOnboard: voyage.freightOnboard,
+      passengerFareOnboard: voyage.passengerFareOnboard,
+      freightFareOnboard: voyage.freightFareOnboard,
+      operatingCostOnboard: voyage.operatingCostOnboard,
     }];
   });
 
@@ -176,6 +181,11 @@ const buildAIShips = (companyId: string, homeCityId: string): TransportShip[] =>
       destinationCityId: voyage.destinationPortId,
       targetCityId,
       daysRemaining: voyage.remainingDays,
+      passengersOnboard: voyage.passengersOnboard,
+      freightOnboard: voyage.freightOnboard,
+      passengerFareOnboard: voyage.passengerFareOnboard,
+      freightFareOnboard: voyage.freightFareOnboard,
+      operatingCostOnboard: voyage.operatingCostOnboard,
     }];
   });
 };
@@ -257,6 +267,11 @@ const updatePlayerFleetAfterQuarter = (
       ? Math.max(0, travelDays - daysRemaining)
       : currentCityId === homeCityId ? 0 : travelDays;
     voyage.daysRemaining = daysRemaining;
+    voyage.passengersOnboard = transportShip.passengersOnboard;
+    voyage.freightOnboard = transportShip.freightOnboard;
+    voyage.passengerFareOnboard = transportShip.passengerFareOnboard;
+    voyage.freightFareOnboard = transportShip.freightFareOnboard;
+    voyage.operatingCostOnboard = transportShip.operatingCostOnboard;
     voyage.routeLength = routeLength;
     voyage.distanceTravelled = 0;
     voyage.position = getPortData(currentCityId).position;
@@ -310,6 +325,11 @@ const updateAICompaniesAfterQuarter = (
         status: targetCityId === company.homePortId ? 'returning' as const : 'outbound' as const,
         remainingDays: daysRemaining,
         returnDays,
+        passengersOnboard: ship.passengersOnboard,
+        freightOnboard: ship.freightOnboard,
+        passengerFareOnboard: ship.passengerFareOnboard,
+        freightFareOnboard: ship.freightFareOnboard,
+        operatingCostOnboard: ship.operatingCostOnboard,
       }];
     });
 
