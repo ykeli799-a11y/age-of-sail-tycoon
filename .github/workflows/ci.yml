@@ -117,7 +117,11 @@ jobs:
                 throw new Error(`Company drawer did not open correctly: ${JSON.stringify(rightBounds)}`);
               }
               await page.screenshot({ path: 'game-mobile-company-panel.png', fullPage: false });
-              console.log('Verified both mobile drawers open within the viewport');
+              const aiReportHeading = page.getByText('電腦商會營運');
+              await aiReportHeading.scrollIntoViewIfNeeded();
+              await page.waitForTimeout(250);
+              await page.screenshot({ path: 'game-mobile-company-report-details.png', fullPage: false });
+              console.log('Verified both mobile drawers and AI company reports');
             }
             console.log(`Captured ${item.name}; title=${await page.title()}; canvases=${await page.locator('canvas').count()}`);
             await page.close();
@@ -134,4 +138,5 @@ jobs:
             game-mobile-status-panel.png
             game-mobile-company-panel.png
             game-mobile-quarterly-report.png
+            game-mobile-company-report-details.png
           retention-days: 7
