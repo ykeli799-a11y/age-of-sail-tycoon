@@ -36,7 +36,7 @@ export default function QuarterControl() {
       const rivalProfit = companies.reduce((total, item) => total + item.profit, 0);
       setMessage(
         report
-          ? `第 ${report.quarter} 季結算完成｜玩家收入 ${formatMoney(report.revenue)}／成本 ${formatMoney(report.purchaseCost + (report.fleetPurchaseCost ?? 0))}／損益 ${formatMoney(report.profit)}｜商會損益 ${formatMoney(rivalProfit)}`
+          ? `第 ${report.quarter} 季結算完成｜玩家收入 ${formatMoney(report.revenue)}／成本 ${formatMoney(report.purchaseCost + (report.fleetPurchaseCost ?? 0))}／損益 ${formatMoney(report.profit)}｜事件損失 ${formatMoney(report.eventLoss ?? 0)}｜商會損益 ${formatMoney(rivalProfit)}`
           : '本季結算完成。',
       );
     } catch {
