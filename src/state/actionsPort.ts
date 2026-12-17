@@ -802,7 +802,7 @@ export const disbandTradeConvoy = (convoyId: string): boolean => {
   return true;
 };
 
-export const createQuarterlyTradeReport = () => {
+export const createQuarterlyTradeReport = (subsidiaryCost = 0) => {
   const previous = state.quarterlyTradeReports[0];
   const previousGeneratedAt = previous?.generatedAt ?? 0;
   const completed = state.tradeReports.filter(
@@ -851,11 +851,12 @@ export const createQuarterlyTradeReport = () => {
     completedVoyages: completed.reduce((sum, item) => sum + (item.completedRoundTrips ?? 1), 0),
     purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
     fleetPurchaseCost: state.playerFleetPurchaseCostThisQuarter,
+    subsidiaryCost,
     revenue: completedQuarterRevenue + activeOutboundRevenue,
     profit: calculatePlayerQuarterProfit(
       completedQuarterRevenue + activeOutboundRevenue,
       completed.reduce((sum, item) => sum + item.purchaseCost, 0) +
-        state.playerFleetPurchaseCostThisQuarter,
+        state.playerFleetPurchaseCostThisQuarter + subsidiaryCost,
     ),
     eventLoss: completed.reduce((sum, item) => sum + (item.eventLoss ?? 0), 0),
     scheduledShipCount: scheduledShips.length,
