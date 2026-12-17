@@ -842,11 +842,11 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   lastTradeDispatchError = '';
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
-  const basePortId = ship.portId ?? TRADE_HOME_PORT_ID;
+  const basePortId = state.tradeBasePortId ?? ship.portId ?? TRADE_HOME_PORT_ID;
   const existingVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
   const isIdleAtCompanyBase = Boolean(
     existingVoyage &&
-    existingVoyage.daysRemaining === 0 &&
+    (existingVoyage.daysRemaining ?? 0) === 0 &&
     existingVoyage.elapsedDays === 0 &&
     (ship.portId ?? basePortId) === (state.tradeBasePortId ?? basePortId),
   );
