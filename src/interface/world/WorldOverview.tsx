@@ -17,6 +17,7 @@ import {
 } from '../../game/world/seaRoute';
 import { t } from '../../i18n/zhHant';
 import { getPassengerRouteDistance } from '../../state/passengerRoutes';
+import { getRouteDemandHistoryMultiplier } from '../../state/transportSimulation';
 import { getAISeaTravelDays } from '../../state/aiVoyagePhysics';
 import { getFreightTransportQuote } from '../../state/freightTransport';
 import { dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, setTradeBasePort } from '../../state/actionsPort';
@@ -429,6 +430,25 @@ export default function WorldOverview() {
         shipId: selectedShip?.id ?? '1',
       })
     : undefined;
+  const currentQuarter = Math.floor(state.timePassed / (90 * 1440)) + 1;
+  const routeDemandMultiplier = routeLength > 0
+    ? getRouteDemandHistoryMultiplier(
+        state.routeDemandHistory,
+        `${activeOriginPortId}:${activePortId}`,
+        currentQuarter,
+      )
+    : 1;
+  const adjustedPassengerDemand = Math.round((passengerQuote?.demand ?? 0) * routeDemandMultiplier);
+  const adjustedPassengerSeats = Math.min(
+    adjustedPassengerDemand,
+    passengerQuote?.availableBerths ?? 0,
+  );
+  const adjustedOutboundFreight = Math.round(
+    (outboundFreight?.demandUnits ?? 0) * routeDemandMultiplier,
+  );
+  const adjustedReturnFreight = Math.round(
+    (returnFreight?.demandUnits ?? 0) * routeDemandMultiplier,
+  );
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col border-4 border-[#6b4b2b] bg-[#ead7a5] p-3 text-[#34271d] shadow-2xl">
@@ -500,11 +520,12 @@ export default function WorldOverview() {
               <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                 <span>海路距離：{Math.round(routeLength * 10).toLocaleString()} 海里</span>
                 <span>預估航行時間：{estimatedTravelDays} 天（單程）</span>
-                <span>旅客需求：{passengerDemand?.demand ?? 0} 人（本船可載 {passengerQuote?.availableSeats ?? 0} 人）</span>
+                <span>旅客需求：{adjustedPassengerDemand} 人（本船可載 {adjustedPassengerSeats} 人）</span>
                 <span>客運票價：{passengerFare?.farePerPassenger ?? 0} 金幣／人</span>
                 <span>事件需求倍率：{(passengerQuote?.demandMultiplier ?? 1).toFixed(2)} 倍</span>
-                <span>去程貨運需求：{outboundFreight?.demandUnits ?? 0} 單位</span>
-                <span>回程貨運需求：{returnFreight?.demandUnits ?? 0} 單位</span>
+                <span>去程貨運需求：{adjustedOutboundFreight} 單位</span>
+                <span>回程貨運需求：{adjustedReturnFreight} 單位</span>
+                <span>航線市場需求：{Math.round(routeDemandMultiplier * 100)}%（連續營運會逐季下降）</span>
                 <span>參考船型：{selectedShip ? t(shipData[selectedShip.id]?.name ?? selectedShip.id) : '—'}</span>
               </div>
             </>
