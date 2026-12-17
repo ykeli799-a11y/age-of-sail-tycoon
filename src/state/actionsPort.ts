@@ -843,6 +843,35 @@ export const createQuarterlyTradeReport = () => {
 let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
+export const setTradeBasePort = (portId: string): boolean => {
+  const port = regularPorts[Number(portId) - 1];
+  if (!port || port.isSupplyPort) {
+    lastTradeDispatchError = '此城市不能設為公司總部。';
+    return false;
+  }
+
+  const hasShipsAtSea = state.tradeVoyages.some((voyage) =>
+    voyage.daysRemaining !== undefined
+      ? voyage.daysRemaining > 0
+      : voyage.status !== 'atDestination' &&
+        voyage.elapsedDays > 0 &&
+        voyage.elapsedDays < voyage.travelDays,
+  );
+  if (hasShipsAtSea) {
+    lastTradeDispatchError = '請等所有船隻完成本段航程後，再遷移公司總部。';
+    return false;
+  }
+
+  state.tradeBasePortId = portId;
+  state.tradeVoyages = [];
+  state.fleets['1'].ships.forEach((ship) => {
+    ship.portId = portId;
+  });
+  updateGeneral();
+  lastTradeDispatchError = '';
+  return true;
+};
+
 export const dispatchTradeShip = (shipNumber: number, destinationPortId: string, passengerCount = 0) => {
   lastTradeDispatchError = '';
   const ship = state.fleets['1'].ships[shipNumber];
