@@ -79,7 +79,15 @@ jobs:
             await page.waitForTimeout(4000);
             await page.screenshot({ path: item.name, fullPage: false });
             if (item.name === 'game-mobile.png') {
-              const statusButton = page.getByRole('button', { name: '船隊／資源' });
+              const quarterButton = page.getByRole('button', { name: /結束本季/ });
+              if (await quarterButton.count() !== 1) {
+                throw new Error('Quarter settlement button is missing or duplicated');
+              }
+              await quarterButton.click();
+              await page.getByText(/結算完成/).waitFor({ timeout: 30000 });
+              await page.screenshot({ path: 'game-mobile-quarterly-report.png', fullPage: false });
+
+              const statusButton = page.getByRole('button', { name: '船隊' });
               const companyButton = page.getByRole('button', { name: '公司／報告' });
               if (await statusButton.count() !== 1 || await companyButton.count() !== 1) {
                 throw new Error('Mobile information panel buttons are missing or duplicated');
@@ -114,4 +122,5 @@ jobs:
             game-mobile.png
             game-mobile-status-panel.png
             game-mobile-company-panel.png
+            game-mobile-quarterly-report.png
           retention-days: 7
