@@ -5,9 +5,26 @@ import {
   getTransportOperatingCost,
   simulateTransportQuarter,
   TRANSPORT_QUARTER_DAYS,
+  getRouteDemandHistoryMultiplier,
+  updateRouteDemandHistory,
 } from './transportSimulation';
 
 describe('shared transport simulation', () => {
+  it('reduces shared route demand after repeated quarterly service and recovers after a break', () => {
+    const firstQuarter = updateRouteDemandHistory({}, {
+      'A:B': { passengers: 20, freight: 12 },
+    }, 1);
+    expect(getRouteDemandHistoryMultiplier(firstQuarter, 'A:B', 1)).toBe(1);
+    expect(getRouteDemandHistoryMultiplier(firstQuarter, 'A:B', 2)).toBe(0.95);
+
+    const secondQuarter = updateRouteDemandHistory(firstQuarter, {
+      'A:B': { passengers: 18, freight: 10 },
+    }, 2);
+    expect(secondQuarter['A:B'].consecutiveQuarters).toBe(2);
+    expect(getRouteDemandHistoryMultiplier(secondQuarter, 'A:B', 3)).toBe(0.9);
+    expect(getRouteDemandHistoryMultiplier(secondQuarter, 'A:B', 4)).toBe(1);
+  });
+
   it('converts sea distance and ship speed into whole travel days', () => {
     expect(getTransportTravelDays(240, 10)).toBe(1);
     expect(getTransportTravelDays(480, 10)).toBe(2);
@@ -129,6 +146,7 @@ describe('shared transport simulation', () => {
     expect(report.profit).toBe(180);
     expect(report.closingCash).toBe(280);
     expect(result.remainingRouteDemand['A:B']).toEqual({ passengers: 0, freight: 4 });
+    expect(result.routeDemandServed['A:B']).toEqual({ passengers: 3, freight: 4 });
     expect(report.legs).toHaveLength(2);
     expect(report.legs.reduce((sum, leg) => sum + leg.revenue, 0)).toBe(190);
     expect(report.legs.reduce((sum, leg) => sum + leg.operatingCost, 0)).toBe(10);
