@@ -195,8 +195,8 @@ export const simulateTransportQuarter = (
         const distanceFactor = 1 + (fareDistance ?? distance ?? 0) / 100;
         const passengerFare = fromCity.passengerFarePerPerson * distanceFactor;
         const freightFare = fromCity.freightFarePerUnit * distanceFactor;
-        const revenue = passengerCount * passengerFare + freightUnits * freightFare;
-        const operatingCost = (distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile);
+        const revenue = Math.round(passengerCount * passengerFare + freightUnits * freightFare);
+        const operatingCost = Math.round((distance as number) * safeNonNegative(ship.operatingCostPerNauticalMile));
         const profit = revenue - operatingCost;
 
         report.legs.push({
