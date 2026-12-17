@@ -174,6 +174,7 @@ export const purchaseTransportShip = (shipId: string, portId: string): boolean =
     portId,
   });
   state.gold -= design.basePrice;
+  state.playerFleetPurchaseCostThisQuarter += design.basePrice;
   updateGeneral();
   return true;
 };
