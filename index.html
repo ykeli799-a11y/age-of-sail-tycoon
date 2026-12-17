@@ -15,6 +15,44 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (() => {
+        let reported = false;
+        const showFailure = (title, detail) => {
+          if (reported) return;
+          reported = true;
+          const panel = document.createElement('main');
+          panel.style.cssText = 'min-height:100vh;box-sizing:border-box;padding:24px;background:#101827;color:#f4f6fb;font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere';
+          const heading = document.createElement('h1');
+          heading.textContent = title;
+          heading.style.fontSize = '24px';
+          const message = document.createElement('pre');
+          message.textContent = detail || '沒有收到可讀取的錯誤訊息。';
+          message.style.whiteSpace = 'pre-wrap';
+          message.style.overflowWrap = 'anywhere';
+          panel.append(heading, message);
+          document.body.replaceChildren(panel);
+        };
+        window.addEventListener('error', (event) => {
+          const target = event.target;
+          if (target && target !== window && target.tagName === 'SCRIPT') {
+            showFailure('遊戲程式載入失敗', target.src || '無法載入遊戲入口檔案');
+          } else if (event.message) {
+            showFailure('遊戲執行錯誤', event.message + (event.filename ? '\\n' + event.filename + ':' + event.lineno : ''));
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', (event) => {
+          const reason = event.reason;
+          showFailure('遊戲啟動失敗', reason && reason.stack ? reason.stack : String(reason));
+        });
+        window.setTimeout(() => {
+          const game = document.getElementById('game');
+          if (game && game.textContent.includes('遊戲載入中')) {
+            showFailure('遊戲入口沒有完成啟動', '等待 15 秒後，遊戲畫面仍停留在載入狀態。請重新整理一次；若仍出現此訊息，截圖回傳即可。');
+          }
+        }, 15000);
+      })();
+    </script>
     <script type="module" src="/src/app.ts"></script>
   </head>
   <body class="bg-black overflow-hidden font-sans">
