@@ -8,11 +8,15 @@ const formatMoney = (value: number) => Math.round(value).toLocaleString();
 
 export default function CompanyOverview() {
   const activeVoyages = state.tradeVoyages.length + state.tradeConvoyVoyages.length;
-  const completedVoyages = state.tradeReports;
-  const totalRevenue = completedVoyages.reduce((sum, report) => sum + report.revenue, 0);
-  const totalProfit = completedVoyages.reduce((sum, report) => sum + report.profit, 0);
+  const tradeRecords = state.tradeReports;
+  const completedVoyages = state.quarterlyTradeReports.reduce(
+    (sum, report) => sum + report.completedVoyages,
+    0,
+  );
+  const totalRevenue = tradeRecords.reduce((sum, report) => sum + report.revenue, 0);
+  const totalProfit = tradeRecords.reduce((sum, report) => sum + report.profit, 0);
   const latestQuarter = state.quarterlyTradeReports[0];
-  const latestReport = completedVoyages[0];
+  const latestReport = tradeRecords[0];
 
   return (
     <div className="h-full overflow-y-auto p-4 text-[#34271d]">
@@ -35,7 +39,7 @@ export default function CompanyOverview() {
         </div>
         <div className="flex justify-between text-sm">
           <span>已完成航次</span>
-          <strong>{completedVoyages.length}</strong>
+          <strong>{completedVoyages}</strong>
         </div>
         <div className="flex justify-between text-sm">
           <span>累計營業收入</span>
