@@ -73,6 +73,38 @@ describe('shared transport simulation', () => {
     expect(result.remainingRouteDemand['A:B'].passengers).toBe(0);
   });
 
+  it('does not count a repositioning leg to base as a completed round trip', () => {
+    const result = simulateTransportQuarter(
+      [{
+        id: 'player',
+        name: '玩家公司',
+        homeCityId: 'A',
+        destinationCityId: 'B',
+        cash: 0,
+        ships: [{
+          id: 'ship-1',
+          capacity: 4,
+          speedKnots: 10,
+          operatingCostPerNauticalMile: 0,
+          currentCityId: 'C',
+          destinationCityId: 'B',
+          targetCityId: 'A',
+        }],
+      }],
+      [
+        { id: 'A', passengerDemand: 1, freightDemand: 0, passengerFarePerPerson: 10, freightFarePerUnit: 0 },
+        { id: 'B', passengerDemand: 1, freightDemand: 0, passengerFarePerPerson: 10, freightFarePerUnit: 0 },
+        { id: 'C', passengerDemand: 1, freightDemand: 0, passengerFarePerPerson: 10, freightFarePerUnit: 0 },
+      ],
+      () => 240,
+      1,
+    );
+
+    expect(result.reports[0].completedLegs).toBe(1);
+    expect(result.reports[0].completedRoundTrips).toBe(0);
+    expect(result.reports[0].legs[0].completedRoundTrip).toBe(false);
+  });
+
   it('reserves demand for a voyage that continues into the next quarter', () => {
     const company = {
       id: 'player',
