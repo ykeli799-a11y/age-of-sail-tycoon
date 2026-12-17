@@ -36,6 +36,7 @@ export interface TradeVoyage {
   status: 'outbound' | 'atDestination' | 'returning';
   elapsedDays: number;
   travelDays: number;
+  daysRemaining?: number;
   purchaseCost: number;
   revenue: number;
   speedFactor?: number;
