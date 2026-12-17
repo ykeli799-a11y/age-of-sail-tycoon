@@ -870,29 +870,9 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   const routeLength = getSeaRouteLength(route);
   if (!Number.isFinite(routeLength) || routeLength <= 0) { lastTradeDispatchError = '航線長度無效，船隊未派出。'; return false; }
   if (!canShipSailRoute(ship.id, routeLength)) { lastTradeDispatchError = '這種船型不適合這段航程，請改用耐航性更高的船隻。'; return false; }
-  const passengerQuote = passengerCount > 0
-    ? getPassengerServiceQuote(shipNumber, destinationPortId)
-    : null;
-  if (passengerCount > 0 && (!passengerQuote || !passengerQuote.canSail || passengerCount > passengerQuote.availableSeats)) {
-    lastTradeDispatchError = '旅客數量超過需求或船舶可用客位，或船型不適合此航線。';
-    return false;
-  }
-  const freightQuote = getFreightTransportQuote({
-    originPortId: basePortId,
-    destinationPortId,
-    routeLength,
-    shipId: ship.id,
-  });
-  const passengerSpace = passengerCount * 4;
-  const freightUnits = Math.max(0, Math.min(
-    freightQuote?.demandUnits ?? 0,
-    getAvailableSpace(shipNumber) - passengerSpace,
-  ));
-  if (passengerCount <= 0 && freightUnits <= 0) {
-    lastTradeDispatchError = '這條航線目前沒有可承接的運輸需求。';
-    return false;
-  }
-  const freightRevenue = freightUnits * (freightQuote?.farePerUnit ?? 0);
+  // Passenger and freight loads are calculated automatically by the shared
+  // quarterly simulator from current city demand. The legacy count argument
+  // remains accepted for saved UI callbacks but no longer controls the load.
   const purchaseCost = 0;
   if (existingVoyage) {
     // Quarterly transport results are already recorded in the company report.
@@ -914,12 +894,12 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
     routeLength,
     purchaseCost,
     revenue: 0,
-    passengerCount,
-    passengerFare: passengerQuote?.farePerPassenger ?? 0,
+    passengerCount: 0,
+    passengerFare: 0,
     passengerRevenue: 0,
     passengersDelivered: false,
-    freightUnits,
-    freightRevenue,
+    freightUnits: 0,
+    freightRevenue: 0,
     returnFreightUnits: 0,
     returnFreightRevenue: 0,
     speedFactor: 1,
