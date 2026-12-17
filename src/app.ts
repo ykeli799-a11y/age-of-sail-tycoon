@@ -1,16 +1,11 @@
 import Assets from './assets';
 import { SAVED_STATE_KEY } from './constants';
 import Input from './input';
-import PercentNextMove from './percentNextMove';
 import renderInterface from './interface/Interface';
-import createWorld from './game/world/world';
-import createPort from './game/port/port';
 
-import state, { saveState } from './state/state';
+import { saveState } from './state/state';
 import { updateGeneral } from './state/actionsPort';
 import { setDockedFleetPositions } from './state/actionsWorld';
-
-type VoyageWorld = ReturnType<typeof createWorld>;
 
 const start = async () => {
   // Complete a pending restart before any initialization or autosave can run.
@@ -25,10 +20,11 @@ const start = async () => {
   await renderInterface();
 
   updateGeneral();
-
   setDockedFleetPositions();
 
-  // Autosave every three seconds, and again when the page is backgrounded or closed.
+  // This game is quarter-based: sailing and company operations are resolved
+  // only when the player ends a quarter. Do not start the legacy real-time
+  // world loop here; the new world-map decision screen renders its own map.
   window.setInterval(saveState, 3000);
   window.addEventListener('pagehide', saveState);
   document.addEventListener('visibilitychange', () => {
@@ -38,58 +34,6 @@ const start = async () => {
     const saved = saveState();
     window.dispatchEvent(new CustomEvent('game:save-result', { detail: { saved } }));
   });
-
-  const voyageWorlds = new Map<number, VoyageWorld>();
-
-  const loop = () => {
-    if (state.portId !== null) {
-      if (!state.port) {
-        state.port = createPort(state.portId);
-      }
-
-      if (state.buildingId === null) {
-        // The port scene updates PercentNextMove itself. Do not update the
-        // shared clock here as well, or the second update skips character
-        // movement on nearly every frame and makes directional input stutter.
-        state.port.update();
-        state.port.draw();
-      } else {
-        // Building screens do not run the port scene update, so keep character
-        // movement animation progressing while the player is indoors.
-        PercentNextMove.update();
-      }
-
-      // Each dispatched ship gets its own canvas, camera and world renderer.
-      // Advance the shared simulation clock exactly once per frame, regardless
-      // of how many ships are currently sailing.
-      const activeShipNumbers = state.tradeVoyages.map((voyage) => voyage.shipNumber);
-      activeShipNumbers.forEach((shipNumber) => {
-        const canvasId = `voyage-camera-${shipNumber}`;
-        const canvas = document.getElementById(canvasId) as HTMLCanvasElement | null;
-        if (!canvas) return; // React mounts newly-created voyage panels on its next render.
-        let voyageWorld = voyageWorlds.get(shipNumber);
-        if (!voyageWorld) {
-          voyageWorld = createWorld(canvasId, shipNumber);
-          voyageWorlds.set(shipNumber, voyageWorld);
-        }
-      });
-      for (const shipNumber of voyageWorlds.keys()) {
-        if (!activeShipNumbers.includes(shipNumber)) voyageWorlds.delete(shipNumber);
-      }
-      voyageWorlds.forEach((voyageWorld) => voyageWorld.draw());
-    } else {
-      if (!state.world) {
-        state.world = createWorld();
-      }
-
-      state.world.update();
-      state.world.draw();
-    }
-
-    requestAnimationFrame(loop);
-  };
-
-  requestAnimationFrame(loop);
 };
 
 void start().catch((error: unknown) => {
