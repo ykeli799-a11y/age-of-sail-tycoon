@@ -239,12 +239,18 @@
     max-width: min(42vw, 300px) !important;
     height: 100dvh !important;
     overflow-y: auto !important;
-    background: #17120d !important;
-    box-shadow: 0 0 18px rgba(0,0,0,.55);
+    background: #ead7a5 !important;
+    color: #34271d !important;
+    box-shadow: 0 0 18px rgba(0,0,0,.3);
     transition: transform .18s ease;
   }
 
-  #game .mobile-left-panel { left: 0 !important; transform: translateX(-105%); pointer-events: none; }
+  #game .mobile-left-panel {
+    left: 0 !important;
+    transform: translateX(-105%);
+    pointer-events: none;
+    border-right: 3px solid #8a7048;
+  }
   #game .mobile-right-panel { right: 0 !important; transform: translateX(105%); pointer-events: none; }
   #game .mobile-panels-status .mobile-left-panel,
   #game .mobile-panels-company .mobile-right-panel { pointer-events: auto; }
