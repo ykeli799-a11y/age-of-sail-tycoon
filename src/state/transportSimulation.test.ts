@@ -70,6 +70,6 @@ describe('shared transport simulation', () => {
 
     expect(result.reports[0].passengers).toBe(1);
     expect(result.reports[1].passengers).toBe(0);
-    expect(result.remainingCityDemand.A.passengers).toBe(0);
+    expect(result.remainingRouteDemand['A:B'].passengers).toBe(0);
   });
 });
