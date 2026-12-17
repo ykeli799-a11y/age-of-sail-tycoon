@@ -194,7 +194,7 @@ export const simulateTransportQuarter = (
         demand.freight -= freightUnits;
 
         const fareDistance = getSeaDistance(company.homeCityId, assignedDestinationId) ?? distance;
-        const distanceFactor = Math.max(1, (fareDistance ?? distance) / 100);
+        const distanceFactor = Math.max(1, (fareDistance ?? distance ?? 100) / 100);
         const passengerFare = fromCity.passengerFarePerPerson * distanceFactor;
         const freightFare = fromCity.freightFarePerUnit * distanceFactor;
         const revenue = passengerCount * passengerFare + freightUnits * freightFare;
