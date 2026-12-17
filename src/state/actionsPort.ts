@@ -793,8 +793,10 @@ export const createQuarterlyTradeReport = () => {
     ...state.tradeConvoyVoyages,
   ].filter((voyage) => (voyage.outboundSettledAt ?? 0) > previousGeneratedAt)
     .reduce((total, voyage) => total + (voyage.outboundFreightUnits ?? 0), 0);
-  const activeSeaVoyages = state.tradeVoyages.filter(
-    (voyage) => voyage.status === 'outbound' || voyage.status === 'returning',
+  const activeSeaVoyages = state.tradeVoyages.filter((voyage) =>
+    voyage.daysRemaining !== undefined
+      ? voyage.daysRemaining > 0
+      : (voyage.status === 'outbound' || voyage.status === 'returning') && voyage.elapsedDays > 0,
   ).length;
   const activeConvoyVoyages = state.tradeConvoyVoyages.filter(
     (voyage) => voyage.status === 'outbound' || voyage.status === 'returning',
@@ -842,8 +844,14 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
   const basePortId = ship.portId ?? TRADE_HOME_PORT_ID;
   const existingVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
-  if (existingVoyage && existingVoyage.status !== 'atDestination') {
-    lastTradeDispatchError = '這艘船仍在航行中，請等本季結算抵達後再下達下一段航程。';
+  const isIdleAtCompanyBase = Boolean(
+    existingVoyage &&
+    existingVoyage.daysRemaining === 0 &&
+    existingVoyage.elapsedDays === 0 &&
+    (ship.portId ?? basePortId) === (state.tradeBasePortId ?? basePortId),
+  );
+  if (existingVoyage && existingVoyage.status !== 'atDestination' && !isIdleAtCompanyBase) {
+    lastTradeDispatchError = '這艘船仍在航行中，請等本季結算返航後再重新派遣。';
     return false;
   }
   if (state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) {
@@ -912,6 +920,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string,
     destinationPortId,
     status: 'outbound',
     elapsedDays: 0,
+    daysRemaining: 0,
     // Kept positive for compatibility with older save validators; never used as an ETA.
     travelDays: getAISeaTravelDays(routeLength, ship.id),
     position: route[0],
