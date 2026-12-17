@@ -192,6 +192,62 @@ describe('shared transport simulation', () => {
     expect(result.reports[1].operatingCost).toBe(0);
   });
 
+  it('uses weapons against combat hazards and durability against storms', () => {
+    const simulateHazard = (
+      durability: number,
+      weapons: number,
+      type: 'combat' | 'weather',
+      randomValue: number,
+    ) => simulateTransportQuarter(
+      [{
+        id: 'player',
+        name: '玩家公司',
+        homeCityId: 'A',
+        destinationCityId: 'B',
+        cash: 0,
+        ships: [{
+          id: 'ship-1',
+          capacity: 40,
+          speedKnots: 10,
+          operatingCostPerNauticalMile: 0,
+          durability,
+          weapons,
+        }],
+      }],
+      [
+        { id: 'A', passengerDemand: 10, freightDemand: 0, passengerFarePerPerson: 10, freightFarePerUnit: 0 },
+        { id: 'B', passengerDemand: 10, freightDemand: 0, passengerFarePerPerson: 10, freightFarePerUnit: 0 },
+      ],
+      () => 240,
+      1,
+      {
+        getRouteDemand: () => ({ passengers: 10, freight: 0 }),
+        getRouteFares: () => ({ passengerFarePerPerson: 10, freightFarePerUnit: 0 }),
+        getOperatingCost: () => 0,
+        getHazard: () => ({
+          name: type === 'combat' ? '海盜襲擊' : '猛烈風暴',
+          type,
+          probability: 1,
+          lossRate: 0.2,
+        }),
+        random: () => randomValue,
+      },
+    );
+
+    const unarmed = simulateHazard(0, 0, 'combat', 0.5);
+    const armed = simulateHazard(0, 40, 'combat', 0.5);
+    const fragile = simulateHazard(0, 0, 'weather', 0.4);
+    const durable = simulateHazard(100, 0, 'weather', 0.4);
+
+    expect(unarmed.reports[0].eventLoss).toBe(20);
+    expect(unarmed.reports[0].passengers).toBe(8);
+    expect(unarmed.reports[0].legs[0].eventName).toBe('海盜襲擊');
+    expect(armed.reports[0].eventLoss).toBe(0);
+    expect(armed.reports[0].passengers).toBe(10);
+    expect(fragile.reports[0].eventLoss).toBe(20);
+    expect(durable.reports[0].eventLoss).toBe(10);
+  });
+
   it('keeps demand for different destinations independent', () => {
     const result = simulateTransportQuarter(
       [{
