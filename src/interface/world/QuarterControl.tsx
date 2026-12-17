@@ -56,6 +56,9 @@ export default function QuarterControl() {
         <div>第 {currentQuarter} 季｜決策階段</div>
         <div className="text-[10px] font-normal">每回合結算三個月</div>
       </div>
+      <div className="text-right text-[10px] text-[#f0d9a5]">
+        航線面板中的預定派遣，會在本次結算開始時正式採用。
+      </div>
       <button
         type="button"
         disabled={advancing}
