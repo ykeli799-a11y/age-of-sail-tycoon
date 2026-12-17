@@ -423,6 +423,100 @@ const advanceAIFleetVoyages = (
   return result;
 };
 
+export interface AISharedQuarterPreparation {
+  companyId: string;
+  fleetPurchaseCost: number;
+  routesAdded: number;
+  routesSuspended: number;
+  previousRoutes: string[];
+}
+
+/**
+ * Prepare rival fleets for the shared transport simulator.
+ * This retains the existing shipyard and route-selection strategy, but leaves
+ * every passenger/freight load, fare, operating cost and voyage settlement to
+ * the same engine used by the player.
+ */
+export const prepareAICompaniesForSharedQuarter = (): AISharedQuarterPreparation[] =>
+  state.aiCompanies.map((company) => {
+    const origin = getPortData(company.homePortId);
+    const previousRoutes = [...company.activeRoutes];
+    const busyShipIndexes = company.fleetVoyages.map((voyage) => voyage.shipIndex);
+    const opportunities = getVoyageOpportunities(company);
+    const fleetPlan = origin.isSupplyPort
+      ? planAIFleetRoutes(
+          company.cash,
+          [],
+          company.activeRoutes,
+          company.fleetShipIds,
+          [],
+          0,
+          busyShipIndexes,
+        )
+      : planAIFleetRoutes(
+          company.cash,
+          opportunities.map((opportunity) => ({
+            destinationPortId: opportunity.destinationPortId,
+            expectedProfit: opportunity.expectedProfit,
+            routeLength: opportunity.routeLength,
+            requiredCapacity: opportunity.requiredCapacity,
+          })),
+          company.activeRoutes,
+          company.fleetShipIds,
+          shipyardsToShips[origin.industryId],
+          origin.industry,
+          busyShipIndexes,
+        );
+
+    company.cash -= fleetPlan.purchaseCost;
+    company.fleetShipIds = fleetPlan.fleetShipIds;
+
+    const assignedShipIndexes = new Set(company.fleetVoyages.map((voyage) => voyage.shipIndex));
+    fleetPlan.assignments.forEach((assignment) => {
+      if (assignedShipIndexes.has(assignment.shipIndex)) return;
+      const opportunity = opportunities.find(
+        (item) => item.destinationPortId === assignment.destinationPortId,
+      );
+      if (!opportunity) return;
+      const returnDays = getAISeaTravelDays(opportunity.routeLength, assignment.shipId);
+      if (!Number.isFinite(returnDays) || returnDays <= 0) return;
+
+      company.fleetVoyages.push({
+        shipIndex: assignment.shipIndex,
+        shipId: assignment.shipId,
+        destinationPortId: assignment.destinationPortId,
+        status: 'outbound',
+        remainingDays: 0,
+        returnDays,
+        passengerCount: 0,
+        passengerFare: 0,
+        passengerCost: 0,
+        cargo: [],
+        cargoPurchaseCost: 0,
+        returnPassengerCount: 0,
+        returnPassengerFare: 0,
+        returnPassengerCost: 0,
+        returnCargo: [],
+        returnCargoPurchaseCost: 0,
+        freightUnits: 0,
+        freightRevenue: 0,
+        freightFare: 0,
+        returnFreightUnits: 0,
+        returnFreightRevenue: 0,
+        returnFreightFare: 0,
+      });
+      assignedShipIndexes.add(assignment.shipIndex);
+    });
+
+    return {
+      companyId: company.id,
+      fleetPurchaseCost: fleetPlan.purchaseCost,
+      routesAdded: fleetPlan.routesAdded,
+      routesSuspended: fleetPlan.routesSuspended,
+      previousRoutes,
+    };
+  });
+
 /** Rival companies advance existing ships, then dispatch idle vessels each quarter. */
 export const runAICompanyQuarter = (quarter: number): void => {
   const quarterReports: AICompanyQuarterlyReport[] = [];
