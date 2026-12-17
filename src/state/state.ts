@@ -42,6 +42,8 @@ export interface TradeVoyage {
   passengerFareOnboard?: number;
   freightFareOnboard?: number;
   operatingCostOnboard?: number;
+  eventLossOnboard?: number;
+  eventNameOnboard?: string;
   purchaseCost: number;
   revenue: number;
   speedFactor?: number;
@@ -81,6 +83,8 @@ export interface TradeReport {
   profit: number;
   completedAt: number;
   completedRoundTrips?: number;
+  eventLoss?: number;
+  eventName?: string;
   passengerCount?: number;
   passengerRevenue?: number;
   passengerDeliveredAt?: number;
@@ -143,6 +147,8 @@ export interface AICompanyVoyage {
   passengerFareOnboard?: number;
   freightFareOnboard?: number;
   operatingCostOnboard?: number;
+  eventLossOnboard?: number;
+  eventNameOnboard?: string;
   passengerCount: number;
   passengerFare: number;
   passengerCost: number;
@@ -207,6 +213,7 @@ export interface AICompanyQuarterlyReport {
   voyagesArrived: number;
   passengersInTransit: number;
   freightInTransit?: number;
+  eventLoss?: number;
   cargoUnits: number;
   routesAdded: number;
   routesSuspended: number;
@@ -245,6 +252,7 @@ export interface QuarterlyTradeReport {
   fleetPurchaseCost: number;
   revenue: number;
   profit: number;
+  eventLoss: number;
   scheduledShipCount: number;
   shipsAtSea: number;
   passengerCount: number;
