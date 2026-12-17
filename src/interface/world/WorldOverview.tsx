@@ -20,7 +20,7 @@ import { getPassengerRouteDistance } from '../../state/passengerRoutes';
 import { getRouteDemandHistoryMultiplier } from '../../state/transportSimulation';
 import { getAISeaTravelDays } from '../../state/aiVoyagePhysics';
 import { getFreightTransportQuote } from '../../state/freightTransport';
-import { dispatchTradeShip, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, setTradeBasePort } from '../../state/actionsPort';
+import { getPendingTradeDispatches, getLastTradeDispatchError, getPassengerServiceQuote, purchaseTransportShip, setTradeBasePort, stageTradeShipDispatch } from '../../state/actionsPort';
 import { getShipyardRequirements } from '../../data/shipyardRules';
 import WorldNewsTicker from './WorldNewsTicker';
 import QuarterControl from './QuarterControl';
@@ -180,6 +180,9 @@ export default function WorldOverview() {
           'rgba(118, 76, 28, 0.9)',
           2.2,
         );
+      });
+      getPendingTradeDispatches().forEach((draft) => {
+        drawSeaRoute(companyHomePortId, draft.destinationPortId, 'rgba(211, 151, 42, 0.98)', 3);
       });
       state.aiCompanies.forEach((company) => {
         company.fleetVoyages.forEach((voyage) => {
@@ -399,11 +402,14 @@ export default function WorldOverview() {
   const companyHomePortId = state.tradeBasePortId ?? '1';
   const selectedShipReady = Boolean(
     selectedShip &&
-    (!selectedShipVoyage || (
+    (!selectedShipVoyage || selectedShipVoyage.status === 'atDestination' || (
       (selectedShipVoyage.daysRemaining ?? 0) === 0 &&
       selectedShipVoyage.elapsedDays === 0 &&
       (selectedShip.portId ?? companyHomePortId) === companyHomePortId
     )),
+  );
+  const selectedShipPending = getPendingTradeDispatches().find(
+    (item) => item.shipNumber === selectedShipNumber,
   );
   const hasShipsAtSea = state.tradeVoyages.some((voyage) =>
     voyage.daysRemaining !== undefined
@@ -587,7 +593,7 @@ export default function WorldOverview() {
       )}
       {selectedPort && activePortId !== activeOriginPortId && routeLength > 0 && (
         <div className="mt-2 shrink-0 border-2 border-[#8a7048] bg-[#f4e8c5] p-2 text-sm">
-          <div className="mb-2 font-bold">派遣船隻｜本回合出發</div>
+          <div className="mb-2 font-bold">預定航線｜結算前可修改</div>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-xs">
               船隻
@@ -608,13 +614,18 @@ export default function WorldOverview() {
             disabled={!selectedShipReady}
             className="mt-2 w-full border-2 border-[#6b4b2b] bg-[#d9bd80] px-3 py-2 font-bold disabled:opacity-50"
             onClick={() => {
-              const ok = dispatchTradeShip(selectedShipNumber, activePortId);
-              setDispatchMessage(ok ? '船隻已派出；客貨裝載與航程將在季度結算時計算。' : getLastTradeDispatchError());
+              const ok = stageTradeShipDispatch(selectedShipNumber, activePortId);
+              setDispatchMessage(ok ? '已加入本季預定航線；結束回合前仍可重新安排。' : getLastTradeDispatchError());
               setRefresh((value) => value + 1);
             }}
           >
-            派遣至 {t(selectedPort.name)}
+            預定航線至 {t(selectedPort.name)}
           </button>
+          {selectedShipPending && (
+            <div className="mt-1 text-xs font-bold text-[#f4d48e]">
+              本季預定：{t(getPortData(selectedShipPending.destinationPortId).name)}（尚未結算）
+            </div>
+          )}
           {dispatchMessage && <div className="mt-1 text-xs">{dispatchMessage}</div>}
         </div>
       )}
