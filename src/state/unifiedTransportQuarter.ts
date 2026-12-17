@@ -14,6 +14,7 @@ import { getAISeaTravelDays, getAIShipSpeedKnots } from './aiVoyagePhysics';
 import { prepareAICompaniesForSharedQuarter } from './aiCompanies';
 import {
   getTransportTravelDays,
+  getTransportOperatingCost,
   simulateTransportQuarter,
   type TransportCompany,
   type TransportCompanyQuarterReport,
@@ -22,7 +23,6 @@ import {
   type TransportSimulationOptions,
 } from './transportSimulation';
 
-const PASSENGER_OPERATING_COST_PER_MAP_UNIT = 0.03;
 const PLAYER_COMPANY_ID = 'player';
 
 const transportCities: TransportCity[] = regularPorts.map((port, index) => ({
@@ -135,8 +135,8 @@ const getTransportOptions = (): TransportSimulationOptions => ({
     _toCity: (typeof transportCities)[number],
     distanceNauticalMiles: number,
     passengers: number,
-    _freightUnits: number,
-  ) => (distanceNauticalMiles / 10) * passengers * PASSENGER_OPERATING_COST_PER_MAP_UNIT,
+    freightUnits: number,
+  ) => getTransportOperatingCost(distanceNauticalMiles, passengers, freightUnits),
 });
 
 const buildPlayerShips = (): TransportShip[] =>
