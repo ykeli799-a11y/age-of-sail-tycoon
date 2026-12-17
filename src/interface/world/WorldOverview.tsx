@@ -310,10 +310,9 @@ export default function WorldOverview() {
             : baseRoute;
           const routeLength = activeRoute ? getSeaRouteLength(activeRoute) : 0;
           const remainingDays = Math.max(0, voyage.remainingDays);
-          const progress = Math.max(
-            0,
-            Math.min(1, 1 - remainingDays / Math.max(1, voyage.returnDays)),
-          );
+          const progress = remainingDays > 0
+            ? Math.max(0, Math.min(1, 1 - remainingDays / Math.max(1, voyage.returnDays)))
+            : 0;
           const currentPosition = activeRoute && activeRoute.length > 1
             ? getPositionAtSeaRouteDistance(activeRoute, routeLength * progress)
             : (voyage.status === 'outbound' ? origin.position : destination.position);
