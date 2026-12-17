@@ -80,6 +80,60 @@ describe('shared transport simulation', () => {
     expect(result.remainingRouteDemand['A:B'].passengers).toBe(0);
   });
 
+  it('shares one directed route demand pool across multiple ships and accounts for each load once', () => {
+    const result = simulateTransportQuarter(
+      [{
+        id: 'player',
+        name: '玩家公司',
+        homeCityId: 'A',
+        destinationCityId: 'B',
+        cash: 100,
+        ships: [
+          {
+            id: 'ship-1',
+            capacity: 8,
+            speedKnots: 10,
+            operatingCostPerNauticalMile: 0,
+            destinationCityId: 'B',
+          },
+          {
+            id: 'ship-2',
+            capacity: 8,
+            speedKnots: 10,
+            operatingCostPerNauticalMile: 0,
+            destinationCityId: 'B',
+          },
+        ],
+      }],
+      [
+        { id: 'A', passengerDemand: 3, freightDemand: 8, passengerFarePerPerson: 50, freightFarePerUnit: 10 },
+        { id: 'B', passengerDemand: 0, freightDemand: 0, passengerFarePerPerson: 50, freightFarePerUnit: 10 },
+      ],
+      () => 240,
+      1,
+      {
+        getRouteDemand: (from, to) => from.id === 'A' && to.id === 'B'
+          ? { passengers: 3, freight: 8 }
+          : { passengers: 0, freight: 0 },
+        getRouteFares: () => ({ passengerFarePerPerson: 50, freightFarePerUnit: 10 }),
+        getOperatingCost: (_company, _ship, _from, _to, _distance, passengers, freight) =>
+          passengers * 2 + freight,
+      },
+    );
+
+    const report = result.reports[0];
+    expect(report.passengers).toBe(3);
+    expect(report.freightUnits).toBe(4);
+    expect(report.revenue).toBe(190);
+    expect(report.operatingCost).toBe(10);
+    expect(report.profit).toBe(180);
+    expect(report.closingCash).toBe(280);
+    expect(result.remainingRouteDemand['A:B']).toEqual({ passengers: 0, freight: 4 });
+    expect(report.legs).toHaveLength(2);
+    expect(report.legs.reduce((sum, leg) => sum + leg.revenue, 0)).toBe(190);
+    expect(report.legs.reduce((sum, leg) => sum + leg.operatingCost, 0)).toBe(10);
+  });
+
   it('does not count a repositioning leg to base as a completed round trip', () => {
     const result = simulateTransportQuarter(
       [{
