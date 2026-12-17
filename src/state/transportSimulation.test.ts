@@ -7,6 +7,7 @@ import {
   TRANSPORT_QUARTER_DAYS,
   getRouteDemandHistoryMultiplier,
   updateRouteDemandHistory,
+  type TransportRouteDemandHistory,
 } from './transportSimulation';
 
 describe('shared transport simulation', () => {
@@ -26,7 +27,7 @@ describe('shared transport simulation', () => {
   });
 
   it('tracks demand saturation independently for each travel direction and caps the decline', () => {
-    let history = {};
+    let history: TransportRouteDemandHistory = {};
     for (let quarter = 1; quarter <= 12; quarter += 1) {
       history = updateRouteDemandHistory(history, {
         'A:B': { passengers: 10, freight: 5 },
