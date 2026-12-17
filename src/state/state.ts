@@ -541,7 +541,7 @@ const loadSavedState = (): SavedState => {
             typeof item.headline === 'string' && Number.isFinite(item.day))
         : [],
       pendingTradeDispatches: candidate.pendingTradeDispatches && typeof candidate.pendingTradeDispatches === 'object' && !Array.isArray(candidate.pendingTradeDispatches)
-        ? Object.fromEntries(Object.entries(candidate.pendingTradeDispatches).filter(([shipNumber, destinationPortId]) => /^\\d+$/.test(shipNumber) && typeof destinationPortId === 'string'))
+        ? Object.fromEntries(Object.entries(candidate.pendingTradeDispatches).filter(([shipNumber, destinationPortId]) => /^\d+$/.test(shipNumber) && typeof destinationPortId === 'string'))
         : {},
       subsidiaries: Array.isArray(candidate.subsidiaries)
         ? candidate.subsidiaries.filter((asset) =>
