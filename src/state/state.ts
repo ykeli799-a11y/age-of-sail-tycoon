@@ -188,7 +188,6 @@ export interface AICompanyQuarterlyReport {
   quarter: number;
   completedVoyages: number;
   purchaseCost: number;
-  fleetPurchaseCost: number;
   revenue: number;
   profit: number;
   closingCash: number;
@@ -243,6 +242,7 @@ export interface QuarterlyTradeReport {
   generatedAt: number;
   completedVoyages: number;
   purchaseCost: number;
+  fleetPurchaseCost: number;
   revenue: number;
   profit: number;
   scheduledShipCount: number;
