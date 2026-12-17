@@ -438,6 +438,7 @@ const updateAICompaniesAfterQuarter = (
       passengerCount: report.passengers,
       passengerRevenue: report.passengerRevenue,
       passengerCost: report.operatingCost,
+      overheadCost: overhead,
       passengersDispatched: report.passengers,
       passengerVoyages: report.legs.filter((leg) => leg.passengers > 0).length,
       activeRoutes: company.activeRoutes.length,
