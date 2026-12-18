@@ -493,7 +493,7 @@ export default function WorldOverview() {
 
   return (
     <div className="absolute inset-0 z-40 overflow-hidden bg-[#ead7a5] text-[#34271d]">
-      <div className="absolute left-2 top-3 z-40 pointer-events-auto">
+      <div className="mobile-world-menu absolute left-2 top-3 z-40 flex items-start gap-1 pointer-events-auto">
         <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-4 py-2 text-sm font-bold text-[#34271d] shadow-xl"
           onClick={() => setActivePanel(activePanel === 'routes' ? 'none' : 'routes')}>航線管理</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#263b4c] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
