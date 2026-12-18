@@ -250,6 +250,23 @@ export const sellTransportShip = (shipNumber: number): boolean => {
     Math.max(0, Math.min(1, ship.durability / Math.max(1, design.durability))),
   );
   fleet.splice(shipNumber, 1);
+
+  // Fleet entries are addressed by array index throughout the legacy save
+  // format. Keep every surviving voyage and convoy member attached to the
+  // same physical ship after an earlier ship is removed.
+  state.tradeVoyages = state.tradeVoyages.map((voyage) => ({
+    ...voyage,
+    shipNumber: voyage.shipNumber > shipNumber
+      ? voyage.shipNumber - 1
+      : voyage.shipNumber,
+  }));
+  state.tradeConvoys = state.tradeConvoys.map((convoy) => ({
+    ...convoy,
+    shipNumbers: convoy.shipNumbers.map((number) =>
+      number > shipNumber ? number - 1 : number,
+    ),
+  }));
+
   const remainingDrafts = Object.entries(state.pendingTradeDispatches ?? {})
     .map(([number, destination]) => [Number(number), destination] as [number, string])
     .filter(([number]) => number !== shipNumber)
