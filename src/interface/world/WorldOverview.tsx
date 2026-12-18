@@ -48,6 +48,12 @@ export default function WorldOverview() {
   const [, setRefresh] = useState(0);
 
   useEffect(() => {
+    const closeWorldPanel = () => setActivePanel('none');
+    window.addEventListener('close-world-panel', closeWorldPanel);
+    return () => window.removeEventListener('close-world-panel', closeWorldPanel);
+  }, []);
+
+  useEffect(() => {
     const mapCanvas = mapCanvasRef.current;
     const markerCanvas = markerCanvasRef.current;
     if (!mapCanvas || !markerCanvas) return undefined;
@@ -496,15 +502,15 @@ export default function WorldOverview() {
     <div className="absolute inset-0 z-40 overflow-hidden bg-[#ead7a5] text-[#34271d]">
       <div className="mobile-world-menu absolute left-2 top-3 z-40 flex items-start gap-1 pointer-events-auto">
         <button type="button" className="border-2 border-[#6b4b2b] bg-[#f4e8c5] px-4 py-2 text-sm font-bold text-[#34271d] shadow-xl"
-          onClick={() => setActivePanel(activePanel === 'routes' ? 'none' : 'routes')}>航線管理</button>
+          onClick={() => { window.dispatchEvent(new Event('close-mobile-panels')); setActivePanel(activePanel === 'routes' ? 'none' : 'routes'); }}>航線管理</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#263b4c] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
-          onClick={() => setActivePanel(activePanel === 'ships' ? 'none' : 'ships')}>船隻管理</button>
+          onClick={() => { window.dispatchEvent(new Event('close-mobile-panels')); setActivePanel(activePanel === 'ships' ? 'none' : 'ships'); }}>船隻管理</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#344b3d] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
-          onClick={() => setActivePanel(activePanel === 'subsidiaries' ? 'none' : 'subsidiaries')}>子公司</button>
+          onClick={() => { window.dispatchEvent(new Event('close-mobile-panels')); setActivePanel(activePanel === 'subsidiaries' ? 'none' : 'subsidiaries'); }}>子公司</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#4b3d56] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
-          onClick={() => setActivePanel(activePanel === 'company' ? 'none' : 'company')}>公司情報</button>
+          onClick={() => { window.dispatchEvent(new Event('close-mobile-panels')); setActivePanel(activePanel === 'company' ? 'none' : 'company'); }}>公司情報</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#72552f] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
-          onClick={() => setActivePanel(activePanel === 'report' ? 'none' : 'report')}>季度報告</button>
+          onClick={() => { window.dispatchEvent(new Event('close-mobile-panels')); setActivePanel(activePanel === 'report' ? 'none' : 'report'); }}>季度報告</button>
       </div>
       <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
