@@ -44,7 +44,7 @@ export default function WorldOverview() {
   const [subsidiaryType, setSubsidiaryType] = useState<'hotel' | 'passengerOffice' | 'freightWarehouse'>('hotel');
   const [subsidiaryMessage, setSubsidiaryMessage] = useState('');
   // On phones, open directly on the Northern Europe–Mediterranean trade area.
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 2.2 : 1);
   const [, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -129,7 +129,8 @@ export default function WorldOverview() {
       window.requestAnimationFrame(() => {
         const viewport = mapViewportRef.current;
         if (!viewport) return;
-        const mapScale = viewport.clientWidth / WORLD_MAP_COLUMNS;
+        const mapWidth = Math.max(zoom * viewport.clientWidth, viewport.clientHeight * 2);
+        const mapScale = mapWidth / WORLD_MAP_COLUMNS;
         viewport.scrollLeft = 1080 * mapScale - viewport.clientWidth / 2;
         viewport.scrollTop = 350 * mapScale - viewport.clientHeight / 2;
       });
