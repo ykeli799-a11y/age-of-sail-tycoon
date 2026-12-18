@@ -24,6 +24,12 @@ function Interface({ resolve }: Props) {
     resolve();
   }, []);
 
+  useEffect(() => {
+    const closeMobilePanels = () => setMobilePanel('none');
+    window.addEventListener('close-mobile-panels', closeMobilePanels);
+    return () => window.removeEventListener('close-mobile-panels', closeMobilePanels);
+  }, []);
+
   // The active game is a world-map decision screen. Keep legacy port/building
   // state in the save model, but never reopen the old real-time port interface.
   updateInterface.general = (general) => {
@@ -47,8 +53,8 @@ function Interface({ resolve }: Props) {
         >
           <WorldOverview />
           <div className="mobile-panel-switcher">
-            <button type="button" onClick={() => setMobilePanel(mobilePanel === 'status' ? 'none' : 'status')}>船隊</button>
-            <button type="button" onClick={() => setMobilePanel(mobilePanel === 'company' ? 'none' : 'company')}>公司／報告</button>
+            <button type="button" onClick={() => { const opening = mobilePanel !== 'status'; if (opening) window.dispatchEvent(new Event('close-world-panel')); setMobilePanel(opening ? 'status' : 'none'); }}>船隊</button>
+            <button type="button" onClick={() => { const opening = mobilePanel !== 'company'; if (opening) window.dispatchEvent(new Event('close-world-panel')); setMobilePanel(opening ? 'company' : 'none'); }}>公司／報告</button>
           </div>
         </div>
         <Right>
