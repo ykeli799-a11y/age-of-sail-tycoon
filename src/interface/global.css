@@ -307,3 +307,44 @@
 @media (min-width: 901px) {
   .mobile-panel-switcher { display: none; }
 }
+
+
+/* Mobile control layout: keep the five game actions in a scrollable left rail
+   and move the drawer toggles to the opposite corner. This prevents the
+   floating toggles from intercepting taps on the actual game controls. */
+@media (max-width: 900px) {
+  #game .mobile-world-menu {
+    right: 166px !important;
+    width: auto !important;
+    max-width: calc(100vw - 184px) !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    flex-wrap: nowrap !important;
+    white-space: nowrap !important;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  #game .mobile-world-menu button {
+    flex: 0 0 auto !important;
+    margin-left: 0 !important;
+    padding: 7px 9px !important;
+    font-size: 12px !important;
+  }
+
+  #game .mobile-panel-switcher {
+    top: 6px !important;
+    left: auto !important;
+    right: 6px !important;
+    justify-content: flex-end !important;
+  }
+
+  #game .mobile-panel-switcher button {
+    padding: 7px 9px !important;
+    font-size: 12px !important;
+  }
+
+  #game .mobile-world-header {
+    padding-top: 48px !important;
+  }
+}
