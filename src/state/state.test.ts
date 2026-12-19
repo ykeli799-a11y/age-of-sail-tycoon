@@ -104,6 +104,27 @@ describe('game save state', () => {
     ]);
   });
 
+  test('restores staged route changes after a reload and rejects malformed ship indexes', async () => {
+    const { default: state, saveState } = await import('./state');
+
+    state.pendingTradeDispatches = {
+      '0': '2',
+      '1': '14',
+      invalid: '3',
+      '2': 7 as unknown as string,
+    };
+
+    expect(saveState()).toBe(true);
+
+    vi.resetModules();
+    const { default: restoredState } = await import('./state');
+
+    expect(restoredState.pendingTradeDispatches).toEqual({
+      '0': '2',
+      '1': '14',
+    });
+  });
+
   test('recovers when a saved fleet is incomplete', async () => {
     values.set(
       'savedState',
