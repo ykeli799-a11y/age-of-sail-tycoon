@@ -28,7 +28,6 @@ import { SUBSIDIARY_CATALOG, getSubsidiaryAtPort, purchaseSubsidiary, sellSubsid
 
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
-const PARCHMENT = { red: 226, green: 207, blue: 166 };
 const regionalPorts = getRegionalPorts();
 
 export default function WorldOverview() {
