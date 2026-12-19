@@ -114,9 +114,11 @@ describe('unified quarterly transport integration', () => {
       expect(company.totalRevenue).toBeCloseTo(revenueByCompany.get(company.id) ?? 0, 8);
       expect(company.totalProfit).toBeCloseTo(profitByCompany.get(company.id) ?? 0, 8);
       expect(company.completedVoyages).toBe(completedByCompany.get(company.id) ?? 0);
+      expect(company.totalRevenue).toBeGreaterThan(0);
+      expect(company.completedVoyages).toBeGreaterThan(0);
     }
 
-    expect(companiesWithCompletedTrips.size).toBeGreaterThan(0);
+    expect(companiesWithCompletedTrips.size).toBe(state.aiCompanies.length);
   });
 
 });
