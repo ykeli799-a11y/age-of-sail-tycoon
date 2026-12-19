@@ -858,7 +858,33 @@ export default function WorldOverview() {
               key={portId}
               aria-label={`選擇港口：${t(port.name)}`}
               title={t(port.name)}
-              onClick={() => setSelectedPortId(portId)}
+              onClick={(event) => {
+                // Dense port clusters can have overlapping touch targets.
+                // Resolve the tap against the nearest real port coordinate,
+                // rather than whichever invisible button happens to be on top.
+                const mapCanvas = mapCanvasRef.current;
+                const bounds = mapCanvas?.getBoundingClientRect();
+                if (!bounds || bounds.width <= 0 || bounds.height <= 0) {
+                  setSelectedPortId(portId);
+                  return;
+                }
+                const tapX = ((event.clientX - bounds.left) / bounds.width) * WORLD_MAP_COLUMNS;
+                const tapY = ((event.clientY - bounds.top) / bounds.height) * WORLD_MAP_ROWS;
+                let nearestPortId = portId;
+                let nearestDistance = Number.POSITIVE_INFINITY;
+                regionalPorts.forEach((candidate) => {
+                  const candidatePort = regularPorts[Number(candidate.id) - 1];
+                  if (!candidatePort) return;
+                  const dx = (candidatePort.position.x - tapX) * (bounds.width / WORLD_MAP_COLUMNS);
+                  const dy = (candidatePort.position.y - tapY) * (bounds.height / WORLD_MAP_ROWS);
+                  const distance = Math.hypot(dx, dy);
+                  if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestPortId = candidate.id;
+                  }
+                });
+                setSelectedPortId(nearestDistance <= 24 ? nearestPortId : portId);
+              }}
               className={`absolute z-10 h-[18px] w-[18px] touch-manipulation -translate-x-1/2 -translate-y-1/2 rounded-full bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-800 ${isSelected ? 'ring-2 ring-red-800' : ''}`}
               style={{ left: `${(port.position.x / WORLD_MAP_COLUMNS) * 100}%`, top: `${(port.position.y / WORLD_MAP_ROWS) * 100}%` }}
             />
