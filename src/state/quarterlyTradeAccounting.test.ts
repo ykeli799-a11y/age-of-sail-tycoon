@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('./updateInterface', () => ({ default: { general: vi.fn() } }));
+
 const values = new Map<string, string>();
 
 beforeEach(() => {
