@@ -942,6 +942,12 @@ export const stageTradeShipDispatch = (shipNumber: number, destinationPortId: st
     lastTradeDispatchError = '這艘船目前屬於編隊，無法單獨派遣。'; return false;
   }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與公司總部相同。'; return false; }
+  const basePort = getPortData(basePortId);
+  const destinationPort = getPortData(destinationPortId);
+  if (basePort.isSupplyPort || destinationPort.isSupplyPort) {
+    lastTradeDispatchError = '補給港不支援船隊運輸。';
+    return false;
+  }
   const routeLength = getPassengerRouteDistance(basePortId, destinationPortId);
   if (!routeLength) { lastTradeDispatchError = '本版本僅開放北歐與地中海航線。'; return false; }
   const route = getTradeSeaRoute(basePortId, destinationPortId);
