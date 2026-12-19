@@ -27,8 +27,6 @@ import QuarterControl from './QuarterControl';
 import { SUBSIDIARY_CATALOG, getSubsidiaryAtPort, purchaseSubsidiary, sellSubsidiary } from '../../state/actionsSubsidiaries';
 
 const WORLD_MAP_ROWS = 1080;
-const TILE_SIZE = 32;
-const PARCHMENT = { red: 226, green: 207, blue: 166 };
 const regionalPorts = getRegionalPorts();
 
 export default function WorldOverview() {
@@ -44,7 +42,7 @@ export default function WorldOverview() {
   const [subsidiaryType, setSubsidiaryType] = useState<'hotel' | 'passengerOffice' | 'freightWarehouse'>('hotel');
   const [subsidiaryMessage, setSubsidiaryMessage] = useState('');
   // On phones, open directly on the Northern Europe–Mediterranean trade area.
-  const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 2.2 : 1);
+  const [zoom, setZoom] = useState(() => window.innerWidth <= 900 ? 3.6 : 1);
   const [, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -67,67 +65,10 @@ export default function WorldOverview() {
     const markerContext = markerCanvas.getContext('2d');
     if (!mapContext || !markerContext) return undefined;
 
-    const tilemap = Assets.data('worldTilemap');
-    const tileset = Assets.images('worldTileset');
-
-    // Reduce each original 32x32 tile to one representative pixel using the
-    // browser's image resampling. This keeps the whole tile's color and alpha
-    // instead of sampling one possibly-transparent center pixel.
-    const tileCount = Math.floor(tileset.width / TILE_SIZE);
-    const reducedTileset = document.createElement('canvas');
-    reducedTileset.width = tileCount;
-    reducedTileset.height = 1;
-    const reducedContext = reducedTileset.getContext('2d', { willReadFrequently: true });
-    if (!reducedContext) return undefined;
-
-    reducedContext.imageSmoothingEnabled = true;
-    reducedContext.imageSmoothingQuality = 'high';
-    for (let tile = 0; tile < tileCount; tile += 1) {
-      reducedContext.drawImage(
-        tileset,
-        tile * TILE_SIZE,
-        0,
-        TILE_SIZE,
-        TILE_SIZE,
-        tile,
-        0,
-        1,
-        1,
-      );
-    }
-
-    const reducedPixels = reducedContext.getImageData(0, 0, tileCount, 1).data;
-    const overview = mapContext.createImageData(WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
-    const overviewPixels = overview.data;
-
-    // Transparent parts of the original tileset belong on the parchment map,
-    // not on a black opaque background.
-    for (let index = 0; index < tilemap.length; index += 1) {
-      const tile = tilemap[index] < tileCount ? tilemap[index] : 0;
-      const sourcePixel = tile * 4;
-      const targetPixel = index * 4;
-      const alpha = reducedPixels[sourcePixel + 3] / 255;
-      const inverseAlpha = 1 - alpha;
-      const red = reducedPixels[sourcePixel];
-      const green = reducedPixels[sourcePixel + 1];
-      const blue = reducedPixels[sourcePixel + 2];
-
-      // Keep the original tilemap geography, rendered in a parchment palette.
-      const isWater = blue > green && blue > red;
-      const isLand = green >= blue && green > red;
-      const ink = isLand
-        ? { red: 157, green: 119, blue: 69 }
-        : isWater
-          ? { red: 232, green: 216, blue: 181 }
-          : { red: 198, green: 171, blue: 126 };
-
-      overviewPixels[targetPixel] = ink.red * alpha + PARCHMENT.red * inverseAlpha;
-      overviewPixels[targetPixel + 1] = ink.green * alpha + PARCHMENT.green * inverseAlpha;
-      overviewPixels[targetPixel + 2] = ink.blue * alpha + PARCHMENT.blue * inverseAlpha;
-      overviewPixels[targetPixel + 3] = 255;
-    }
-
-    mapContext.putImageData(overview, 0, 0);
+    const regionalMap = Assets.images('regionalMap');
+    mapContext.imageSmoothingEnabled = true;
+    mapContext.imageSmoothingQuality = 'high';
+    mapContext.drawImage(regionalMap, 0, 0, WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
 
     if (window.innerWidth <= 900) {
       // Center the enlarged original map on the cities included in this game.
@@ -137,8 +78,8 @@ export default function WorldOverview() {
         if (!viewport) return;
         const mapWidth = Math.max(zoom * viewport.clientWidth, viewport.clientHeight * 2);
         const mapScale = mapWidth / WORLD_MAP_COLUMNS;
-        viewport.scrollLeft = 1080 * mapScale - viewport.clientWidth / 2;
-        viewport.scrollTop = 350 * mapScale - viewport.clientHeight / 2;
+        viewport.scrollLeft = 990 * mapScale - viewport.clientWidth / 2;
+        viewport.scrollTop = 300 * mapScale - viewport.clientHeight / 2;
       });
     }
 
