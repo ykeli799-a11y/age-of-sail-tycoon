@@ -14,6 +14,7 @@ import worldFood from './worldFood.png';
 import worldLumber from './worldLumber.png';
 import worldShot from './worldShot.png';
 import ships from './ships.png';
+import regionalMap from './regionalMap.svg';
 
 const interfaceImages = {
   dialogCorner,
@@ -32,6 +33,7 @@ const interfaceImages = {
   worldLumber,
   worldShot,
   ships,
+  regionalMap,
 };
 
 export type InterfaceImages = keyof typeof interfaceImages;
