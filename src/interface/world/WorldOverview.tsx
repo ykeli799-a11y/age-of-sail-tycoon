@@ -195,17 +195,6 @@ export default function WorldOverview() {
       getPendingTradeDispatches().forEach((draft) => {
         drawSeaRoute(companyHomePortId, draft.destinationPortId, 'rgba(211, 151, 42, 0.98)', 3);
       });
-      state.aiCompanies.forEach((company) => {
-        company.fleetVoyages.forEach((voyage) => {
-          drawSeaRoute(
-            company.homePortId,
-            voyage.destinationPortId,
-            'rgba(36, 112, 145, 0.75)',
-            1.5,
-          );
-        });
-      });
-
       regionalPorts.forEach((regionalPort) => {
         const port = regularPorts[Number(regionalPort.id) - 1];
         if (!port) return;
@@ -525,7 +514,7 @@ export default function WorldOverview() {
           <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.97] p-3 text-sm text-[#fff4d8] shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <strong className="text-base">航線管理｜本季預定安排</strong>
-              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => { setActivePanel('none'); setSelectedPortId(null); }}>關閉</button>
             </div>
             <label className="flex flex-col gap-1 text-xs">
               目的城市
@@ -591,7 +580,7 @@ export default function WorldOverview() {
           <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <strong className="text-base">船隻管理｜船隊與造船</strong>
-              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => { setActivePanel('none'); setSelectedPortId(null); }}>關閉</button>
             </div>
             <div className="mb-2 flex items-center justify-between rounded border border-[#8d754b] bg-[#314355] p-2 text-xs">
               <span>公司資金</span><strong>{state.gold.toLocaleString()} 金幣</strong>
@@ -674,7 +663,7 @@ export default function WorldOverview() {
           <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <strong className="text-base">公司情報｜營運總覽</strong>
-              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => { setActivePanel('none'); setSelectedPortId(null); }}>關閉</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded border border-[#8d754b] bg-[#314355] p-2"><div className="text-[11px] text-[#d7c7a4]">公司資金</div><strong className="text-lg">{state.gold.toLocaleString()}</strong><div className="text-[10px]">金幣</div></div>
@@ -723,7 +712,7 @@ export default function WorldOverview() {
           <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <strong className="text-base">季度報告｜公司營運紀錄</strong>
-              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => { setActivePanel('none'); setSelectedPortId(null); }}>關閉</button>
             </div>
             {state.quarterlyTradeReports.length > 0 ? (
               <div className="space-y-3">
@@ -776,7 +765,7 @@ export default function WorldOverview() {
           <section className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/[0.98] p-3 text-sm text-[#fff4d8] shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <strong className="text-base">子公司管理｜城市營運據點</strong>
-              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => setActivePanel('none')}>關閉</button>
+              <button type="button" className="border border-[#d8bd83] px-2 py-1" onClick={() => { setActivePanel('none'); setSelectedPortId(null); }}>關閉</button>
             </div>
             <div className="mb-3 rounded border border-[#8d754b] bg-[#314355] p-2 text-xs">
               <div className="flex justify-between"><span>公司資金</span><strong>{state.gold.toLocaleString()} 金幣</strong></div>
