@@ -146,4 +146,49 @@ describe('unified quarterly transport integration', () => {
     }
   });
 
+
+  it('persists the player ship and onboard passengers across quarter settlement', async () => {
+    const { default: state } = await import('./state');
+    const { runUnifiedTransportQuarter } = await import('./unifiedTransportQuarter');
+
+    state.tradeBasePortId = '1';
+    state.fleets['1'].ships[0].portId = '1';
+    state.tradeVoyages = [{
+      shipNumber: 0,
+      originPortId: '1',
+      destinationPortId: '2',
+      status: 'outbound',
+      elapsedDays: 0,
+      travelDays: 100,
+      daysRemaining: 100,
+      passengersOnboard: 2,
+      freightOnboard: 0,
+      passengerFareOnboard: 50,
+      freightFareOnboard: 0,
+      operatingCostOnboard: 12,
+      purchaseCost: 0,
+      revenue: 0,
+    }];
+
+    const openingCash = state.gold;
+    runUnifiedTransportQuarter(1);
+
+    expect(state.gold).toBe(openingCash);
+    expect(state.tradeVoyages[0]).toMatchObject({
+      status: 'outbound',
+      daysRemaining: 10,
+      passengersOnboard: 2,
+      passengerFareOnboard: 50,
+      operatingCostOnboard: 12,
+    });
+    expect(state.fleets['1'].ships[0].portId).toBe('1');
+
+    runUnifiedTransportQuarter(2);
+
+    expect(state.gold).toBeGreaterThanOrEqual(openingCash + 88);
+    expect(state.tradeReports.some((report) =>
+      report.revenue >= 88 && report.passengerCount === 2
+    )).toBe(true);
+    expect(state.tradeVoyages[0].passengersOnboard).not.toBe(2);
+  });
 });
