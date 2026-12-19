@@ -824,7 +824,6 @@ export default function WorldOverview() {
         </div>
       )}
       <div className="absolute bottom-0 left-0 right-0 z-30 pointer-events-none"><WorldNewsTicker /></div>
-      <QuarterControl />
       <div ref={mapViewportRef} className="absolute inset-0 z-0 overflow-auto bg-[#ead7a5]">
         <div className="relative mx-auto" style={{ width: `max(${zoom * 100}%, 200vh)` }}>
         <canvas
