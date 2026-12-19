@@ -125,6 +125,18 @@ describe('game save state', () => {
     });
   });
 
+  test('rejects supply ports while staging a quarterly transport route', async () => {
+    const { regularPorts } = await import('../data/portData');
+    const { stageTradeShipDispatch, getLastTradeDispatchError } = await import('./actionsPort');
+    const { default: state } = await import('./state');
+
+    const firstSupplyPortId = String(regularPorts.length + 1);
+    expect(stageTradeShipDispatch(0, firstSupplyPortId)).toBe(false);
+    expect(getLastTradeDispatchError()).toBe('補給港不支援船隊運輸。');
+    expect(state.pendingTradeDispatches).toEqual({});
+    expect(state.tradeVoyages).toEqual([]);
+  });
+
   test('recovers when a saved fleet is incomplete', async () => {
     values.set(
       'savedState',
