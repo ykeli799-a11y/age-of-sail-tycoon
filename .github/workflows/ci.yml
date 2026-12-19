@@ -175,7 +175,8 @@ jobs:
               }
               await quarterButton.click();
               await page.getByText(/結算完成/).waitFor({ timeout: 30000 });
-              await page.getByText(/玩家收入 [1-9]/).waitFor({ timeout: 10000 });
+              await page.getByRole('button', { name: '季度報告' }).click();
+              await page.getByText(/營運收入：\s*[1-9]/).waitFor({ timeout: 10000 });
               await page.waitForTimeout(650);
               await page.screenshot({ path: 'game-mobile-quarterly-report.png', fullPage: false });
 
