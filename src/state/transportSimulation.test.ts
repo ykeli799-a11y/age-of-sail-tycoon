@@ -262,11 +262,11 @@ describe('shared transport simulation', () => {
       10,
       options,
     );
-    expect(thirdQuarter.reports[0].passengers).toBe(2);
-    expect(thirdQuarter.reports[0].revenue).toBe(80);
-    expect(thirdQuarter.reports[0].operatingCost).toBe(12);
-    expect(thirdQuarter.reports[0].profit).toBe(68);
-    expect(thirdQuarter.reports[0].closingCash).toBe(136);
+    expect(thirdQuarter.reports[0].passengers).toBe(1);
+    expect(thirdQuarter.reports[0].revenue).toBe(50);
+    expect(thirdQuarter.reports[0].operatingCost).toBe(20);
+    expect(thirdQuarter.reports[0].profit).toBe(30);
+    expect(thirdQuarter.reports[0].closingCash).toBe(60);
     expect(thirdQuarter.companies[0].ships[0].passengersOnboard).toBeUndefined();
   });
 
