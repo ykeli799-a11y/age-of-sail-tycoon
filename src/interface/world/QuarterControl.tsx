@@ -3,13 +3,9 @@ import { useState } from 'react';
 import state from '../../state/state';
 import { advanceQuarter } from '../../state/actionsWorld';
 
-const QUARTER_MINUTES = 90 * 1440;
-
 export default function QuarterControl() {
   const [advancing, setAdvancing] = useState(false);
   const [message, setMessage] = useState('');
-  const currentQuarter = Math.floor(state.timePassed / QUARTER_MINUTES) + 1;
-
   const finishQuarter = async () => {
     if (advancing) return;
     setAdvancing(true);
