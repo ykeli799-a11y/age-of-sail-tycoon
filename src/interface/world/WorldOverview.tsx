@@ -511,6 +511,7 @@ export default function WorldOverview() {
           onClick={() => { window.dispatchEvent(new Event('close-mobile-panels')); setSelectedPortId(null); setActivePanel(activePanel === 'company' ? 'none' : 'company'); }}>公司情報</button>
         <button type="button" className="ml-1 border-2 border-[#344b5c] bg-[#72552f] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl"
           onClick={() => { window.dispatchEvent(new Event('close-mobile-panels')); setSelectedPortId(null); setActivePanel(activePanel === 'report' ? 'none' : 'report'); }}>季度報告</button>
+        <QuarterControl />
       </div>
       <div className="mobile-world-header absolute right-3 top-3 z-30 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-2 text-[#fff4d8] shadow-xl">
@@ -893,11 +894,6 @@ export default function WorldOverview() {
         </div>
       </div>
       <div className="pointer-events-none absolute bottom-9 left-2 z-30 flex max-h-[48vh] max-w-[min(48vw,390px)] flex-col items-start gap-2 overflow-y-auto">
-      <div className="pointer-events-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 px-3 py-2 text-xs font-bold leading-5 text-[#fff4d8] shadow-xl">
-        <span>城市小點：點選查看城市資訊</span>
-        <span>棕色虛線：玩家航線｜藍色虛線：電腦商會航線</span>
-        <span>船隻圖示：目前航行位置</span>
-      </div>
       {selectedPort && (
         <div className="pointer-events-auto max-h-[34vh] w-full overflow-y-auto rounded-lg border-2 border-[#d8bd83] bg-[#202d3b]/95 p-3 text-sm text-[#fff4d8] shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-2">
