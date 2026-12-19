@@ -69,10 +69,6 @@ export default function WorldOverview() {
 
     const tilemap = Assets.data('worldTilemap');
     const tileset = Assets.images('worldTileset');
-
-    // Reduce each original 32x32 tile to one representative pixel using the
-    // browser's image resampling. This keeps the whole tile's color and alpha
-    // instead of sampling one possibly-transparent center pixel.
     const tileCount = Math.floor(tileset.width / TILE_SIZE);
     const reducedTileset = document.createElement('canvas');
     reducedTileset.width = tileCount;
@@ -83,51 +79,85 @@ export default function WorldOverview() {
     reducedContext.imageSmoothingEnabled = true;
     reducedContext.imageSmoothingQuality = 'high';
     for (let tile = 0; tile < tileCount; tile += 1) {
-      reducedContext.drawImage(
-        tileset,
-        tile * TILE_SIZE,
-        0,
-        TILE_SIZE,
-        TILE_SIZE,
-        tile,
-        0,
-        1,
-        1,
-      );
+      reducedContext.drawImage(tileset, tile * TILE_SIZE, 0, TILE_SIZE, TILE_SIZE, tile, 0, 1, 1);
     }
 
     const reducedPixels = reducedContext.getImageData(0, 0, tileCount, 1).data;
     const overview = mapContext.createImageData(WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
     const overviewPixels = overview.data;
+    const landMask = new Uint8Array(WORLD_MAP_COLUMNS * WORLD_MAP_ROWS);
 
-    // Transparent parts of the original tileset belong on the parchment map,
-    // not on a black opaque background.
+    // Keep the original collision-tile coastline exact. Only the painted
+    // surface changes: parchment sea, shaded land, shore ink and map texture.
     for (let index = 0; index < tilemap.length; index += 1) {
       const tile = tilemap[index] < tileCount ? tilemap[index] : 0;
       const sourcePixel = tile * 4;
-      const targetPixel = index * 4;
       const alpha = reducedPixels[sourcePixel + 3] / 255;
-      const inverseAlpha = 1 - alpha;
       const red = reducedPixels[sourcePixel];
       const green = reducedPixels[sourcePixel + 1];
       const blue = reducedPixels[sourcePixel + 2];
+      const isLand = alpha > 0.12 && green >= blue && green > red;
+      landMask[index] = isLand ? 1 : 0;
 
-      // Keep the original tilemap geography, rendered in a parchment palette.
-      const isWater = blue > green && blue > red;
-      const isLand = green >= blue && green > red;
-      const ink = isLand
-        ? { red: 157, green: 119, blue: 69 }
-        : isWater
-          ? { red: 232, green: 216, blue: 181 }
-          : { red: 198, green: 171, blue: 126 };
+      const x = index % WORLD_MAP_COLUMNS;
+      const y = Math.floor(index / WORLD_MAP_COLUMNS);
+      const grain = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+      const variation = grain * 7;
+      const target = index * 4;
+      if (isLand) {
+        overviewPixels[target] = 190 + variation;
+        overviewPixels[target + 1] = 166 + variation;
+        overviewPixels[target + 2] = 119 + variation * 0.65;
+      } else {
+        overviewPixels[target] = 218 + variation * 0.45;
+        overviewPixels[target + 1] = 204 + variation * 0.45;
+        overviewPixels[target + 2] = 170 + variation * 0.35;
+      }
+      overviewPixels[target + 3] = 255;
+    }
 
-      overviewPixels[targetPixel] = ink.red * alpha + PARCHMENT.red * inverseAlpha;
-      overviewPixels[targetPixel + 1] = ink.green * alpha + PARCHMENT.green * inverseAlpha;
-      overviewPixels[targetPixel + 2] = ink.blue * alpha + PARCHMENT.blue * inverseAlpha;
-      overviewPixels[targetPixel + 3] = 255;
+    // Ink the exact shoreline and add subtle relief variation without moving
+    // any city or altering the sea-route collision data.
+    for (let y = 1; y < WORLD_MAP_ROWS - 1; y += 1) {
+      for (let x = 1; x < WORLD_MAP_COLUMNS - 1; x += 1) {
+        const index = y * WORLD_MAP_COLUMNS + x;
+        if (!landMask[index]) continue;
+        const coast = !landMask[index - 1] || !landMask[index + 1] ||
+          !landMask[index - WORLD_MAP_COLUMNS] || !landMask[index + WORLD_MAP_COLUMNS];
+        const target = index * 4;
+        if (coast) {
+          overviewPixels[target] = 137;
+          overviewPixels[target + 1] = 105;
+          overviewPixels[target + 2] = 65;
+        } else {
+          const relief = Math.sin(x * 0.035 + Math.sin(y * 0.021) * 2) +
+            Math.cos(y * 0.047 - x * 0.013);
+          const shade = Math.round(relief * 3);
+          overviewPixels[target] = Math.max(0, Math.min(255, overviewPixels[target] + shade));
+          overviewPixels[target + 1] = Math.max(0, Math.min(255, overviewPixels[target + 1] + shade));
+        }
+      }
     }
 
     mapContext.putImageData(overview, 0, 0);
+
+    // Sparse engraved sea-current strokes give the parchment ocean texture.
+    mapContext.save();
+    mapContext.strokeStyle = 'rgba(120, 100, 67, 0.18)';
+    mapContext.lineWidth = 0.7;
+    for (let y = 16; y < WORLD_MAP_ROWS - 16; y += 28) {
+      for (let x = 18; x < WORLD_MAP_COLUMNS - 18; x += 46) {
+        const index = y * WORLD_MAP_COLUMNS + x;
+        if (landMask[index] || landMask[index + 1] || landMask[index + WORLD_MAP_COLUMNS]) {
+          continue;
+        }
+        mapContext.beginPath();
+        mapContext.moveTo(x - 5, y);
+        mapContext.quadraticCurveTo(x, y - 2, x + 5, y);
+        mapContext.stroke();
+      }
+    }
+    mapContext.restore();
 
     if (window.innerWidth <= 900) {
       // Center the enlarged original map on the cities included in this game.
