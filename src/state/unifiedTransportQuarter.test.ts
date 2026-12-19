@@ -62,4 +62,61 @@ describe('unified quarterly transport integration', () => {
       expect(company.totalRevenue).toBeGreaterThanOrEqual(report?.revenue ?? 0);
     }
   });
+
+  it('keeps AI cash, cumulative accounts, and fleet assignments consistent over eight quarters', async () => {
+    const { default: state } = await import('./state');
+    const { runUnifiedTransportQuarter } = await import('./unifiedTransportQuarter');
+
+    const revenueByCompany = new Map(state.aiCompanies.map((company) => [company.id, 0]));
+    const profitByCompany = new Map(state.aiCompanies.map((company) => [company.id, 0]));
+    const completedByCompany = new Map(state.aiCompanies.map((company) => [company.id, 0]));
+    const companiesWithCompletedTrips = new Set<string>();
+
+    for (let quarter = 1; quarter <= 8; quarter += 1) {
+      const openingCash = new Map(
+        state.aiCompanies.map((company) => [company.id, company.cash]),
+      );
+
+      runUnifiedTransportQuarter(quarter);
+
+      const reports = state.aiCompanyQuarterlyReports.filter(
+        (report) => report.quarter === quarter,
+      );
+      expect(reports).toHaveLength(state.aiCompanies.length);
+
+      for (const company of state.aiCompanies) {
+        const report = reports.find((item) => item.companyId === company.id);
+        expect(report).toBeDefined();
+        expect(company.cash).toBeCloseTo(
+          (openingCash.get(company.id) ?? 0) + (report?.profit ?? 0),
+          8,
+        );
+
+        revenueByCompany.set(company.id,
+          (revenueByCompany.get(company.id) ?? 0) + (report?.revenue ?? 0));
+        profitByCompany.set(company.id,
+          (profitByCompany.get(company.id) ?? 0) + (report?.profit ?? 0));
+        completedByCompany.set(company.id,
+          (completedByCompany.get(company.id) ?? 0) + (report?.completedVoyages ?? 0));
+
+        if ((report?.completedVoyages ?? 0) > 0) {
+          companiesWithCompletedTrips.add(company.id);
+        }
+
+        expect(company.fleetShipIds.length).toBeGreaterThan(0);
+        expect(company.fleetVoyages.every((voyage) =>
+          voyage.shipIndex >= 0 && voyage.shipIndex < company.fleetShipIds.length
+        )).toBe(true);
+      }
+    }
+
+    for (const company of state.aiCompanies) {
+      expect(company.totalRevenue).toBeCloseTo(revenueByCompany.get(company.id) ?? 0, 8);
+      expect(company.totalProfit).toBeCloseTo(profitByCompany.get(company.id) ?? 0, 8);
+      expect(company.completedVoyages).toBe(completedByCompany.get(company.id) ?? 0);
+    }
+
+    expect(companiesWithCompletedTrips.size).toBeGreaterThan(0);
+  });
+
 });
