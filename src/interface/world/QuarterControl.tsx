@@ -17,12 +17,13 @@ export default function QuarterControl() {
     try {
       const advanced = await advanceQuarter();
       if (!advanced) {
-        setMessage('結算正在進行');
+        setMessage('本季結算正在進行，請稍候。');
         return;
       }
-      setMessage(`第 ${state.quarterlyTradeReports[0]?.quarter ?? currentQuarter} 季完成`);
+      const report = state.quarterlyTradeReports[0];
+      setMessage(report ? `第 ${report.quarter} 季結算完成。` : '本季結算完成。');
     } catch {
-      setMessage('結算發生錯誤，請重新載入檢查');
+      setMessage('季度結算發生錯誤，請重新載入後檢查營運紀錄。');
     } finally {
       setAdvancing(false);
     }
@@ -32,6 +33,7 @@ export default function QuarterControl() {
     <>
       <button
         type="button"
+        aria-label="結束本季"
         disabled={advancing}
         onClick={() => void finishQuarter()}
         className="ml-1 border-2 border-[#344b5c] bg-[#263b4c] px-4 py-2 text-sm font-bold text-[#fff4d8] shadow-xl disabled:opacity-60"
