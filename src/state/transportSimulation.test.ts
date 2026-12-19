@@ -252,6 +252,22 @@ describe('shared transport simulation', () => {
     expect(secondQuarter.reports[0].closingCash).toBe(30);
     expect(secondQuarter.companies[0].cash).toBe(30);
     expect(secondQuarter.companies[0].ships[0].passengersOnboard).toBeUndefined();
+
+    // The return leg starts only after arrival and must settle its own load
+    // once, without replaying the outbound passengers or revenue.
+    const thirdQuarter = simulateTransportQuarter(
+      secondQuarter.companies,
+      cities,
+      () => 2400,
+      10,
+      options,
+    );
+    expect(thirdQuarter.reports[0].passengers).toBe(2);
+    expect(thirdQuarter.reports[0].revenue).toBe(80);
+    expect(thirdQuarter.reports[0].operatingCost).toBe(12);
+    expect(thirdQuarter.reports[0].profit).toBe(68);
+    expect(thirdQuarter.reports[0].closingCash).toBe(136);
+    expect(thirdQuarter.companies[0].ships[0].passengersOnboard).toBeUndefined();
   });
 
   it('prices the same destination from each company\'s own headquarters', () => {
