@@ -160,6 +160,43 @@ describe('game save state', () => {
     expect(state.quarterlyTradeReports[0].worldNews).toEqual([]);
   });
 
+  test('migrates older AI company saves with missing fleet and accounting fields', async () => {
+    values.set(
+      'savedState',
+      JSON.stringify({
+        version: 2,
+        aiCompanies: [{
+          id: 'legacy-rival',
+          name: '舊商會',
+          homePortId: '2',
+          cash: 5000,
+        }],
+      }),
+    );
+
+    const { default: state } = await import('./state');
+    const rival = state.aiCompanies[0];
+
+    expect(rival).toMatchObject({
+      id: 'legacy-rival',
+      cash: 5000,
+      completedVoyages: 0,
+      totalRevenue: 0,
+      totalProfit: 0,
+      lastQuarterProfit: 0,
+      passengersCarried: 0,
+      passengerRevenue: 0,
+      lastQuarterPassengerCount: 0,
+      lastQuarterPassengerRevenue: 0,
+      activeRoutes: [],
+      activePassengerRoutes: [],
+      activeFreightRoutes: [],
+      fleetShipIds: [],
+      fleetVoyages: [],
+      passengerRouteProfit: {},
+    });
+  });
+
   test('starts safely when the stored save data is invalid JSON', async () => {
     values.set('savedState', '{invalid json');
 
