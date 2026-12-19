@@ -121,4 +121,29 @@ describe('unified quarterly transport integration', () => {
     expect(companiesWithCompletedTrips.size).toBe(state.aiCompanies.length);
   });
 
+  it('keeps rival finances and fleet indexes stable over thirty-two quarters', async () => {
+    const { default: state } = await import('./state');
+    const { runUnifiedTransportQuarter } = await import('./unifiedTransportQuarter');
+
+    for (let quarter = 1; quarter <= 32; quarter += 1) {
+      runUnifiedTransportQuarter(quarter);
+
+      for (const company of state.aiCompanies) {
+        expect(Number.isFinite(company.cash)).toBe(true);
+        expect(company.cash).toBeGreaterThanOrEqual(0);
+        expect(company.fleetShipIds.length).toBeLessThanOrEqual(41);
+        expect(company.fleetShipIds.every((shipId) => Boolean(shipId))).toBe(true);
+
+        const activeShipIndexes = company.fleetVoyages.map((voyage) => voyage.shipIndex);
+        expect(new Set(activeShipIndexes).size).toBe(activeShipIndexes.length);
+        expect(company.fleetVoyages.every((voyage) =>
+          Number.isInteger(voyage.shipIndex) &&
+          voyage.shipIndex >= 0 &&
+          voyage.shipIndex < company.fleetShipIds.length &&
+          company.fleetShipIds[voyage.shipIndex] === voyage.shipId
+        )).toBe(true);
+      }
+    }
+  });
+
 });
