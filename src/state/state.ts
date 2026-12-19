@@ -465,6 +465,10 @@ const loadSavedState = (): SavedState => {
             typeof company.homePortId === 'string' &&
             Number.isFinite(company.cash)).map((company) => ({
               ...company,
+              completedVoyages: Number.isFinite(company.completedVoyages) ? company.completedVoyages : 0,
+              totalRevenue: Number.isFinite(company.totalRevenue) ? company.totalRevenue : 0,
+              totalProfit: Number.isFinite(company.totalProfit) ? company.totalProfit : 0,
+              lastQuarterProfit: Number.isFinite(company.lastQuarterProfit) ? company.lastQuarterProfit : 0,
               passengersCarried: Number.isFinite(company.passengersCarried) ? company.passengersCarried : 0,
               fleetShipIds: Array.isArray(company.fleetShipIds) ? company.fleetShipIds.filter((shipId) => typeof shipId === 'string') : [],
               fleetVoyages: Array.isArray(company.fleetVoyages)
@@ -501,7 +505,7 @@ const loadSavedState = (): SavedState => {
               activeRoutes: Array.isArray(company.activeRoutes) ? company.activeRoutes : (Array.isArray(company.activePassengerRoutes) ? company.activePassengerRoutes : []),
               activePassengerRoutes: Array.isArray(company.activePassengerRoutes) ? company.activePassengerRoutes : [],
               activeFreightRoutes: Array.isArray(company.activeFreightRoutes) ? company.activeFreightRoutes : [],
-              passengerRouteProfit: company.passengerRouteProfit && typeof company.passengerRouteProfit === 'object' ? company.passengerRouteProfit : {},
+              passengerRouteProfit: company.passengerRouteProfit && typeof company.passengerRouteProfit === 'object' && !Array.isArray(company.passengerRouteProfit) ? company.passengerRouteProfit : {},
             }))
         : defaultAICompanies(),
       aiCompanyQuarterlyReports: Array.isArray(candidate.aiCompanyQuarterlyReports)
