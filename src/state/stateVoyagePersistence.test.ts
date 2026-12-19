@@ -77,4 +77,65 @@ describe('in-flight voyage persistence', () => {
       portId: '1',
     });
   });
+
+  test('restores AI fleet voyages, onboard loads and route performance', async () => {
+    const { default: state, saveState } = await import('./state');
+    const company = state.aiCompanies[0];
+    company.fleetShipIds = ['rival-ship-1'];
+    company.fleetVoyages = [{
+      shipIndex: 0,
+      shipId: 'rival-ship-1',
+      destinationPortId: '30',
+      status: 'outbound',
+      remainingDays: 23,
+      returnDays: 41,
+      passengersOnboard: 9,
+      freightOnboard: 6,
+      passengerFareOnboard: 450,
+      freightFareOnboard: 240,
+      operatingCostOnboard: 55,
+      eventLossOnboard: 20,
+      eventNameOnboard: '海盜襲擊',
+      passengerCount: 9,
+      passengerFare: 50,
+      passengerCost: 12,
+      cargo: [{ goodId: 'grain', quantity: 6 }],
+      cargoPurchaseCost: 90,
+      returnPassengerCount: 4,
+      returnPassengerFare: 35,
+      returnPassengerCost: 8,
+      returnCargo: [],
+      returnCargoPurchaseCost: 0,
+    }];
+    company.passengerRouteProfit = { '2-30': 1250 };
+
+    expect(saveState()).toBe(true);
+
+    vi.resetModules();
+    const { default: restored } = await import('./state');
+    const restoredCompany = restored.aiCompanies.find((item) => item.id === company.id);
+
+    expect(restoredCompany).toBeDefined();
+    expect(restoredCompany?.fleetShipIds).toEqual(['rival-ship-1']);
+    expect(restoredCompany?.fleetVoyages).toHaveLength(1);
+    expect(restoredCompany?.fleetVoyages[0]).toMatchObject({
+      shipIndex: 0,
+      shipId: 'rival-ship-1',
+      destinationPortId: '30',
+      status: 'outbound',
+      remainingDays: 23,
+      returnDays: 41,
+      passengersOnboard: 9,
+      freightOnboard: 6,
+      passengerFareOnboard: 450,
+      freightFareOnboard: 240,
+      operatingCostOnboard: 55,
+      eventLossOnboard: 20,
+      eventNameOnboard: '海盜襲擊',
+      cargo: [{ goodId: 'grain', quantity: 6 }],
+      returnPassengerCount: 4,
+    });
+    expect(restoredCompany?.passengerRouteProfit).toEqual({ '2-30': 1250 });
+  });
+
 });
